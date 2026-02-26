@@ -1,6 +1,8 @@
-class Premise < ApplicationRecord
-  has_many :premise_users, dependent: :destroy
-  has_many :users, through: :premise_users
+class Restaurant < ApplicationRecord
+  has_many :restaurant_users, dependent: :destroy
+  has_many :users, through: :restaurant_users
+  has_many :images, as: :imageable, dependent: :destroy
+  has_many :vouchers, dependent: :destroy
 
   before_validation :assign_public_id, on: :create
 

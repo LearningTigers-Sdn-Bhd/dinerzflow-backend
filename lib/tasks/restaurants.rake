@@ -1,9 +1,9 @@
-namespace :premises do
-  desc "Update premises and team members seed"
+namespace :restaurants do
+  desc "Update restaurants and team members seed"
   task seed_v2: :environment do
-    puts "Deleting all premises and premise assignments..."
-    PremiseUser.delete_all
-    Premise.delete_all
+    puts "Deleting all restaurants and restaurant assignments..."
+    RestaurantUser.delete_all
+    Restaurant.delete_all
 
     puts "Creating 10 organizers..."
     malaysian_names = [
@@ -30,12 +30,12 @@ namespace :premises do
     nouns = %w[Rasa Selera Hidangan Dapur Warung Kedai Kopitiam Kafe Restoran Makan]
     districts = %w[Bangsar Subang Ampang Cheras Damansara Puchong Klang Kajang Kepong Gombak]
 
-    puts "Creating 10 premises and assigning teams..."
+    puts "Creating 10 restaurants and assigning teams..."
     10.times do |i|
       name = "#{adjectives[i % adjectives.size]} #{nouns[i % nouns.size]} #{districts[i % districts.size]}"
       slug = name.parameterize
       
-      premise = Premise.create!(
+      restaurant = Restaurant.create!(
         name: name,
         slug: "#{slug}-#{SecureRandom.hex(2)}",
         description: "Autentik malaysian experience at #{name}",
@@ -44,8 +44,8 @@ namespace :premises do
       )
 
       # 1. Assign Organizer as Owner
-      PremiseUser.create!(
-        premise: premise,
+      RestaurantUser.create!(
+        restaurant: restaurant,
         user: organizers[i],
         role: :owner
       )
@@ -60,7 +60,7 @@ namespace :premises do
       admin_user.phone_number = "+601#{rand(2..9)}#{rand(1000000..9999999)}"
       admin_user.role = :member
       admin_user.save!
-      PremiseUser.create!(premise: premise, user: admin_user, role: :admin)
+      RestaurantUser.create!(restaurant: restaurant, user: admin_user, role: :admin)
 
       # 3. Create 2-3 Members
       member_count = rand(2..3)
@@ -74,14 +74,14 @@ namespace :premises do
         member_user.phone_number = "+601#{rand(2..9)}#{rand(1000000..9999999)}"
         member_user.role = :member
         member_user.save!
-        PremiseUser.find_or_create_by!(premise: premise, user: member_user) do |pu|
-          pu.role = :member
+        RestaurantUser.find_or_create_by!(restaurant: restaurant, user: member_user) do |ru|
+          ru.role = :member
         end
       end
     end
 
     puts "Seed completed successfully!"
-    puts "Created: 10 Premises, 10 Owners (Organizers), 10 Admins, and ~25 Members."
+    puts "Created: 10 Restaurants, 10 Owners (Organizers), 10 Admins, and ~25 Members."
     puts "ALL PASSWORDS ARE: 12345678"
   end
 end

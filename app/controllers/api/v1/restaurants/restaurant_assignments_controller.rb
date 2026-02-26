@@ -1,25 +1,25 @@
 module Api
   module V1
-    module Premises
-      class PremiseAssignmentsController < BaseController
+    module Restaurants
+      class RestaurantAssignmentsController < BaseController
         before_action :set_assignment, only: [:show, :update, :destroy]
 
         def index
-          # Allow filtering by premise_id (id or public_id)
-          scope = PremiseUser.all
+          # Allow filtering by restaurant_id (id or public_id)
+          scope = RestaurantUser.all
           
-          if params[:premise_id].present?
-            premise = Premise.find_by(public_id: params[:premise_id]) || Premise.find_by(id: params[:premise_id])
+          if params[:restaurant_id].present?
+            restaurant = Restaurant.find_by(public_id: params[:restaurant_id]) || Restaurant.find_by(id: params[:restaurant_id])
             
-            if premise
-              scope = scope.where(premise_id: premise.id)
-              authorize premise, :index?, policy_class: ::Premises::PremiseUserPolicy
+            if restaurant
+              scope = scope.where(restaurant_id: restaurant.id)
+              authorize restaurant, :index?, policy_class: ::Restaurants::RestaurantUserPolicy
             else
-              render_error(message: "Premise not found", status: :not_found)
+              render_error(message: "Restaurant not found", status: :not_found)
               return
             end
           else
-            authorize PremiseUser, policy_class: ::Premises::PremiseUserPolicy
+            authorize RestaurantUser, policy_class: ::Restaurants::RestaurantUserPolicy
           end
 
           # Filtering by user name or email
@@ -52,15 +52,15 @@ module Api
         end
 
         def create_member
-          premise = Premise.find_by(public_id: params[:premise_id]) || Premise.find_by(id: params[:premise_id])
+          restaurant = Restaurant.find_by(public_id: params[:restaurant_id]) || Restaurant.find_by(id: params[:restaurant_id])
           
-          if premise.nil?
-            render_error(message: "Premise not found", status: :not_found)
+          if restaurant.nil?
+            render_error(message: "Restaurant not found", status: :not_found)
             return
           end
 
-          # Pundit check - can the current user create a member for this premise?
-          authorize premise, :create_member?, policy_class: ::Premises::PremiseUserPolicy
+          # Pundit check - can the current user create a member for this restaurant?
+          authorize restaurant, :create_member?, policy_class: ::Restaurants::RestaurantUserPolicy
 
           ActiveRecord::Base.transaction do
             @user = User.new(member_user_params)
@@ -68,8 +68,8 @@ module Api
             @user.role = :member 
             
             if @user.save
-              @assignment = PremiseUser.new(
-                premise: premise,
+              @assignment = RestaurantUser.new(
+                restaurant: restaurant,
                 user: @user,
                 role: params[:role] || :member
               )
@@ -90,20 +90,20 @@ module Api
             end
           end
         rescue Pundit::NotAuthorizedError
-          render_error(message: "You are not authorized to create members for this premise", status: :forbidden)
+          render_error(message: "You are not authorized to create members for this restaurant", status: :forbidden)
         end
 
         def available_users
-          premise = Premise.find_by(public_id: params[:premise_id]) || Premise.find_by(id: params[:premise_id])
+          restaurant = Restaurant.find_by(public_id: params[:restaurant_id]) || Restaurant.find_by(id: params[:restaurant_id])
           
-          if premise.nil?
-            render_error(message: "Premise not found", status: :not_found)
+          if restaurant.nil?
+            render_error(message: "Restaurant not found", status: :not_found)
             return
           end
 
-          # Users with role member who are not in this premise
+          # Users with role member who are not in this restaurant
           scope = User.where(role: :member)
-                      .where.not(id: premise.users.select(:id))
+                      .where.not(id: restaurant.users.select(:id))
 
           if params[:q].present?
             scope = scope.where("name ILIKE :q OR email ILIKE :q OR phone_number ILIKE :q", q: "%#{params[:q]}%")
@@ -122,25 +122,25 @@ module Api
         end
 
         def show
-          authorize @assignment, policy_class: ::Premises::PremiseUserPolicy
+          authorize @assignment, policy_class: ::Restaurants::RestaurantUserPolicy
           render_success(data: assignment_payload(@assignment))
         end
 
         def create
-          # Support lookup by public_id if premise_id is a string
-          if params[:premise_assignment][:premise_id].is_a?(String)
-            premise = Premise.find_by(public_id: params[:premise_assignment][:premise_id])
-            params[:premise_assignment][:premise_id] = premise&.id
+          # Support lookup by public_id if restaurant_id is a string
+          if params[:restaurant_assignment][:restaurant_id].is_a?(String)
+            restaurant = Restaurant.find_by(public_id: params[:restaurant_assignment][:restaurant_id])
+            params[:restaurant_assignment][:restaurant_id] = restaurant&.id
           end
 
           # Support lookup by email
-          if params[:premise_assignment][:email].present?
-            user = User.find_by(email: params[:premise_assignment][:email])
-            params[:premise_assignment][:user_id] = user&.id
+          if params[:restaurant_assignment][:email].present?
+            user = User.find_by(email: params[:restaurant_assignment][:email])
+            params[:restaurant_assignment][:user_id] = user&.id
           end
 
-          @assignment = PremiseUser.new(assignment_params)
-          authorize @assignment, policy_class: ::Premises::PremiseUserPolicy
+          @assignment = RestaurantUser.new(assignment_params)
+          authorize @assignment, policy_class: ::Restaurants::RestaurantUserPolicy
           
           if @assignment.save
             render_success(data: assignment_payload(@assignment), status: :created)
@@ -150,7 +150,7 @@ module Api
         end
 
         def update
-          authorize @assignment, policy_class: ::Premises::PremiseUserPolicy
+          authorize @assignment, policy_class: ::Restaurants::RestaurantUserPolicy
           if @assignment.update(assignment_params)
             render_success(data: assignment_payload(@assignment))
           else
@@ -159,7 +159,7 @@ module Api
         end
 
         def destroy
-          authorize @assignment, policy_class: ::Premises::PremiseUserPolicy
+          authorize @assignment, policy_class: ::Restaurants::RestaurantUserPolicy
           @assignment.destroy!
           render_success(message: "Assignment removed successfully")
         end
@@ -167,13 +167,13 @@ module Api
         private
 
         def set_assignment
-          @assignment = PremiseUser.find(params[:id])
+          @assignment = RestaurantUser.find(params[:id])
         rescue ActiveRecord::RecordNotFound
           render_error(message: "Assignment not found", status: :not_found)
         end
 
         def assignment_params
-          params.require(:premise_assignment).permit(:premise_id, :user_id, :role, :email)
+          params.require(:restaurant_assignment).permit(:restaurant_id, :user_id, :role, :email)
         end
 
         def member_user_params
@@ -183,7 +183,7 @@ module Api
         def assignment_payload(assignment)
           {
             id: assignment.id,
-            premise_id: assignment.premise_id,
+            restaurant_id: assignment.restaurant_id,
             user_id: assignment.user_id,
             role: assignment.role,
             created_at: assignment.created_at,
@@ -192,9 +192,9 @@ module Api
               name: assignment.user.name,
               email: assignment.user.email
             },
-            premise_details: {
-              name: assignment.premise.name,
-              slug: assignment.premise.slug
+            restaurant_details: {
+              name: assignment.restaurant.name,
+              slug: assignment.restaurant.slug
             }
           }
         end

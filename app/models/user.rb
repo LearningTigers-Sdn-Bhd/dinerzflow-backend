@@ -1,7 +1,8 @@
 class User < ApplicationRecord
+  has_one :image, as: :imageable, dependent: :destroy
   has_many :user_sessions, dependent: :destroy
-  has_many :premise_users, dependent: :destroy
-  has_many :premises, through: :premise_users
+  has_many :restaurant_users, dependent: :destroy
+  has_many :restaurants, through: :restaurant_users
 
   # Include default devise modules. Others available are:
   # :confirmable, :lockable, :timeoutable, :trackable and :omniauthable

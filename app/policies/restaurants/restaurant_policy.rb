@@ -1,5 +1,5 @@
-module Premises
-  class PremisePolicy < ApplicationPolicy
+module Restaurants
+  class RestaurantPolicy < ApplicationPolicy
     def index?
       user.super_admin? || user.admin? || user.organizer? || user.member?
     end
@@ -33,8 +33,8 @@ module Premises
         if user.super_admin? || user.admin?
           scope.all
         else
-          # For regular users (organizers/members), show premises they are assigned to
-          scope.joins(:premise_users).where(premise_users: { user_id: user.id })
+          # For regular users (organizers/members), show restaurants they are assigned to
+          scope.joins(:restaurant_users).where(restaurant_users: { user_id: user.id })
         end
       end
     end
@@ -46,7 +46,7 @@ module Premises
     end
 
     def record_associated_with_user_as_owner?
-      record.premise_users.exists?(user_id: user.id, role: 'owner')
+      record.restaurant_users.exists?(user_id: user.id, role: 'owner')
     end
   end
 end

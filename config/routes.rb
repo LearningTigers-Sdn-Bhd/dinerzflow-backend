@@ -1,14 +1,20 @@
 Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
-      scope module: :premises do
-        resources :premises do
+      scope module: :restaurants do
+        resources :restaurants do
           member do
             patch :restore
             delete :force_delete
           end
+          resources :vouchers do
+            member do
+              patch :restore
+              delete :force_delete
+            end
+          end
         end
-        resources :premise_assignments do
+        resources :restaurant_assignments do
           collection do
             get :available_users
             post :create_member
@@ -18,6 +24,7 @@ Rails.application.routes.draw do
 
       devise_scope :user do
         get 'auth/me', to: 'users/profile#show'
+        patch 'auth/profile_image', to: 'users/profile_images#update'
         post 'auth/refresh', to: 'users/refresh#create'
       end
 

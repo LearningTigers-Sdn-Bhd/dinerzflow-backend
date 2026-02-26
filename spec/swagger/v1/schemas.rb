@@ -54,7 +54,7 @@ module SwaggerV1Schemas
             errors: { type: :array, items: { type: :string } }
           }
         },
-        premise: {
+        restaurant: {
           type: :object,
           properties: {
             id: { type: :integer },
@@ -70,22 +70,22 @@ module SwaggerV1Schemas
             updated_at: { type: :string, format: 'date-time' }
           }
         },
-        premise_input: {
+        restaurant_input: {
           type: :object,
           properties: {
-            'premise[name]': { type: :string },
-            'premise[slug]': { type: :string },
-            'premise[description]': { type: :string },
-            'premise[active_status]': { type: :boolean },
-            'premise[webhook_url]': { type: :string }
+            'restaurant[name]': { type: :string },
+            'restaurant[slug]': { type: :string },
+            'restaurant[description]': { type: :string },
+            'restaurant[active_status]': { type: :boolean },
+            'restaurant[webhook_url]': { type: :string }
           },
-          required: ['premise[name]', 'premise[slug]']
+          required: ['restaurant[name]', 'restaurant[slug]']
         },
-        premise_assignment: {
+        restaurant_assignment: {
           type: :object,
           properties: {
             id: { type: :integer },
-            premise_id: { type: :integer },
+            restaurant_id: { type: :integer },
             user_id: { type: :integer },
             role: { type: :string },
             user_details: {
@@ -95,7 +95,7 @@ module SwaggerV1Schemas
                 email: { type: :string }
               }
             },
-            premise_details: {
+            restaurant_details: {
               type: :object,
               properties: {
                 name: { type: :string },
@@ -104,14 +104,52 @@ module SwaggerV1Schemas
             }
           }
         },
-        premise_assignment_input: {
+        restaurant_assignment_input: {
           type: :object,
           properties: {
-            'premise_assignment[premise_id]': { type: :integer },
-            'premise_assignment[user_id]': { type: :integer },
-            'premise_assignment[role]': { type: :string, enum: ['member', 'admin', 'owner'] }
+            'restaurant_assignment[restaurant_id]': { type: :integer },
+            'restaurant_assignment[user_id]': { type: :integer },
+            'restaurant_assignment[role]': { type: :string, enum: ['member', 'admin', 'owner'] }
           },
-          required: ['premise_assignment[premise_id]', 'premise_assignment[user_id]', 'premise_assignment[role]']
+          required: ['restaurant_assignment[restaurant_id]', 'restaurant_assignment[user_id]', 'restaurant_assignment[role]']
+        },
+        voucher: {
+          type: :object,
+          properties: {
+            id: { type: :integer },
+            public_id: { type: :string, format: :uuid },
+            name: { type: :string },
+            code: { type: :string },
+            description: { type: :string, nullable: true },
+            voucher_type: { type: :string, enum: ['percentage', 'fixed', 'free_items'] },
+            value: { type: :string, format: :decimal, nullable: true },
+            active_status: { type: :boolean },
+            valid_from: { type: :string, format: 'date-time', nullable: true },
+            valid_until: { type: :string, format: 'date-time', nullable: true },
+            is_limited: { type: :boolean },
+            count_limit: { type: :integer, nullable: true },
+            max_redemption: { type: :integer },
+            deleted_at: { type: :string, format: 'date-time', nullable: true },
+            created_at: { type: :string, format: 'date-time' },
+            updated_at: { type: :string, format: 'date-time' }
+          }
+        },
+        voucher_input: {
+          type: :object,
+          properties: {
+            'voucher[name]': { type: :string },
+            'voucher[code]': { type: :string },
+            'voucher[description]': { type: :string },
+            'voucher[voucher_type]': { type: :string, enum: ['percentage', 'fixed', 'free_items'] },
+            'voucher[value]': { type: :number, format: :float },
+            'voucher[active_status]': { type: :boolean },
+            'voucher[valid_from]': { type: :string, format: 'date-time' },
+            'voucher[valid_until]': { type: :string, format: 'date-time' },
+            'voucher[is_limited]': { type: :boolean },
+            'voucher[count_limit]': { type: :integer },
+            'voucher[max_redemption]': { type: :integer }
+          },
+          required: ['voucher[name]', 'voucher[code]', 'voucher[voucher_type]']
         }
       }
     }

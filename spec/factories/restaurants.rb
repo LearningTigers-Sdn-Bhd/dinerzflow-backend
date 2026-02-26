@@ -1,5 +1,5 @@
 FactoryBot.define do
-  factory :premise do
+  factory :restaurant do
     name { Faker::Company.name }
     slug { Faker::Internet.unique.slug }
     description { Faker::Lorem.sentence }

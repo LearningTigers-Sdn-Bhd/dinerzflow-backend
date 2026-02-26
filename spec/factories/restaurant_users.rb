@@ -1,6 +1,6 @@
 FactoryBot.define do
-  factory :premise_user do
-    premise
+  factory :restaurant_user do
+    restaurant
     user
     role { :member }
   end

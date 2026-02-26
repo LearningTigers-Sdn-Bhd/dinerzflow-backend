@@ -72,6 +72,460 @@ paths:
           application/x-www-form-urlencoded:
             schema:
               "$ref": "#/components/schemas/register_input"
+  "/api/v1/restaurant_assignments":
+    get:
+      summary: Retrieves all restaurant assignments
+      tags:
+      - Restaurant Assignments
+      security:
+      - Bearer: []
+      parameters:
+      - name: restaurant_id
+        in: query
+        description: Filter by restaurant
+        required: false
+        schema:
+          type: integer
+      - name: q
+        in: query
+        description: Search by user name or email
+        required: false
+        schema:
+          type: string
+      - name: sort_by
+        in: query
+        description: Sort by field
+        required: false
+        schema:
+          type: string
+      - name: sort_order
+        in: query
+        enum:
+        - asc
+        - desc
+        description: "Sort order:\n * `asc` \n * `desc` \n "
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        description: Page number
+        required: false
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        description: Items per page
+        required: false
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: assignments found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/restaurant_assignment"
+                  meta:
+                    type: object
+    post:
+      summary: Assigns a user to a restaurant
+      tags:
+      - Restaurant Assignments
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '201':
+          description: assignment created
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/restaurant_assignment_input"
+  "/api/v1/restaurant_assignments/{id}":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    get:
+      summary: Retrieves an assignment
+      tags:
+      - Restaurant Assignments
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: assignment found
+        '404':
+          description: assignment not found
+    patch:
+      summary: Updates an assignment
+      tags:
+      - Restaurant Assignments
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '200':
+          description: assignment updated
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/restaurant_assignment_input"
+    delete:
+      summary: Removes an assignment
+      tags:
+      - Restaurant Assignments
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: assignment removed
+  "/api/v1/restaurants":
+    get:
+      summary: Retrieves all restaurants
+      tags:
+      - Restaurants
+      security:
+      - Bearer: []
+      parameters:
+      - name: q
+        in: query
+        description: Search by name
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        enum:
+        - active
+        - archived
+        - all
+        description: "Filter by status:\n * `active` \n * `archived` \n * `all` \n "
+        required: false
+        schema:
+          type: string
+      - name: sort_by
+        in: query
+        description: Sort by field
+        required: false
+        schema:
+          type: string
+      - name: sort_order
+        in: query
+        enum:
+        - asc
+        - desc
+        description: Sort order
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        description: Page number
+        required: false
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        description: Items per page
+        required: false
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: restaurants found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/restaurant"
+                  meta:
+                    type: object
+    post:
+      summary: Creates a restaurant
+      tags:
+      - Restaurants
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '201':
+          description: restaurant created
+        '422':
+          description: invalid request
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/restaurant_input"
+  "/api/v1/restaurants/{id}":
+    parameters:
+    - name: id
+      in: path
+      description: public_id or slug
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Retrieves a restaurant
+      tags:
+      - Restaurants
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: restaurant found
+        '404':
+          description: restaurant not found
+    patch:
+      summary: Updates a restaurant
+      tags:
+      - Restaurants
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '200':
+          description: restaurant updated
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/restaurant_input"
+    delete:
+      summary: Archives a restaurant (soft delete)
+      tags:
+      - Restaurants
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: restaurant archived
+  "/api/v1/restaurants/{id}/restore":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    patch:
+      summary: Restores an archived restaurant
+      tags:
+      - Restaurants
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: restaurant restored
+  "/api/v1/restaurants/{id}/force_delete":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    delete:
+      summary: Permanently deletes a restaurant
+      tags:
+      - Restaurants
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: restaurant deleted
+  "/api/v1/restaurants/{restaurant_id}/vouchers":
+    parameters:
+    - name: restaurant_id
+      in: path
+      description: Restaurant public_id
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Retrieves all vouchers for a restaurant
+      tags:
+      - Vouchers
+      security:
+      - Bearer: []
+      parameters:
+      - name: q
+        in: query
+        description: Search by name
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        enum:
+        - active
+        - archived
+        - all
+        description: "Filter by status:\n * `active` \n * `archived` \n * `all` \n "
+        required: false
+        schema:
+          type: string
+      - name: active_status
+        in: query
+        enum:
+        - active
+        - inactive
+        description: Filter by active status
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        description: Page number
+        required: false
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        description: Items per page
+        required: false
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: vouchers found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/voucher"
+                  meta:
+                    type: object
+    post:
+      summary: Creates a voucher
+      tags:
+      - Vouchers
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '201':
+          description: voucher created
+        '422':
+          description: invalid request
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/voucher_input"
+  "/api/v1/restaurants/{restaurant_id}/vouchers/{id}":
+    parameters:
+    - name: restaurant_id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: id
+      in: path
+      description: Voucher public_id
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Retrieves a voucher
+      tags:
+      - Vouchers
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: voucher found
+        '404':
+          description: voucher not found
+    patch:
+      summary: Updates a voucher
+      tags:
+      - Vouchers
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '200':
+          description: voucher updated
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/voucher_input"
+    delete:
+      summary: Archives a voucher (soft delete)
+      tags:
+      - Vouchers
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: voucher archived
+  "/api/v1/restaurants/{restaurant_id}/vouchers/{id}/restore":
+    parameters:
+    - name: restaurant_id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    patch:
+      summary: Restores an archived voucher
+      tags:
+      - Vouchers
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: voucher restored
+  "/api/v1/restaurants/{restaurant_id}/vouchers/{id}/force_delete":
+    parameters:
+    - name: restaurant_id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    delete:
+      summary: Permanently deletes a voucher
+      tags:
+      - Vouchers
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: voucher deleted
 servers:
 - url: "/"
 components:
@@ -96,10 +550,11 @@ components:
         role:
           type: integer
           enum:
+          - 0
           - 1
           - 2
           - 3
-          description: '1: super_admin, 2: admin, 3: organizer'
+          description: '0: member, 1: super_admin, 2: admin, 3: organizer'
     login_input:
       type: object
       properties:
@@ -158,3 +613,182 @@ components:
           type: array
           items:
             type: string
+    restaurant:
+      type: object
+      properties:
+        id:
+          type: integer
+        public_id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        active_status:
+          type: boolean
+        payment_status:
+          type: boolean
+        webhook_url:
+          type: string
+          nullable: true
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    restaurant_input:
+      type: object
+      properties:
+        restaurant[name]:
+          type: string
+        restaurant[slug]:
+          type: string
+        restaurant[description]:
+          type: string
+        restaurant[active_status]:
+          type: boolean
+        restaurant[webhook_url]:
+          type: string
+      required:
+      - restaurant[name]
+      - restaurant[slug]
+    restaurant_assignment:
+      type: object
+      properties:
+        id:
+          type: integer
+        restaurant_id:
+          type: integer
+        user_id:
+          type: integer
+        role:
+          type: string
+        user_details:
+          type: object
+          properties:
+            name:
+              type: string
+              nullable: true
+            email:
+              type: string
+        restaurant_details:
+          type: object
+          properties:
+            name:
+              type: string
+            slug:
+              type: string
+    restaurant_assignment_input:
+      type: object
+      properties:
+        restaurant_assignment[restaurant_id]:
+          type: integer
+        restaurant_assignment[user_id]:
+          type: integer
+        restaurant_assignment[role]:
+          type: string
+          enum:
+          - member
+          - admin
+          - owner
+      required:
+      - restaurant_assignment[restaurant_id]
+      - restaurant_assignment[user_id]
+      - restaurant_assignment[role]
+    voucher:
+      type: object
+      properties:
+        id:
+          type: integer
+        public_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        code:
+          type: string
+        description:
+          type: string
+          nullable: true
+        voucher_type:
+          type: string
+          enum:
+          - percentage
+          - fixed
+          - free_items
+        value:
+          type: string
+          format: decimal
+          nullable: true
+        active_status:
+          type: boolean
+        valid_from:
+          type: string
+          format: date-time
+          nullable: true
+        valid_until:
+          type: string
+          format: date-time
+          nullable: true
+        is_limited:
+          type: boolean
+        count_limit:
+          type: integer
+          nullable: true
+        max_redemption:
+          type: integer
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    voucher_input:
+      type: object
+      properties:
+        voucher[name]:
+          type: string
+        voucher[code]:
+          type: string
+        voucher[description]:
+          type: string
+        voucher[voucher_type]:
+          type: string
+          enum:
+          - percentage
+          - fixed
+          - free_items
+        voucher[value]:
+          type: number
+          format: float
+        voucher[active_status]:
+          type: boolean
+        voucher[valid_from]:
+          type: string
+          format: date-time
+        voucher[valid_until]:
+          type: string
+          format: date-time
+        voucher[is_limited]:
+          type: boolean
+        voucher[count_limit]:
+          type: integer
+        voucher[max_redemption]:
+          type: integer
+      required:
+      - voucher[name]
+      - voucher[code]
+      - voucher[voucher_type]

@@ -13,7 +13,8 @@ module Api
             id: user.id,
             email: user.email,
             name: user.name,
-            role: user.role
+            role: user.role,
+            image_token: user.image&.image_token
           }
         end
       end
