@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module ApiResponders
   extend ActiveSupport::Concern
 
@@ -6,7 +8,7 @@ module ApiResponders
   def render_success(data: nil, message: nil, status: :ok, meta: {})
     response = { success: true }
     response[:message] = message if message.present?
-    response[:data] = data if data.present?
+    response[:data] = data unless data.nil?
     response[:meta] = meta if meta.any?
 
     render json: response, status: status

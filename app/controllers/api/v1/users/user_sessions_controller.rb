@@ -1,8 +1,9 @@
+# frozen_string_literal: true
+
 module Api
   module V1
     module Users
-      class UserSessionsController < ApplicationController
-        before_action :authenticate_user!
+      class UserSessionsController < BaseController
 
         def index
           render_success(

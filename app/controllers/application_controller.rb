@@ -1,10 +1,15 @@
+# frozen_string_literal: true
+
 class ApplicationController < ActionController::API
   include ActionController::Flash
   include ApiResponders
   include Pagy::Method
   include Pundit::Authorization
+  include Sortable
 
   rescue_from Pagy::OptionError, with: :handle_pagy_option_error
+  rescue_from Pundit::NotAuthorizedError, with: :handle_unauthorized_action
+  rescue_from ActiveRecord::ReadOnlyRecord, with: :handle_readonly_record
 
   private
 
@@ -36,5 +41,13 @@ class ApplicationController < ActionController::API
       message: "Invalid pagination options: #{exception.message}",
       errors: [exception.message]
     }, status: :bad_request
+  end
+
+  def handle_unauthorized_action(exception)
+    render_error(message: "You are not authorized to perform this action.", status: :forbidden)
+  end
+
+  def handle_readonly_record
+    render_error(message: "This record cannot be modified.", status: :unprocessable_content)
   end
 end

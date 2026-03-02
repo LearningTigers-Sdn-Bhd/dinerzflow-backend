@@ -4,7 +4,7 @@ RSpec.describe 'Authentication API', type: :request do
   path '/api/v1/auth/login' do
     post 'Sign in' do
       tags 'Authentication'
-      consumes 'application/x-www-form-urlencoded'
+      consumes 'application/json'
       produces 'application/json'
       parameter name: :user, in: :body, schema: { '$ref' => '#/components/schemas/login_input' }
 
@@ -12,7 +12,7 @@ RSpec.describe 'Authentication API', type: :request do
         schema '$ref' => '#/components/schemas/standard_response'
         
         let!(:existing_user) { create(:user, email: 'user@example.com', password: 'password123') }
-        let(:user) { { 'user[email]' => 'user@example.com', 'user[password]' => 'password123' } }
+        let(:user) { { user: { email: 'user@example.com', password: 'password123' } } }
 
         header 'Authorization', schema: { type: :string, description: 'JWT token' }
 
@@ -23,7 +23,7 @@ RSpec.describe 'Authentication API', type: :request do
 
       response '401', 'Invalid credentials' do
         schema '$ref' => '#/components/schemas/error_response'
-        let(:user) { { 'user[email]' => 'wrong@example.com', 'user[password]' => 'wrongpassword' } }
+        let(:user) { { user: { email: 'wrong@example.com', password: 'wrongpassword' } } }
         run_test!
       end
     end
@@ -46,14 +46,23 @@ RSpec.describe 'Authentication API', type: :request do
   path '/api/v1/auth/register' do
     post 'Sign up' do
       tags 'Authentication'
-      consumes 'application/x-www-form-urlencoded'
+      consumes 'application/json'
       produces 'application/json'
       parameter name: :user, in: :body, schema: { '$ref' => '#/components/schemas/register_input' }
 
       response '201', 'Signed up successfully' do
         schema '$ref' => '#/components/schemas/standard_response'
         
-        let(:user) { { 'user[email]' => 'new@example.com', 'user[password]' => 'password123', 'user[password_confirmation]' => 'password123', 'user[name]' => 'New User' } }
+        let(:user) do
+          {
+            user: {
+              email: 'new@example.com',
+              password: 'password123',
+              password_confirmation: 'password123',
+              name: 'New User'
+            }
+          }
+        end
         
         header 'Authorization', schema: { type: :string, description: 'JWT token' }
 
@@ -64,7 +73,7 @@ RSpec.describe 'Authentication API', type: :request do
 
       response '422', 'Validation errors' do
         schema '$ref' => '#/components/schemas/error_response'
-        let(:user) { { 'user[email]' => '', 'user[password]' => 'password123' } }
+        let(:user) { { user: { email: '', password: 'password123' } } }
         run_test!
       end
     end
