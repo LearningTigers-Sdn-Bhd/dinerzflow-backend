@@ -1,0 +1,178 @@
+# frozen_string_literal: true
+
+module Api
+  module V1
+    module Restaurants
+      module Customers
+        class CustomersController < BaseController
+          before_action :set_restaurant
+          before_action :set_customer, only: [ :show, :update, :destroy, :restore, :force_delete, :assign_label, :remove_label ]
+
+          def index
+            authorize Customer, policy_class: ::Restaurants::CustomerPolicy
+
+            scope = policy_scope(@restaurant.customers, policy_scope_class: ::Restaurants::CustomerPolicy::Scope)
+
+            if params[:q].present?
+              scope = scope.where("name ILIKE :q OR email ILIKE :q OR phone ILIKE :q", q: "%#{params[:q]}%")
+            end
+
+            if params[:status] == "archived"
+              scope = scope.discarded
+            elsif params[:status] == "all"
+              # no filter — include both kept and discarded
+            else
+              scope = scope.kept
+            end
+
+            if params[:gender].present?
+              scope = scope.where(gender: params[:gender])
+            end
+
+            scope = apply_sort(scope, permitted: %w[created_at updated_at name email phone age gender])
+
+            # Eager-load customer_labels to avoid N+1 in customer_payload
+            scope = scope.includes(customer_labels: :custom_label)
+
+            @pagy, @customers = pagy(scope, limit: params[:per_page] || 10)
+
+            render_success(
+              data: @customers.map { |c| customer_payload(c) },
+              meta: pagy_metadata(@pagy)
+            )
+          end
+
+          def show
+            authorize @customer, policy_class: ::Restaurants::CustomerPolicy
+            render_success(data: customer_payload(@customer))
+          end
+
+          def create
+            @customer = @restaurant.customers.new(customer_params)
+            authorize @customer, policy_class: ::Restaurants::CustomerPolicy
+
+            if @customer.save
+              render_success(data: customer_payload(@customer), status: :created)
+            else
+              render_error(errors: @customer.errors.full_messages)
+            end
+          end
+
+          def update
+            authorize @customer, policy_class: ::Restaurants::CustomerPolicy
+
+            if @customer.update(customer_params)
+              render_success(data: customer_payload(@customer))
+            else
+              render_error(errors: @customer.errors.full_messages)
+            end
+          end
+
+          def destroy
+            authorize @customer, policy_class: ::Restaurants::CustomerPolicy
+
+            if @customer.discard
+              render_success(message: "Customer archived successfully")
+            else
+              render_error(errors: @customer.errors.full_messages)
+            end
+          end
+
+          def restore
+            authorize @customer, :restore?, policy_class: ::Restaurants::CustomerPolicy
+
+            if @customer.undiscard
+              render_success(message: "Customer restored successfully", data: customer_payload(@customer))
+            else
+              render_error(errors: @customer.errors.full_messages)
+            end
+          end
+
+          def force_delete
+            authorize @customer, :force_delete?, policy_class: ::Restaurants::CustomerPolicy
+            @customer.destroy!
+            render_success(message: "Customer permanently deleted")
+          end
+
+          def assign_label
+            authorize @customer, :assign_label?, policy_class: ::Restaurants::CustomerPolicy
+
+            custom_label = @restaurant.custom_labels.find_by(id: params[:custom_label_id])
+            return render_error(message: "Custom label not found", status: :not_found) unless custom_label
+
+            customer_label = @customer.customer_labels.find_or_initialize_by(custom_label: custom_label)
+            customer_label.value = params[:value]
+
+            if customer_label.save
+              render_success(data: customer_label_payload(customer_label))
+            else
+              render_error(errors: customer_label.errors.full_messages)
+            end
+          end
+
+          def remove_label
+            authorize @customer, :remove_label?, policy_class: ::Restaurants::CustomerPolicy
+
+            custom_label = @restaurant.custom_labels.find_by(id: params[:custom_label_id])
+            return render_error(message: "Custom label not found", status: :not_found) unless custom_label
+
+            customer_label = @customer.customer_labels.find_by(custom_label: custom_label)
+            return render_error(message: "Label assignment not found", status: :not_found) unless customer_label
+
+            customer_label.destroy!
+            render_success(message: "Label removed from customer successfully")
+          end
+
+          private
+
+          def set_restaurant
+            @restaurant = Restaurant.find_by(public_id: params[:restaurant_id]) ||
+                          Restaurant.find_by(id: params[:restaurant_id])
+
+            render_error(message: "Restaurant not found", status: :not_found) unless @restaurant
+          end
+
+          def set_customer
+            @customer = @restaurant.customers.find_by(public_id: params[:id]) ||
+                        @restaurant.customers.find_by(id: params[:id])
+
+            render_error(message: "Customer not found", status: :not_found) unless @customer
+          end
+
+          def customer_params
+            params.require(:customer).permit(
+              :name, :email, :phone, :gender, :age,
+              customer_labels_attributes: [ :id, :custom_label_id, :value, :_destroy ]
+            )
+          end
+
+          def customer_payload(customer)
+            {
+              id: customer.id,
+              public_id: customer.public_id,
+              name: customer.name,
+              email: customer.email,
+              phone: customer.phone,
+              gender: customer.gender,
+              age: customer.age,
+              deleted_at: customer.deleted_at,
+              created_at: customer.created_at,
+              updated_at: customer.updated_at,
+              labels: customer.customer_labels.map { |cl| customer_label_payload(cl) }
+            }
+          end
+
+          def customer_label_payload(customer_label)
+            {
+              id: customer_label.id,
+              custom_label_id: customer_label.custom_label_id,
+              label: customer_label.custom_label.label,
+              payload: customer_label.custom_label.payload,
+              value: customer_label.value
+            }
+          end
+        end
+      end
+    end
+  end
+end
