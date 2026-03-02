@@ -16,7 +16,7 @@ module SwaggerV1Schemas
             id: { type: :integer, nullable: true },
             email: { type: :string },
             name: { type: :string, nullable: true },
-            role: { type: :integer, enum: [0, 1, 2, 3], description: '0: member, 1: super_admin, 2: admin, 3: organizer' }
+            role: { type: :string, enum: ['member', 'super_admin', 'admin', 'organizer'] }
           }
         },
         login_input: {
@@ -67,7 +67,8 @@ module SwaggerV1Schemas
             webhook_url: { type: :string, nullable: true },
             deleted_at: { type: :string, format: 'date-time', nullable: true },
             created_at: { type: :string, format: 'date-time' },
-            updated_at: { type: :string, format: 'date-time' }
+            updated_at: { type: :string, format: 'date-time' },
+            custom_labels: { type: :array, items: { '$ref' => '#/components/schemas/custom_label' } }
           }
         },
         restaurant_input: {
@@ -77,7 +78,18 @@ module SwaggerV1Schemas
             'restaurant[slug]': { type: :string },
             'restaurant[description]': { type: :string },
             'restaurant[active_status]': { type: :boolean },
-            'restaurant[webhook_url]': { type: :string }
+            'restaurant[webhook_url]': { type: :string },
+            'restaurant[custom_labels_attributes]': {
+              type: :array,
+              items: {
+                type: :object,
+                properties: {
+                  id: { type: :integer, nullable: true },
+                  label: { type: :string },
+                  _destroy: { type: :boolean, nullable: true }
+                }
+              }
+            }
           },
           required: ['restaurant[name]', 'restaurant[slug]']
         },
@@ -150,6 +162,103 @@ module SwaggerV1Schemas
             'voucher[max_redemption]': { type: :integer }
           },
           required: ['voucher[name]', 'voucher[code]', 'voucher[voucher_type]']
+        },
+        bulk_ids_input: {
+          type: :object,
+          properties: {
+            ids: {
+              type: :array,
+              items: { type: :string, format: :uuid },
+              description: 'Array of public_ids to operate on'
+            }
+          },
+          required: ['ids']
+        },
+        bulk_action_response: {
+          type: :object,
+          properties: {
+            success: { type: :boolean },
+            message: { type: :string }
+          }
+        },
+        customer_label: {
+          type: :object,
+          properties: {
+            id: { type: :integer },
+            custom_label_id: { type: :integer },
+            label: { type: :string },
+            payload: { type: :string },
+            value: { type: :string, nullable: true }
+          }
+        },
+        customer: {
+          type: :object,
+          properties: {
+            id: { type: :integer },
+            public_id: { type: :string, format: :uuid },
+            email: { type: :string, nullable: true },
+            phone: { type: :string, nullable: true },
+            gender: { type: :string, enum: ['male', 'female', 'other'], nullable: true },
+            age: { type: :integer, nullable: true },
+            deleted_at: { type: :string, format: 'date-time', nullable: true },
+            created_at: { type: :string, format: 'date-time' },
+            updated_at: { type: :string, format: 'date-time' },
+            labels: { type: :array, items: { '$ref' => '#/components/schemas/customer_label' } }
+          }
+        },
+        customer_input: {
+          type: :object,
+          properties: {
+            'customer[email]': { type: :string },
+            'customer[phone]': { type: :string },
+            'customer[gender]': { type: :string, enum: ['male', 'female', 'other'] },
+            'customer[age]': { type: :integer }
+          }
+        },
+        custom_label: {
+          type: :object,
+          properties: {
+            id: { type: :integer },
+            restaurant_id: { type: :integer },
+            label: { type: :string },
+            payload: { type: :string },
+            created_at: { type: :string, format: 'date-time' },
+            updated_at: { type: :string, format: 'date-time' }
+          }
+        },
+        custom_label_input: {
+          type: :object,
+          properties: {
+            'custom_label[label]': { type: :string },
+            'custom_label[payload]': { type: :string, nullable: true }
+          },
+          required: ['custom_label[label]']
+        },
+        customer_label_input: {
+          type: :object,
+          properties: {
+            custom_label_id: { type: :integer },
+            value: { type: :string }
+          },
+          required: ['custom_label_id']
+        },
+        customer_log: {
+          type: :object,
+          properties: {
+            id: { type: :integer },
+            customer_id: { type: :integer },
+            action_name: { type: :string },
+            action_description: { type: :string, nullable: true },
+            created_at: { type: :string, format: 'date-time' }
+          }
+        },
+        customer_log_input: {
+          type: :object,
+          properties: {
+            'customer_log[action_name]': { type: :string },
+            'customer_log[action_description]': { type: :string }
+          },
+          required: ['customer_log[action_name]']
         }
       }
     }

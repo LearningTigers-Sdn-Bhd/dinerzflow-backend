@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
@@ -6,14 +8,36 @@ Rails.application.routes.draw do
           member do
             patch :restore
             delete :force_delete
+            get :show_custom_labels
+          end
+          collection do
+            post :bulk_archive
+            post :bulk_restore
+            delete :bulk_force_delete
           end
           resources :vouchers do
             member do
               patch :restore
               delete :force_delete
             end
+            collection do
+              post :bulk_archive
+              post :bulk_restore
+              delete :bulk_force_delete
+            end
+          end
+
+          resources :customers, module: :customers do
+            member do
+              patch :restore
+              delete :force_delete
+              post :assign_label
+              delete :remove_label
+            end
+            resources :customer_logs, only: [:index, :create]
           end
         end
+
         resources :restaurant_assignments do
           collection do
             get :available_users
@@ -47,12 +71,6 @@ Rails.application.routes.draw do
 
   mount Rswag::Ui::Engine => '/api-docs'
   mount Rswag::Api::Engine => '/api-docs'
-  # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
-  # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
-  # Can be used by load balancers and uptime monitors to verify that the app is live.
   get "up" => "rails/health#show", as: :rails_health_check
-
-  # Defines the root path route ("/")
-  # root "posts#index"
 end

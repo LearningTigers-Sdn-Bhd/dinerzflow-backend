@@ -10,9 +10,54 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_26_035152) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_02_025837) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "custom_labels", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "label", null: false
+    t.string "payload", null: false
+    t.bigint "restaurant_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["restaurant_id"], name: "index_custom_labels_on_restaurant_id"
+  end
+
+  create_table "customer_labels", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "custom_label_id", null: false
+    t.bigint "customer_id", null: false
+    t.datetime "updated_at", null: false
+    t.string "value"
+    t.index ["custom_label_id", "customer_id"], name: "index_customer_labels_on_custom_label_id_and_customer_id", unique: true
+    t.index ["custom_label_id"], name: "index_customer_labels_on_custom_label_id"
+    t.index ["customer_id"], name: "index_customer_labels_on_customer_id"
+  end
+
+  create_table "customer_logs", force: :cascade do |t|
+    t.text "action_description"
+    t.string "action_name", null: false
+    t.datetime "created_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
+    t.bigint "customer_id", null: false
+    t.index ["customer_id"], name: "index_customer_logs_on_customer_id"
+  end
+
+  create_table "customers", force: :cascade do |t|
+    t.integer "age"
+    t.datetime "created_at", null: false
+    t.datetime "deleted_at"
+    t.string "email"
+    t.string "gender"
+    t.string "name", null: false
+    t.string "phone"
+    t.uuid "public_id", default: -> { "gen_random_uuid()" }, null: false
+    t.bigint "restaurant_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["deleted_at"], name: "index_customers_on_deleted_at"
+    t.index ["public_id"], name: "index_customers_on_public_id", unique: true
+    t.index ["restaurant_id", "email"], name: "index_customers_on_restaurant_id_and_email", unique: true, where: "(email IS NOT NULL)"
+    t.index ["restaurant_id"], name: "index_customers_on_restaurant_id"
+  end
 
   create_table "images", force: :cascade do |t|
     t.datetime "created_at", null: false
@@ -104,6 +149,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_26_035152) do
     t.index ["restaurant_id"], name: "index_vouchers_on_restaurant_id"
   end
 
+  add_foreign_key "custom_labels", "restaurants"
+  add_foreign_key "customer_labels", "custom_labels"
+  add_foreign_key "customer_labels", "customers"
+  add_foreign_key "customer_logs", "customers"
+  add_foreign_key "customers", "restaurants"
   add_foreign_key "restaurant_users", "restaurants"
   add_foreign_key "restaurant_users", "users"
   add_foreign_key "user_sessions", "users"
