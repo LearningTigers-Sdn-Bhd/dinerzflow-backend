@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Restaurants
   class RestaurantUserPolicy < ApplicationPolicy
     def index?

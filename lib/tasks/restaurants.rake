@@ -1,29 +1,32 @@
 namespace :restaurants do
   desc "Update restaurants and team members seed"
   task seed_v2: :environment do
-    puts "Deleting all restaurants and restaurant assignments..."
-    RestaurantUser.delete_all
-    Restaurant.delete_all
+    puts "Deleting all customers, restaurants and restaurant assignments..."
+    Restaurant.destroy_all
 
-    puts "Creating 10 organizers..."
+    puts "Creating 10 owners..."
     malaysian_names = [
-      "Ahmad Fauzi", "Nurul Izzah", "Siti Aminah", "Mohd Ridzuan", "Lee Wei Kiat",
-      "Tan Mei Ling", "Vimal Kumar", "Ananthi Devi", "Chong Kah Weng", "Zulhairi Ariffin"
+      "Ahmad Fauzi", "Nurul Izzah", "Siti Aminah", "Mohd Ridzuan", "Zulhairi Ariffin",
+      "Lee Wei Kiat", "Tan Mei Ling", "Chong Kah Weng", "Wong Zi Jian", "Lim Wei Ting",
+      "Vimal Kumar", "Ananthi Devi", "Pravin Raj", "Kavitha Krishnan", "Suresh Naidu",
+      "Awangku Daniel", "Dayangku Izzati", "Watson Nyambek", "Iliya Syafiqah", "Joshua Liew",
+      "Jonathan Ding", "Clarice Lojingau", "Maximus Ongkili", "Evaristus Gungkit", "Jolumin Guntabid",
+      "Awang Tajuddin", "Dayang Aminah", "Pengiran Matusin", "Kassim Awang", "Mariam Pengiran"
     ]
-    
+
     organizers = []
     10.times do |i|
       name = malaysian_names[i]
-      email = "#{name.parameterize.gsub('-', '.')}@dinerzflow.my"
+      email = "#{name.parameterize.gsub('-', '_')}@dinerzflow.my"
       u = User.find_or_initialize_by(email: email)
       u.name = name
       u.password = "12345678"
       u.password_confirmation = "12345678"
       u.phone_number = "+601#{rand(2..9)}#{rand(1000000..9999999)}"
-      u.role = :organizer
+      u.role = :member
       u.save!
       organizers << u
-      puts "Organizer: #{email} / 12345678"
+      puts "Owner: #{email} / 12345678"
     end
 
     adjectives = %w[Seri Mutiara Gemilang Harmoni Indah Cahaya Megah Utama Jaya Aman]
@@ -34,13 +37,13 @@ namespace :restaurants do
     10.times do |i|
       name = "#{adjectives[i % adjectives.size]} #{nouns[i % nouns.size]} #{districts[i % districts.size]}"
       slug = name.parameterize
-      
+
       restaurant = Restaurant.create!(
         name: name,
         slug: "#{slug}-#{SecureRandom.hex(2)}",
         description: "Autentik malaysian experience at #{name}",
         active_status: true,
-        payment_status: [true, false].sample
+        payment_status: [ true, false ].sample
       )
 
       # 1. Assign Organizer as Owner
@@ -51,8 +54,8 @@ namespace :restaurants do
       )
 
       # 2. Create 1 Admin
-      admin_name = "Admin #{malaysian_names.sample.split(' ').last}"
-      admin_email = "admin.#{slug.gsub('-', '.')}@dinerzflow.my"
+      admin_name = malaysian_names.sample
+      admin_email = "admin_#{slug.gsub('-', '_')}@dinerzflow.my"
       admin_user = User.find_or_initialize_by(email: admin_email)
       admin_user.name = admin_name
       admin_user.password = "12345678"
@@ -65,8 +68,8 @@ namespace :restaurants do
       # 3. Create 2-3 Members
       member_count = rand(2..3)
       member_count.times do |m|
-        member_name = "Staff #{malaysian_names.sample.split(' ').last}"
-        member_email = "staff#{m + 1}.#{slug.gsub('-', '.')}@dinerzflow.my"
+        member_name = malaysian_names.sample
+        member_email = "staff#{m + 1}_#{slug.gsub('-', '_')}@dinerzflow.my"
         member_user = User.find_or_initialize_by(email: member_email)
         member_user.name = member_name
         member_user.password = "12345678"
@@ -78,10 +81,50 @@ namespace :restaurants do
           ru.role = :member
         end
       end
+
+      # 4. Create 5 Customers
+      5.times do |c|
+        Customer.create!(
+          restaurant: restaurant,
+          name: "#{malaysian_names.sample} [Customer]",
+          email: "customer#{c + 1}_#{slug.gsub('-', '_')}@dinerzflow.my",
+          phone: "+601#{rand(2..9)}#{rand(1000000..9999999)}",
+          gender: %w[male female other].sample,
+          age: rand(18..65)
+        )
+      end
+
+      # 5. Create 3 Vouchers
+      voucher_types = [
+        { type: :percentage, name: "10% Discount", code: "DISC10", value: 10.0, desc: "Get 10% off your total bill." },
+        { type: :percentage, name: "20% Discount", code: "DISC20", value: 20.0, desc: "Get 20% off your total bill." },
+        { type: :fixed, name: "RM5 Off", code: "MINUS5", value: 5.0, desc: "Get RM5 off your order." },
+        { type: :fixed, name: "RM10 Off", code: "MINUS10", value: 10.0, desc: "Get RM10 off your order." },
+        { type: :free_items, name: "Free Sirap Bandung", code: "FREEDRINK", value: nil, desc: "Get a free Sirap Bandung with any meal." }
+      ]
+
+      3.times do
+        v_data = voucher_types.sample
+        is_limited = [ true, false ].sample
+        Voucher.create!(
+          restaurant: restaurant,
+          name: v_data[:name],
+          code: "#{v_data[:code]}_#{SecureRandom.hex(3).upcase}",
+          voucher_type: v_data[:type],
+          value: v_data[:value],
+          description: v_data[:desc],
+          max_redemption: rand(1..5),
+          is_limited: is_limited,
+          count_limit: is_limited ? rand(50..200) : nil,
+          valid_from: Time.current,
+          valid_until: Time.current + rand(1..6).months,
+          active_status: [ true, false ].sample
+        )
+      end
     end
 
     puts "Seed completed successfully!"
-    puts "Created: 10 Restaurants, 10 Owners (Organizers), 10 Admins, and ~25 Members."
+    puts "Created: 10 Restaurants, 10 Owners, 10 Admins, ~25 Members, 50 Customers, and 30 Vouchers."
     puts "ALL PASSWORDS ARE: 12345678"
   end
 end

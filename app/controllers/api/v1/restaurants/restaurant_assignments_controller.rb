@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Api
   module V1
     module Restaurants
@@ -33,14 +35,11 @@ module Api
           end
 
           # Sorting
-          sort_by = params[:sort_by] || 'created_at'
-          sort_order = params[:sort_order] || 'desc'
-          
-          if sort_by == 'name'
-            scope = scope.joins(:user).order("users.name #{sort_order}")
-          else
-            scope = scope.order(sort_by => sort_order)
-          end
+          scope = apply_sort(
+            scope,
+            permitted: %w[created_at updated_at role],
+            joined: { "name" => { join: :user, column: "users.name" } }
+          )
 
           # Pagination
           @pagy, @assignments = pagy(scope, limit: params[:per_page] || 10)
@@ -95,11 +94,13 @@ module Api
 
         def available_users
           restaurant = Restaurant.find_by(public_id: params[:restaurant_id]) || Restaurant.find_by(id: params[:restaurant_id])
-          
+
           if restaurant.nil?
             render_error(message: "Restaurant not found", status: :not_found)
             return
           end
+
+          authorize restaurant, :create_member?, policy_class: ::Restaurants::RestaurantUserPolicy
 
           # Users with role member who are not in this restaurant
           scope = User.where(role: :member)
@@ -110,9 +111,7 @@ module Api
           end
 
           # Sorting
-          sort_by = params[:sort_by] || 'created_at'
-          sort_order = params[:sort_order] || 'desc'
-          scope = scope.order(sort_by => sort_order)
+          scope = apply_sort(scope, permitted: %w[created_at updated_at name email])
 
           @users = scope.all
 
@@ -127,21 +126,27 @@ module Api
         end
 
         def create
-          # Support lookup by public_id if restaurant_id is a string
-          if params[:restaurant_assignment][:restaurant_id].is_a?(String)
-            restaurant = Restaurant.find_by(public_id: params[:restaurant_assignment][:restaurant_id])
-            params[:restaurant_assignment][:restaurant_id] = restaurant&.id
+          assignment_attrs = assignment_params.to_h
+
+          # Support lookup by public_id when restaurant_id is passed as a UUID string
+          if assignment_attrs[:restaurant_id].is_a?(String)
+            restaurant = Restaurant.find_by(public_id: assignment_attrs[:restaurant_id])
+            return render_error(message: "Restaurant not found", status: :not_found) unless restaurant
+
+            assignment_attrs[:restaurant_id] = restaurant.id
           end
 
-          # Support lookup by email
-          if params[:restaurant_assignment][:email].present?
+          # Support lookup by email instead of user_id
+          if params.dig(:restaurant_assignment, :email).present?
             user = User.find_by(email: params[:restaurant_assignment][:email])
-            params[:restaurant_assignment][:user_id] = user&.id
+            return render_error(message: "User not found", status: :not_found) unless user
+
+            assignment_attrs[:user_id] = user.id
           end
 
-          @assignment = RestaurantUser.new(assignment_params)
+          @assignment = RestaurantUser.new(assignment_attrs)
           authorize @assignment, policy_class: ::Restaurants::RestaurantUserPolicy
-          
+
           if @assignment.save
             render_success(data: assignment_payload(@assignment), status: :created)
           else
@@ -173,7 +178,7 @@ module Api
         end
 
         def assignment_params
-          params.require(:restaurant_assignment).permit(:restaurant_id, :user_id, :role, :email)
+          params.require(:restaurant_assignment).permit(:restaurant_id, :user_id, :role)
         end
 
         def member_user_params

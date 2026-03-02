@@ -27,8 +27,12 @@ RSpec.describe 'Api::V1::Restaurants::Restaurants', type: :request do
                  meta: { type: :object }
                }
 
-        let!(:restaurants) { create_list(:restaurant, 3) }
-        run_test!
+        let!(:records) { create_list(:restaurant, 3) }
+        let!(:labels) { create(:custom_label, restaurant: records.first) }
+        run_test! do |response|
+          data = JSON.parse(response.body)['data']
+          expect(data.first).not_to have_key('custom_labels')
+        end
       end
     end
 
@@ -39,7 +43,25 @@ RSpec.describe 'Api::V1::Restaurants::Restaurants', type: :request do
       parameter name: :restaurant, in: :body, schema: { '$ref' => '#/components/schemas/restaurant_input' }
 
       response '201', 'restaurant created' do
-        let(:restaurant) { { restaurant: { name: 'New Restaurant', slug: 'new-restaurant' } } }
+        let(:restaurant) { { restaurant: { name: 'New Restaurant', slug: 'new-restaurant', custom_labels_attributes: [{ label: 'VIP' }, { label: 'Frequent' }] } } }
+        run_test! do |response|
+          data = JSON.parse(response.body)['data']
+          expect(data['custom_labels'].size).to eq(2)
+          expect(data['custom_labels'].map { |cl| cl['label'] }).to contain_exactly('VIP', 'Frequent')
+          expect(data['custom_labels'].first['payload']).to eq('vip')
+        end
+      end
+
+      response '422', 'too many custom labels' do
+        let(:restaurant) do
+          {
+            restaurant: {
+              name: 'Many Labels',
+              slug: 'many-labels',
+              custom_labels_attributes: 11.times.map { |i| { label: "Label #{i}" } }
+            }
+          }
+        end
         run_test!
       end
 
@@ -96,6 +118,35 @@ RSpec.describe 'Api::V1::Restaurants::Restaurants', type: :request do
     end
   end
 
+  path '/api/v1/restaurants/{id}/show_custom_labels' do
+    parameter name: :id, in: :path, type: :string, description: 'public_id or slug'
+
+    get 'Retrieves all custom labels for a restaurant' do
+      tags 'Restaurants'
+      produces 'application/json'
+      security [Bearer: []]
+
+      response '200', 'custom labels found' do
+        schema type: :object,
+               properties: {
+                 success: { type: :boolean },
+                 data: {
+                   type: :array,
+                   items: { '$ref' => '#/components/schemas/custom_label' }
+                 }
+               }
+
+        let(:record) { create(:restaurant) }
+        let(:id) { record.public_id }
+        let!(:labels) { create_list(:custom_label, 3, restaurant: record) }
+        run_test! do |response|
+          data = JSON.parse(response.body)['data']
+          expect(data.size).to eq(3)
+        end
+      end
+    end
+  end
+
   path '/api/v1/restaurants/{id}/restore' do
     parameter name: :id, in: :path, type: :string
 
@@ -121,6 +172,74 @@ RSpec.describe 'Api::V1::Restaurants::Restaurants', type: :request do
       response '200', 'restaurant deleted' do
         let(:record) { create(:restaurant) }
         let(:id) { record.public_id }
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v1/restaurants/bulk_archive' do
+    post 'Bulk archives restaurants' do
+      tags 'Restaurants'
+      consumes 'application/json'
+      security [Bearer: []]
+      parameter name: :body, in: :body, schema: { '$ref' => '#/components/schemas/bulk_ids_input' }
+
+      response '200', 'restaurants archived' do
+        schema type: :object,
+               properties: {
+                 success: { type: :boolean },
+                 message: { type: :string }
+               }
+
+        let!(:records) { create_list(:restaurant, 2) }
+        let(:body) { { ids: records.map(&:public_id) } }
+        run_test!
+      end
+
+      response '422', 'ids param missing' do
+        let(:body) { { ids: [] } }
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v1/restaurants/bulk_restore' do
+    post 'Bulk restores archived restaurants' do
+      tags 'Restaurants'
+      consumes 'application/json'
+      security [Bearer: []]
+      parameter name: :body, in: :body, schema: { '$ref' => '#/components/schemas/bulk_ids_input' }
+
+      response '200', 'restaurants restored' do
+        schema type: :object,
+               properties: {
+                 success: { type: :boolean },
+                 message: { type: :string }
+               }
+
+        let!(:records) { create_list(:restaurant, 2, deleted_at: Time.current) }
+        let(:body) { { ids: records.map(&:public_id) } }
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v1/restaurants/bulk_force_delete' do
+    delete 'Permanently deletes multiple restaurants' do
+      tags 'Restaurants'
+      consumes 'application/json'
+      security [Bearer: []]
+      parameter name: :body, in: :body, schema: { '$ref' => '#/components/schemas/bulk_ids_input' }
+
+      response '200', 'restaurants deleted' do
+        schema type: :object,
+               properties: {
+                 success: { type: :boolean },
+                 message: { type: :string }
+               }
+
+        let!(:records) { create_list(:restaurant, 2) }
+        let(:body) { { ids: records.map(&:public_id) } }
         run_test!
       end
     end

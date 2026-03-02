@@ -1,18 +1,21 @@
+# frozen_string_literal: true
+
 class Restaurant < ApplicationRecord
+  include Discardable
+  include Slugify
+
   has_many :restaurant_users, dependent: :destroy
   has_many :users, through: :restaurant_users
   has_many :images, as: :imageable, dependent: :destroy
   has_many :vouchers, dependent: :destroy
+  has_many :customers, dependent: :destroy
+  has_many :custom_labels, dependent: :destroy
 
-  before_validation :assign_public_id, on: :create
+  accepts_nested_attributes_for :custom_labels, allow_destroy: true
 
-  validates :public_id, presence: true, uniqueness: true
+  validates :public_id, presence: true, uniqueness: true, on: :update
   validates :name, presence: true
-  validates :slug, presence: true, uniqueness: true
+  validates :slug, uniqueness: true
 
-  private
-
-  def assign_public_id
-    self.public_id ||= SecureRandom.uuid
-  end
+  slugify :name
 end

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Restaurants
   class RestaurantPolicy < ApplicationPolicy
     def index?
@@ -28,6 +30,18 @@ module Restaurants
       user.super_admin?
     end
 
+    def bulk_archive?
+      destroy?
+    end
+
+    def bulk_restore?
+      destroy?
+    end
+
+    def bulk_force_delete?
+      user.super_admin?
+    end
+
     class Scope < Scope
       def resolve
         if user.super_admin? || user.admin?
@@ -42,7 +56,7 @@ module Restaurants
     private
 
     def record_associated_with_user?
-      record.users.include?(user)
+      record.restaurant_users.exists?(user_id: user.id)
     end
 
     def record_associated_with_user_as_owner?

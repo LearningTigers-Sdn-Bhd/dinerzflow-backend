@@ -131,4 +131,78 @@ RSpec.describe 'Api::V1::Restaurants::Vouchers', type: :request do
       end
     end
   end
+
+  path '/api/v1/restaurants/{restaurant_id}/vouchers/bulk_archive' do
+    parameter name: :restaurant_id, in: :path, type: :string
+
+    post 'Bulk archives vouchers' do
+      tags 'Vouchers'
+      consumes 'application/json'
+      security [Bearer: []]
+      parameter name: :body, in: :body, schema: { '$ref' => '#/components/schemas/bulk_ids_input' }
+
+      response '200', 'vouchers archived' do
+        schema type: :object,
+               properties: {
+                 success: { type: :boolean },
+                 message: { type: :string }
+               }
+
+        let!(:records) { create_list(:voucher, 2, restaurant: restaurant) }
+        let(:body) { { ids: records.map(&:public_id) } }
+        run_test!
+      end
+
+      response '422', 'ids param missing' do
+        let(:body) { { ids: [] } }
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v1/restaurants/{restaurant_id}/vouchers/bulk_restore' do
+    parameter name: :restaurant_id, in: :path, type: :string
+
+    post 'Bulk restores archived vouchers' do
+      tags 'Vouchers'
+      consumes 'application/json'
+      security [Bearer: []]
+      parameter name: :body, in: :body, schema: { '$ref' => '#/components/schemas/bulk_ids_input' }
+
+      response '200', 'vouchers restored' do
+        schema type: :object,
+               properties: {
+                 success: { type: :boolean },
+                 message: { type: :string }
+               }
+
+        let!(:records) { create_list(:voucher, 2, :archived, restaurant: restaurant) }
+        let(:body) { { ids: records.map(&:public_id) } }
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v1/restaurants/{restaurant_id}/vouchers/bulk_force_delete' do
+    parameter name: :restaurant_id, in: :path, type: :string
+
+    delete 'Permanently deletes multiple vouchers' do
+      tags 'Vouchers'
+      consumes 'application/json'
+      security [Bearer: []]
+      parameter name: :body, in: :body, schema: { '$ref' => '#/components/schemas/bulk_ids_input' }
+
+      response '200', 'vouchers deleted' do
+        schema type: :object,
+               properties: {
+                 success: { type: :boolean },
+                 message: { type: :string }
+               }
+
+        let!(:records) { create_list(:voucher, 2, restaurant: restaurant) }
+        let(:body) { { ids: records.map(&:public_id) } }
+        run_test!
+      end
+    end
+  end
 end
