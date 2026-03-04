@@ -210,7 +210,7 @@ GEM
       racc (~> 1.4)
     orm_adapter (0.5.0)
     ostruct (0.6.3)
-    pagy (43.3.0)
+    pagy (43.3.1)
       json
       uri
       yaml
@@ -426,7 +426,7 @@ DEPENDENCIES
   image_processing (~> 1.2)
   jsonapi-serializer
   ostruct
-  pagy (~> 43.2)
+  pagy (~> 43.3)
   pg (~> 1.1)
   puma (>= 5.0)
   pundit
