@@ -50,8 +50,8 @@ RSpec.describe Voucher, type: :model do
     end
 
     it 'filters archived vouchers' do
-      expect(Voucher.archived).to include(archived_voucher)
-      expect(Voucher.archived).not_to include(active_voucher)
+      expect(Voucher.discarded).to include(archived_voucher)
+      expect(Voucher.discarded).not_to include(active_voucher)
     end
   end
 end

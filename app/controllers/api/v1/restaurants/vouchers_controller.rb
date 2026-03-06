@@ -143,7 +143,7 @@ module Api
         def set_vouchers_by_ids
           ids = Array(params[:ids])
           if ids.blank?
-            render_error(message: "ids param is required", status: :unprocessable_entity)
+            render_error(message: "ids param is required", status: :unprocessable_content)
             return
           end
           @vouchers = @restaurant.vouchers.where(public_id: ids)

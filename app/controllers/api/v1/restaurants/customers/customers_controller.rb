@@ -13,6 +13,21 @@ module Api
 
             scope = policy_scope(@restaurant.customers, policy_scope_class: ::Restaurants::CustomerPolicy::Scope)
 
+            if form_only?
+              scope = scope.kept
+
+              if params[:q].present?
+                scope = scope.where("name ILIKE :q OR email ILIKE :q OR phone ILIKE :q", q: "%#{params[:q]}%")
+              end
+
+              scope = scope.order(name: :asc)
+
+              customers = scope.select(:public_id, :name, :phone, :email)
+
+              render_success(data: customers.map { |c| customer_field_payload(c) })
+              return
+            end
+
             if params[:q].present?
               scope = scope.where("name ILIKE :q OR email ILIKE :q OR phone ILIKE :q", q: "%#{params[:q]}%")
             end
@@ -162,6 +177,15 @@ module Api
             }
           end
 
+          def customer_field_payload(customer)
+            {
+              public_id: customer.public_id,
+              name: customer.name,
+              phone: customer.phone,
+              email: customer.email
+            }
+          end
+
           def customer_label_payload(customer_label)
             {
               id: customer_label.id,
@@ -170,6 +194,10 @@ module Api
               payload: customer_label.custom_label.payload,
               value: customer_label.value
             }
+          end
+
+          def form_only?
+            ActiveModel::Type::Boolean.new.cast(params[:formOnly])
           end
         end
       end

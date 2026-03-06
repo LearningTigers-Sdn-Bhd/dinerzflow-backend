@@ -23,6 +23,7 @@ RSpec.describe 'Api::V1::Restaurants::Customers', type: :request do
       parameter name: :sort_order, in: :query, type: :string, enum: [ 'asc', 'desc' ], description: 'Sort order', required: false
       parameter name: :page, in: :query, type: :integer, description: 'Page number', required: false
       parameter name: :per_page, in: :query, type: :integer, description: 'Items per page', required: false
+      parameter name: :formOnly, in: :query, type: :boolean, description: 'Return active customers only for form fields (no pagination, alphabetical, limited fields)', required: false
 
       response '200', 'customers found' do
         schema type: :object,

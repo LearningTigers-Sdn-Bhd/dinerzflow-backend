@@ -62,6 +62,26 @@ RSpec.describe 'Api::V1::Restaurants::Customers', type: :request do
         json = JSON.parse(response.body)
         expect(json['data'].length).to eq(4)
       end
+
+      it 'returns active customers for formOnly sorted alphabetically with limited fields' do
+        create(:customer, restaurant: restaurant, name: 'Zara')
+        create(:customer, restaurant: restaurant, name: 'Aaron')
+
+        get "/api/v1/restaurants/#{restaurant_id}/customers",
+            params: { formOnly: true },
+            headers: auth_header(super_admin)
+
+        expect(response).to have_http_status(:ok)
+
+        json = JSON.parse(response.body)
+        names = json['data'].map { |item| item['name'] }
+        expect(names).to eq(names.sort)
+        expect(names).not_to include(archived.name)
+
+        json['data'].each do |item|
+          expect(item.keys).to match_array(%w[public_id name phone email])
+        end
+      end
     end
 
     context 'as restaurant member' do
@@ -153,7 +173,7 @@ RSpec.describe 'Api::V1::Restaurants::Customers', type: :request do
              params: { customer: { name: 'John Doe', email: 'dup@example.com' } },
              headers: auth_header(super_admin)
 
-        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response).to have_http_status(:unprocessable_content)
       end
     end
 

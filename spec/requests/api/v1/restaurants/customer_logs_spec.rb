@@ -115,7 +115,7 @@ RSpec.describe 'Api::V1::Restaurants::CustomerLogs', type: :request do
              params: { customer_log: { action_description: 'no name' } },
              headers: auth_header(super_admin)
 
-        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response).to have_http_status(:unprocessable_content)
       end
     end
 

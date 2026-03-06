@@ -35,8 +35,8 @@ module Api
           # Sorting
           scope = apply_sort(scope, permitted: %w[created_at updated_at name])
 
-          # Eager-load restaurant_users to avoid N+1 in restaurant_payload
-          scope = scope.includes(:restaurant_users)
+          # Eager-load restaurant_users and restaurant_features to avoid N+1 in restaurant_payload
+          scope = scope.includes(:restaurant_users, :restaurant_features)
 
           # Pagination
           @pagy, @restaurants = pagy(scope, limit: params[:per_page] || 10)
@@ -156,7 +156,7 @@ module Api
         def set_restaurants_by_ids
           ids = Array(params[:ids])
           if ids.blank?
-            render_error(message: "ids param is required", status: :unprocessable_entity)
+            render_error(message: "ids param is required", status: :unprocessable_content)
             return
           end
           @restaurants = Restaurant.where(public_id: ids)
@@ -169,7 +169,8 @@ module Api
         def restaurant_params
           params.require(:restaurant).permit(
             :name, :slug, :description, :active_status, :webhook_url,
-            custom_labels_attributes: [:id, :label, :_destroy]
+            custom_labels_attributes: [:id, :label, :_destroy],
+            restaurant_features_attributes: [:id, :feature, :_destroy]
           )
         end
 
@@ -197,7 +198,8 @@ module Api
             deleted_at: restaurant.deleted_at,
             created_at: restaurant.created_at,
             updated_at: restaurant.updated_at,
-            current_user_role: role
+            current_user_role: role,
+            features: restaurant.restaurant_features.map { |f| { id: f.id, feature: f.feature } }
           }
 
           if include_labels
