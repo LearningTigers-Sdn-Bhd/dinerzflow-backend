@@ -88,6 +88,4 @@ test:
 #
 production:
   <<: *default
-  database: dinerzflow_backend_production
-  username: <%= ENV["DINERZFLOW_BACKEND_DATABASE_USERNAME"] %>
-  password: <%= ENV["DINERZFLOW_BACKEND_DATABASE_PASSWORD"] %>
+  url: <%= ENV["DATABASE_URL"] %>
