@@ -319,6 +319,34 @@ paths:
       responses:
         '200':
           description: restaurant archived
+  "/api/v1/restaurants/{id}/show_custom_labels":
+    parameters:
+    - name: id
+      in: path
+      description: public_id or slug
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Retrieves all custom labels for a restaurant
+      tags:
+      - Restaurants
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: custom labels found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/custom_label"
   "/api/v1/restaurants/{id}/restore":
     parameters:
     - name: id
@@ -401,133 +429,6 @@ paths:
           application/json:
             schema:
               "$ref": "#/components/schemas/bulk_ids_input"
-  "/api/v1/restaurants/{restaurant_id}/custom_labels":
-    parameters:
-    - name: restaurant_id
-      in: path
-      description: Restaurant public_id
-      required: true
-      schema:
-        type: string
-    get:
-      summary: Retrieves all custom labels for a restaurant
-      tags:
-      - Custom Labels
-      security:
-      - Bearer: []
-      parameters:
-      - name: q
-        in: query
-        description: Search by label or payload
-        required: false
-        schema:
-          type: string
-      - name: page
-        in: query
-        description: Page number
-        required: false
-        schema:
-          type: integer
-      - name: per_page
-        in: query
-        description: Items per page
-        required: false
-        schema:
-          type: integer
-      responses:
-        '200':
-          description: custom labels found
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                  data:
-                    type: array
-                    items:
-                      "$ref": "#/components/schemas/custom_label"
-                  meta:
-                    type: object
-    post:
-      summary: Creates a custom label
-      tags:
-      - Custom Labels
-      security:
-      - Bearer: []
-      parameters: []
-      responses:
-        '201':
-          description: custom label created
-        '422':
-          description: invalid request or limit exceeded
-      requestBody:
-        content:
-          application/json:
-            schema:
-              "$ref": "#/components/schemas/custom_label_input"
-  "/api/v1/restaurants/{restaurant_id}/custom_labels/{id}":
-    parameters:
-    - name: restaurant_id
-      in: path
-      required: true
-      schema:
-        type: string
-    - name: id
-      in: path
-      description: Custom label ID
-      required: true
-      schema:
-        type: integer
-    get:
-      summary: Retrieves a custom label
-      tags:
-      - Custom Labels
-      security:
-      - Bearer: []
-      responses:
-        '200':
-          description: custom label found
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                  data:
-                    "$ref": "#/components/schemas/custom_label"
-        '404':
-          description: custom label not found
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/error_response"
-    patch:
-      summary: Updates a custom label
-      tags:
-      - Custom Labels
-      security:
-      - Bearer: []
-      parameters: []
-      responses:
-        '200':
-          description: custom label updated
-      requestBody:
-        content:
-          application/json:
-            schema:
-              "$ref": "#/components/schemas/custom_label_input"
-    delete:
-      summary: Permanently deletes a custom label
-      tags:
-      - Custom Labels
-      security:
-      - Bearer: []
-      responses:
-        '200':
-          description: custom label deleted
   "/api/v1/restaurants/{restaurant_id}/customers/{customer_id}/customer_logs":
     parameters:
     - name: restaurant_id
@@ -861,6 +762,277 @@ paths:
                   type: integer
               required:
               - custom_label_id
+  "/api/v1/restaurants/{restaurant_id}/sections":
+    parameters:
+    - name: restaurant_id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Retrieves all sections for a restaurant
+      tags:
+      - Reservations - Sections
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: sections found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/section"
+    post:
+      summary: Creates a section
+      tags:
+      - Reservations - Sections
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '201':
+          description: section created
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/section_input"
+  "/api/v1/restaurants/{restaurant_id}/sections/{id}":
+    parameters:
+    - name: restaurant_id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: id
+      in: path
+      description: Section public_id
+      required: true
+      schema:
+        type: string
+    patch:
+      summary: Updates a section
+      tags:
+      - Reservations - Sections
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '200':
+          description: section updated
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/section_input"
+    delete:
+      summary: Deletes a section
+      tags:
+      - Reservations - Sections
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: section deleted
+  "/api/v1/restaurants/{restaurant_id}/sections/{section_id}/tables":
+    parameters:
+    - name: restaurant_id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: section_id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Retrieves all tables for a section
+      tags:
+      - Reservations - Tables
+      security:
+      - Bearer: []
+      parameters:
+      - name: date
+        in: query
+        format: date
+        description: Filter by date for derived status
+        schema:
+          type: string
+      responses:
+        '200':
+          description: tables found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/table"
+    post:
+      summary: Creates a table
+      tags:
+      - Reservations - Tables
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '201':
+          description: table created
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/table_input"
+  "/api/v1/restaurants/{restaurant_id}/sections/{section_id}/tables/{id}":
+    parameters:
+    - name: restaurant_id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: section_id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    patch:
+      summary: Updates a table
+      tags:
+      - Reservations - Tables
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '200':
+          description: table updated
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/table_input"
+    delete:
+      summary: Deletes a table
+      tags:
+      - Reservations - Tables
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: table deleted
+  "/api/v1/restaurants/{restaurant_id}/reservations":
+    parameters:
+    - name: restaurant_id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Retrieves all reservations for a restaurant
+      tags:
+      - Reservations
+      security:
+      - Bearer: []
+      parameters:
+      - name: date
+        in: query
+        format: date
+        schema:
+          type: string
+      - name: section_id
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: reservations found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/reservation"
+    post:
+      summary: Creates a reservation
+      tags:
+      - Reservations
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '201':
+          description: reservation created
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/reservation_input"
+  "/api/v1/restaurants/{restaurant_id}/reservations/{id}":
+    parameters:
+    - name: restaurant_id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    get:
+      summary: Retrieves a reservation
+      tags:
+      - Reservations
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: reservation found
+    patch:
+      summary: Updates a reservation
+      tags:
+      - Reservations
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '200':
+          description: reservation updated
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/reservation_input"
+    delete:
+      summary: Cancels a reservation
+      tags:
+      - Reservations
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: reservation cancelled
   "/api/v1/restaurants/{restaurant_id}/vouchers":
     parameters:
     - name: restaurant_id
@@ -1222,6 +1394,10 @@ components:
         updated_at:
           type: string
           format: date-time
+        custom_labels:
+          type: array
+          items:
+            "$ref": "#/components/schemas/custom_label"
     restaurant_input:
       type: object
       properties:
@@ -1235,6 +1411,19 @@ components:
           type: boolean
         restaurant[webhook_url]:
           type: string
+        restaurant[custom_labels_attributes]:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+                nullable: true
+              label:
+                type: string
+              _destroy:
+                type: boolean
+                nullable: true
       required:
       - restaurant[name]
       - restaurant[slug]
@@ -1478,9 +1667,9 @@ components:
           type: string
         custom_label[payload]:
           type: string
+          nullable: true
       required:
       - custom_label[label]
-      - custom_label[payload]
     customer_label_input:
       type: object
       properties:
@@ -1514,3 +1703,190 @@ components:
           type: string
       required:
       - customer_log[action_name]
+    section:
+      type: object
+      properties:
+        id:
+          type: integer
+        public_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        tables_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    section_input:
+      type: object
+      properties:
+        section[name]:
+          type: string
+      required:
+      - section[name]
+    table:
+      type: object
+      properties:
+        id:
+          type: integer
+        section_id:
+          type: integer
+        table_number:
+          type: string
+        capacity:
+          type: integer
+        shape:
+          type: string
+          enum:
+          - small
+          - long
+          - circle
+        pos_x:
+          type: number
+          format: float
+        pos_y:
+          type: number
+          format: float
+        maintenance_status:
+          type: boolean
+        status:
+          type: string
+          enum:
+          - available
+          - reserved
+          - occupied
+          - maintenance
+          nullable: true
+        active_reservations:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              start_time:
+                type: string
+                format: date-time
+              end_time:
+                type: string
+                format: date-time
+              status:
+                type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    table_input:
+      type: object
+      properties:
+        table[table_number]:
+          type: string
+        table[capacity]:
+          type: integer
+        table[shape]:
+          type: string
+          enum:
+          - small
+          - long
+          - circle
+        table[pos_x]:
+          type: number
+          format: float
+        table[pos_y]:
+          type: number
+          format: float
+        table[maintenance_status]:
+          type: boolean
+    reservation:
+      type: object
+      properties:
+        id:
+          type: integer
+        customer:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            public_id:
+              type: string
+              format: uuid
+        party_size:
+          type: integer
+        start_time:
+          type: string
+          format: date-time
+        end_time:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - pending
+          - confirmed
+          - cancelled
+          - moved
+          - seated
+          - cleared
+        notes:
+          type: string
+          nullable: true
+        tables:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              table_number:
+                type: string
+              section_id:
+                type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    reservation_input:
+      type: object
+      properties:
+        reservation[customer_id]:
+          type: string
+          description: Customer ID or Public ID
+        reservation[party_size]:
+          type: integer
+        reservation[start_time]:
+          type: string
+          format: date-time
+        reservation[end_time]:
+          type: string
+          format: date-time
+        reservation[status]:
+          type: string
+          enum:
+          - pending
+          - confirmed
+          - cancelled
+          - moved
+          - seated
+          - cleared
+        reservation[notes]:
+          type: string
+        table_ids:
+          type: array
+          items:
+            type: integer
+      required:
+      - reservation[customer_id]
+      - reservation[party_size]
+      - reservation[start_time]
+      - reservation[end_time]

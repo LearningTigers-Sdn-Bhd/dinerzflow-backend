@@ -259,6 +259,109 @@ module SwaggerV1Schemas
             'customer_log[action_description]': { type: :string }
           },
           required: ['customer_log[action_name]']
+        },
+        section: {
+          type: :object,
+          properties: {
+            id: { type: :integer },
+            public_id: { type: :string, format: :uuid },
+            name: { type: :string },
+            tables_count: { type: :integer },
+            created_at: { type: :string, format: 'date-time' },
+            updated_at: { type: :string, format: 'date-time' }
+          }
+        },
+        section_input: {
+          type: :object,
+          properties: {
+            'section[name]': { type: :string }
+          },
+          required: ['section[name]']
+        },
+        table: {
+          type: :object,
+          properties: {
+            id: { type: :integer },
+            section_id: { type: :integer },
+            table_number: { type: :string },
+            capacity: { type: :integer },
+            shape: { type: :string, enum: ['small', 'long', 'circle'] },
+            pos_x: { type: :number, format: :float },
+            pos_y: { type: :number, format: :float },
+            maintenance_status: { type: :boolean },
+            status: { type: :string, enum: ['available', 'reserved', 'occupied', 'maintenance'], nullable: true },
+            active_reservations: {
+              type: :array,
+              items: {
+                type: :object,
+                properties: {
+                  id: { type: :integer },
+                  start_time: { type: :string, format: 'date-time' },
+                  end_time: { type: :string, format: 'date-time' },
+                  status: { type: :string }
+                }
+              },
+              nullable: true
+            },
+            created_at: { type: :string, format: 'date-time' },
+            updated_at: { type: :string, format: 'date-time' }
+          }
+        },
+        table_input: {
+          type: :object,
+          properties: {
+            'table[table_number]': { type: :string },
+            'table[capacity]': { type: :integer },
+            'table[shape]': { type: :string, enum: ['small', 'long', 'circle'] },
+            'table[pos_x]': { type: :number, format: :float },
+            'table[pos_y]': { type: :number, format: :float },
+            'table[maintenance_status]': { type: :boolean }
+          }
+        },
+        reservation: {
+          type: :object,
+          properties: {
+            id: { type: :integer },
+            customer: {
+              type: :object,
+              properties: {
+                id: { type: :integer },
+                name: { type: :string },
+                public_id: { type: :string, format: :uuid }
+              }
+            },
+            party_size: { type: :integer },
+            start_time: { type: :string, format: 'date-time' },
+            end_time: { type: :string, format: 'date-time' },
+            status: { type: :string, enum: ['pending', 'confirmed', 'cancelled', 'moved', 'seated', 'cleared'] },
+            notes: { type: :string, nullable: true },
+            tables: {
+              type: :array,
+              items: {
+                type: :object,
+                properties: {
+                  id: { type: :integer },
+                  table_number: { type: :string },
+                  section_id: { type: :integer }
+                }
+              }
+            },
+            created_at: { type: :string, format: 'date-time' },
+            updated_at: { type: :string, format: 'date-time' }
+          }
+        },
+        reservation_input: {
+          type: :object,
+          properties: {
+            'reservation[customer_id]': { type: :string, description: 'Customer ID or Public ID' },
+            'reservation[party_size]': { type: :integer },
+            'reservation[start_time]': { type: :string, format: 'date-time' },
+            'reservation[end_time]': { type: :string, format: 'date-time' },
+            'reservation[status]': { type: :string, enum: ['pending', 'confirmed', 'cancelled', 'moved', 'seated', 'cleared'] },
+            'reservation[notes]': { type: :string },
+            'table_ids': { type: :array, items: { type: :integer } }
+          },
+          required: ['reservation[customer_id]', 'reservation[party_size]', 'reservation[start_time]', 'reservation[end_time]']
         }
       }
     }

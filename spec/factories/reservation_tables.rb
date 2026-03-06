@@ -1,0 +1,6 @@
+FactoryBot.define do
+  factory :reservation_table do
+    association :reservation
+    association :table
+  end
+end

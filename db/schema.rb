@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_02_025837) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_06_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -70,6 +70,36 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_02_025837) do
     t.index ["imageable_type", "imageable_id"], name: "index_images_on_imageable"
   end
 
+  create_table "reservation_tables", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "reservation_id", null: false
+    t.bigint "table_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["reservation_id"], name: "index_reservation_tables_on_reservation_id"
+    t.index ["table_id"], name: "index_reservation_tables_on_table_id"
+  end
+
+  create_table "reservations", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "customer_id", null: false
+    t.datetime "end_time", null: false
+    t.text "notes"
+    t.integer "party_size", null: false
+    t.datetime "start_time", null: false
+    t.integer "status", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.index ["customer_id"], name: "index_reservations_on_customer_id"
+  end
+
+  create_table "restaurant_features", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "feature", null: false
+    t.bigint "restaurant_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["restaurant_id", "feature"], name: "index_restaurant_features_on_restaurant_id_and_feature", unique: true
+    t.index ["restaurant_id"], name: "index_restaurant_features_on_restaurant_id"
+  end
+
   create_table "restaurant_users", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "restaurant_id", null: false
@@ -95,6 +125,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_02_025837) do
     t.index ["deleted_at"], name: "index_restaurants_on_deleted_at"
     t.index ["public_id"], name: "index_restaurants_on_public_id", unique: true
     t.index ["slug"], name: "index_restaurants_on_slug", unique: true
+  end
+
+  create_table "sections", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "height", default: 600, null: false
+    t.string "name", null: false
+    t.uuid "public_id", default: -> { "gen_random_uuid()" }, null: false
+    t.bigint "restaurant_id", null: false
+    t.datetime "updated_at", null: false
+    t.integer "width", default: 800, null: false
+    t.index ["public_id"], name: "index_sections_on_public_id", unique: true
+    t.index ["restaurant_id"], name: "index_sections_on_restaurant_id"
+  end
+
+  create_table "tables", force: :cascade do |t|
+    t.integer "capacity", null: false
+    t.datetime "created_at", null: false
+    t.boolean "maintenance_status", default: false, null: false
+    t.float "pos_x", default: 0.0
+    t.float "pos_y", default: 0.0
+    t.bigint "section_id", null: false
+    t.integer "shape", default: 0, null: false
+    t.string "table_number", null: false
+    t.datetime "updated_at", null: false
+    t.index ["section_id"], name: "index_tables_on_section_id"
   end
 
   create_table "user_sessions", force: :cascade do |t|
@@ -154,8 +209,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_02_025837) do
   add_foreign_key "customer_labels", "customers"
   add_foreign_key "customer_logs", "customers"
   add_foreign_key "customers", "restaurants"
+  add_foreign_key "reservation_tables", "reservations"
+  add_foreign_key "reservation_tables", "tables"
+  add_foreign_key "reservations", "customers"
+  add_foreign_key "restaurant_features", "restaurants"
   add_foreign_key "restaurant_users", "restaurants"
   add_foreign_key "restaurant_users", "users"
+  add_foreign_key "sections", "restaurants"
+  add_foreign_key "tables", "sections"
   add_foreign_key "user_sessions", "users"
   add_foreign_key "vouchers", "restaurants"
 end

@@ -36,6 +36,13 @@ Rails.application.routes.draw do
             end
             resources :customer_logs, only: [:index, :create]
           end
+
+          scope module: :reservations do
+            resources :sections, only: [:index, :create, :update, :destroy] do
+              resources :tables, only: [:index, :create, :update, :destroy]
+            end
+            resources :reservations, only: [:index, :show, :create, :update, :destroy]
+          end
         end
 
         resources :restaurant_assignments do

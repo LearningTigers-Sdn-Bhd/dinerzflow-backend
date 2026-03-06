@@ -1,0 +1,15 @@
+# frozen_string_literal: true
+
+class Reservation < ApplicationRecord
+  belongs_to :customer
+  has_many :reservation_tables, dependent: :destroy
+  has_many :tables, through: :reservation_tables
+
+  # 0:pending, 1:confirmed, 2:cancelled, 3:moved, 4:seated, 5:completed/cleared
+  enum :status, { pending: 0, confirmed: 1, cancelled: 2, moved: 3, seated: 4, cleared: 5 }
+
+  validates :party_size, presence: true, numericality: { only_integer: true, greater_than: 0 }
+  validates :start_time, presence: true
+  validates :end_time, presence: true
+  validates :status, presence: true
+end
