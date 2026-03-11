@@ -15,6 +15,7 @@ Rails.application.routes.draw do
             post :bulk_restore
             delete :bulk_force_delete
           end
+          resources :restaurant_features, path: :features, only: [:index, :show, :update, :destroy]
           resources :vouchers do
             member do
               patch :restore
