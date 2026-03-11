@@ -53,14 +53,20 @@ module Api
             @restaurant = Restaurant.find_by(public_id: params[:restaurant_id]) ||
                           Restaurant.find_by(id: params[:restaurant_id])
 
-            render_error(message: "Restaurant not found", status: :not_found) unless @restaurant
+            unless @restaurant
+              render_error(message: "Restaurant not found", status: :not_found)
+              return
+            end
           end
 
           def set_section
             @section = @restaurant.sections.find_by(public_id: params[:id]) ||
                        @restaurant.sections.find_by(id: params[:id])
 
-            render_error(message: "Section not found", status: :not_found) unless @section
+            unless @section
+              render_error(message: "Section not found", status: :not_found)
+              return
+            end
           end
 
            def section_params

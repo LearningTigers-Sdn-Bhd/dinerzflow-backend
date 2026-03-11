@@ -5,14 +5,10 @@ module Api
     module Restaurants
       module Reservations
         class TablesController < BaseController
-          SHIFT_RANGES = {
-            "lunch" => [ 11, 0, 0, 16, 59, 59 ],
-            "dinner" => [ 17, 0, 0, 23, 59, 59 ]
-          }.freeze
-
           before_action :set_restaurant
           before_action :set_section
           before_action :set_table, only: [ :update, :destroy ]
+          before_action :set_reservation_config, only: [ :index ]
 
           def index
             authorize Table, policy_class: ::Restaurants::TablePolicy
@@ -27,32 +23,58 @@ module Api
             # Derived status if date is provided
             if params[:date].present?
               date = Date.parse(params[:date])
-              # Find all reservations for these tables on this date
-              reservations = Reservation.joins(:tables)
-                                       .where(tables: { section_id: @section.id })
-                                       .where(start_time: date.beginning_of_day..date.end_of_day)
-                                       .where.not(status: [ :cancelled, :cleared ]) # ignore inactive ones
-                                       .includes(:tables)
 
-              if params[:shift].present?
-                shift_range = shift_time_range_for(date, params[:shift])
-                unless shift_range
-                  render_error(message: "shift must be lunch or dinner")
-                  return
+              # Base window for status check
+              if params[:time].present?
+                start_window = Time.zone.parse("#{params[:date]} #{params[:time]}")
+                shift_data = @config&.shift_config(params[:shift])
+                duration = shift_data ? shift_data[:duration_mins] : 90
+                end_window = start_window + duration.minutes
+
+                # Status window is specifically for that time
+                status_start = start_window
+                status_end   = end_window
+
+                # Query reservations for this date
+                reservations = Reservation.joins(:tables)
+                                         .where(tables: { section_id: @section.id })
+                                         .where(start_time: date.beginning_of_day..date.end_of_day)
+                                         .where.not(status: [ :cancelled, :cleared ])
+                                         .includes(:tables)
+              else
+                # Default behavior: status for the entire shift
+                reservations = Reservation.joins(:tables)
+                                         .where(tables: { section_id: @section.id })
+                                         .where(start_time: date.beginning_of_day..date.end_of_day)
+                                         .where.not(status: [ :cancelled, :cleared ])
+                                         .includes(:tables)
+
+                if params[:shift].present?
+                  shift_range = shift_time_range_for(date, params[:shift])
+                  unless shift_range
+                    render_error(message: "shift must be breakfast, lunch or dinner and properly configured")
+                    return
+                  end
+                  reservations = reservations.where(start_time: shift_range)
+                  status_start = shift_range.begin
+                  status_end   = shift_range.end
+                else
+                  status_start = date.beginning_of_day
+                  status_end   = date.end_of_day
                 end
-
-                reservations = reservations.where(start_time: shift_range)
               end
 
               data = @tables.map do |table|
+                # Find reservations that overlap with our status window
                 table_res = reservations.select { |r| r.table_ids.include?(table.id) }
+                overlapping_res = table_res.select { |r| r.start_time < status_end && r.end_time > status_start }
 
                 # Simple derived status
                 status = if table.maintenance_status
                            "maintenance"
-                elsif table_res.any? { |r| r.status == "seated" }
+                elsif overlapping_res.any? { |r| r.status == "seated" }
                            "occupied"
-                elsif table_res.any? { |r| [ "pending", "confirmed" ].include?(r.status) }
+                elsif overlapping_res.any? { |r| [ "pending", "confirmed" ].include?(r.status) }
                            "reserved"
                 else
                            "available"
@@ -118,20 +140,29 @@ module Api
             @restaurant = Restaurant.find_by(public_id: params[:restaurant_id]) ||
                           Restaurant.find_by(id: params[:restaurant_id])
 
-            render_error(message: "Restaurant not found", status: :not_found) unless @restaurant
+            unless @restaurant
+              render_error(message: "Restaurant not found", status: :not_found)
+              return
+            end
           end
 
           def set_section
             @section = @restaurant.sections.find_by(public_id: params[:section_id]) ||
                        @restaurant.sections.find_by(id: params[:section_id])
 
-            render_error(message: "Section not found", status: :not_found) unless @section
+            unless @section
+              render_error(message: "Section not found", status: :not_found)
+              return
+            end
           end
 
           def set_table
             @table = @section.tables.find_by(id: params[:id])
 
-            render_error(message: "Table not found", status: :not_found) unless @table
+            unless @table
+              render_error(message: "Table not found", status: :not_found)
+              return
+            end
           end
 
           def table_params
@@ -153,12 +184,35 @@ module Api
             }
           end
 
-          def shift_time_range_for(date, shift)
-            values = SHIFT_RANGES[shift]
-            return nil unless values
+          def set_reservation_config
+            @config = @restaurant.restaurant_features.find_by(feature: :table_reservation)&.feature_config
+          end
 
-            Time.zone.local(date.year, date.month, date.day, values[0], values[1], values[2])..
-              Time.zone.local(date.year, date.month, date.day, values[3], values[4], values[5])
+          def shift_time_range_for(date, shift)
+            return nil unless @config
+            data = @config.shift_config(shift)
+            return nil unless data
+
+            # Use the start and end hours from config
+            start_hour = data[:start_hour]
+            end_hour = data[:end_hour]
+
+            return nil if start_hour.nil? || end_hour.nil?
+
+            # Adjust start_hour 24 to 0 (midnight next day)
+            actual_start_hour = start_hour >= 24 ? 0 : start_hour
+
+            # Adjust end_hour 24 to 23:59:59
+            actual_end_hour = end_hour >= 24 ? 23 : end_hour
+            actual_end_min = end_hour >= 24 ? 59 : 0
+            actual_end_sec = end_hour >= 24 ? 59 : 0
+
+            begin
+              Time.zone.local(date.year, date.month, date.day, actual_start_hour, 0, 0)..
+                Time.zone.local(date.year, date.month, date.day, actual_end_hour, actual_end_min, actual_end_sec)
+            rescue ArgumentError
+              nil
+            end
           end
         end
       end

@@ -39,10 +39,20 @@ Rails.application.routes.draw do
           end
 
           scope module: :reservations do
+            resources :reservations, only: [:index, :show, :create, :update, :destroy] do
+              collection do
+                resource :config, only: [:show, :update], controller: 'table_reservation_configs', as: :table_reservation_config
+                post :suggest_tables
+                post :auto_book, to: 'webhook_reservations#auto_book'
+                post :book_init, to: 'webhook_reservations#book_init'
+                get :fetch, to: 'webhook_reservations#fetch'
+                patch :cancel, to: 'webhook_reservations#cancel'
+              end
+            end
+
             resources :sections, only: [:index, :create, :update, :destroy] do
               resources :tables, only: [:index, :create, :update, :destroy]
             end
-            resources :reservations, only: [:index, :show, :create, :update, :destroy]
           end
         end
 

@@ -14,6 +14,10 @@ module Restaurants
       user.super_admin? || user.admin? || record_associated_with_user?
     end
 
+    def suggest_tables?
+      create?
+    end
+
     def update?
       create?
     end

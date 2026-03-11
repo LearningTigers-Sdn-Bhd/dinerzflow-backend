@@ -2,6 +2,7 @@ require 'rails_helper'
 
 RSpec.describe "Api::V1::Restaurants::Reservations::Reservations", type: :request do
   let(:restaurant) { create(:restaurant) }
+  let!(:feature) { create(:restaurant_feature, restaurant: restaurant, feature: :table_reservation) }
   let(:user) { create(:user) }
   let!(:restaurant_user) { create(:restaurant_user, restaurant: restaurant, user: user, role: :owner) }
   let(:section) { create(:section, restaurant: restaurant) }

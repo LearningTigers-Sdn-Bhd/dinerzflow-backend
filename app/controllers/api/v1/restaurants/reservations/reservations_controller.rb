@@ -5,13 +5,9 @@ module Api
     module Restaurants
       module Reservations
         class ReservationsController < BaseController
-          SHIFT_RANGES = {
-            "lunch" => [ 11, 0, 0, 16, 59, 59 ],
-            "dinner" => [ 17, 0, 0, 23, 59, 59 ]
-          }.freeze
-
           before_action :set_restaurant
           before_action :set_reservation, only: [ :show, :update, :destroy ]
+          before_action :set_reservation_config, only: [ :index ]
 
           def index
             authorize Reservation, policy_class: ::Restaurants::ReservationPolicy
@@ -32,7 +28,7 @@ module Api
               if params[:shift].present?
                 shift_range = shift_time_range_for(date, params[:shift])
                 unless shift_range
-                  render_error(message: "shift must be lunch or dinner")
+                  render_error(message: "shift must be breakfast, lunch or dinner and properly configured")
                   return
                 end
 
@@ -90,6 +86,29 @@ module Api
             end
           end
 
+          def suggest_tables
+            authorize Reservation, policy_class: ::Restaurants::ReservationPolicy
+
+            service = AutoReservationService.new(restaurant_id: @restaurant.id)
+            # We reuse the auto_book logic but don't save. 
+            # However, auto_book currently creates the reservation. 
+            # Let's add a specialized method to the service or just call the find logic.
+            # For simplicity, I will implement the suggestion logic here or call a new service method.
+            
+            result = service.suggest_tables(
+              date: params[:date],
+              shift: params[:shift],
+              time: params[:time],
+              party_size: params[:party_size].to_i
+            )
+
+            if result[:success]
+              render_success(data: { table_ids: result[:table_ids] })
+            else
+              render_error(message: result[:message])
+            end
+          end
+
           def update
             authorize @reservation, policy_class: ::Restaurants::ReservationPolicy
 
@@ -123,7 +142,10 @@ module Api
             @restaurant = Restaurant.find_by(public_id: params[:restaurant_id]) ||
                           Restaurant.find_by(id: params[:restaurant_id])
 
-            render_error(message: "Restaurant not found", status: :not_found) unless @restaurant
+            unless @restaurant
+              render_error(message: "Restaurant not found", status: :not_found)
+              return
+            end
           end
 
           def set_reservation
@@ -131,7 +153,10 @@ module Api
                                      .where(customers: { restaurant_id: @restaurant.id })
                                      .find_by(id: params[:id])
 
-            render_error(message: "Reservation not found", status: :not_found) unless @reservation
+            unless @reservation
+              render_error(message: "Reservation not found", status: :not_found)
+              return
+            end
           end
 
           def reservation_params
@@ -157,12 +182,38 @@ module Api
             }
           end
 
-          def shift_time_range_for(date, shift)
-            values = SHIFT_RANGES[shift]
-            return nil unless values
+          def set_reservation_config
+            @config = @restaurant.restaurant_features.find_by(feature: :table_reservation)&.feature_config
+          end
 
-            Time.zone.local(date.year, date.month, date.day, values[0], values[1], values[2])..
-              Time.zone.local(date.year, date.month, date.day, values[3], values[4], values[5])
+          def shift_time_range_for(date, shift)
+            return nil unless @config
+            data = @config.shift_config(shift)
+            return nil unless data
+
+            # Use the start and end hours from config
+            start_hour = data[:start_hour]
+            end_hour = data[:end_hour]
+
+            return nil if start_hour.nil? || end_hour.nil?
+
+            # Adjust start_hour 24 to 0 (midnight next day)
+            # or just cap at 23 for Time.zone.local
+            actual_start_hour = start_hour >= 24 ? 0 : start_hour
+
+            # Adjust end_hour 24 to 23:59:59
+            actual_end_hour = end_hour >= 24 ? 23 : end_hour
+            actual_end_min = end_hour >= 24 ? 59 : 0
+            actual_end_sec = end_hour >= 24 ? 59 : 0
+
+            # If start_hour >= 24, it's effectively next day or midnight
+            # But let's keep it simple for now as most shifts are same day
+            begin
+              Time.zone.local(date.year, date.month, date.day, actual_start_hour, 0, 0)..
+                Time.zone.local(date.year, date.month, date.day, actual_end_hour, actual_end_min, actual_end_sec)
+            rescue ArgumentError
+              nil
+            end
           end
         end
       end

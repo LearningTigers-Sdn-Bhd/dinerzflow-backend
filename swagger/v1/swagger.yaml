@@ -72,6 +72,119 @@ paths:
           application/json:
             schema:
               "$ref": "#/components/schemas/register_input"
+  "/api/v1/restaurants/{restaurant_id}/book_init_reservation":
+    post:
+      summary: Initialize a booking by checking if customer exists
+      tags:
+      - Webhooks
+      parameters:
+      - name: restaurant_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Customer check completed
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phone:
+                  type: string
+                  example: "+1234567890"
+              required:
+              - phone
+  "/api/v1/restaurants/{restaurant_id}/auto_book_reservation":
+    post:
+      summary: Auto-book a reservation
+      tags:
+      - Webhooks
+      parameters:
+      - name: restaurant_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '201':
+          description: Reservation created
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                customer:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    email:
+                      type: string
+                    phone:
+                      type: string
+                  required:
+                  - name
+                  - phone
+                reservation:
+                  type: object
+                  properties:
+                    party_size:
+                      type: integer
+                    date:
+                      type: string
+                      example: '2026-03-10'
+                    shift:
+                      type: string
+                      enum:
+                      - lunch
+                      - dinner
+                      example: lunch
+                    notes:
+                      type: string
+                  required:
+                  - party_size
+                  - date
+                  - shift
+  "/api/v1/restaurants/{restaurant_id}/fetch_reservations":
+    get:
+      summary: Fetch active reservations by phone
+      tags:
+      - Webhooks
+      parameters:
+      - name: restaurant_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: phone
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Reservations found
+  "/api/v1/restaurants/{restaurant_id}/cancel_reservation":
+    patch:
+      summary: Cancel a reservation
+      tags:
+      - Webhooks
+      parameters:
+      - name: restaurant_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: query
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Reservation cancelled
   "/api/v1/restaurant_assignments":
     get:
       summary: Retrieves all restaurant assignments
@@ -563,6 +676,13 @@ paths:
         required: false
         schema:
           type: integer
+      - name: formOnly
+        in: query
+        description: Return active customers only for form fields (no pagination,
+          alphabetical, limited fields)
+        required: false
+        schema:
+          type: boolean
       responses:
         '200':
           description: customers found
@@ -866,6 +986,15 @@ paths:
         description: Filter by date for derived status
         schema:
           type: string
+      - name: shift
+        in: query
+        enum:
+        - lunch
+        - dinner
+        description: "Optional shift filter (requires date):\n * `lunch` \n * `dinner`
+          \n "
+        schema:
+          type: string
       responses:
         '200':
           description: tables found
@@ -957,6 +1086,15 @@ paths:
           type: string
       - name: section_id
         in: query
+        schema:
+          type: string
+      - name: shift
+        in: query
+        enum:
+        - lunch
+        - dinner
+        description: "Optional shift filter (requires date):\n * `lunch` \n * `dinner`
+          \n "
         schema:
           type: string
       responses:

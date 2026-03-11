@@ -4,6 +4,7 @@ class Customer < ApplicationRecord
   include Discardable
 
   belongs_to :restaurant
+  has_many :reservations, dependent: :destroy
   has_many :customer_labels, dependent: :destroy
   has_many :customer_logs, dependent: :destroy
   has_many :custom_labels, through: :customer_labels
