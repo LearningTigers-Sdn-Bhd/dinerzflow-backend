@@ -224,7 +224,7 @@ class AutoReservationService
 
   def create_reservation(customer, tables, params)
     Reservation.transaction do
-      reservation = Reservation.create!(
+      reservation = Reservation.new(
         customer: customer,
         party_size: params[:party_size],
         start_time: params[:start_time],
@@ -232,10 +232,8 @@ class AutoReservationService
         notes: params[:notes],
         status: :confirmed
       )
-
-      tables.each do |table|
-        ReservationTable.create!(reservation: reservation, table: table)
-      end
+      reservation.tables = tables
+      reservation.save!
 
       start_str = reservation.start_time.strftime("%H:%M")
       end_str = reservation.end_time.strftime("%H:%M")
