@@ -5,7 +5,7 @@ module Api
     module Restaurants
       module Reservations
         class TablesController < BaseController
-          before_action :set_restaurant
+          include ShiftHelpers
           before_action :set_section
           before_action :set_table, only: [ :update, :destroy ]
           before_action :set_reservation_config, only: [ :index ]
@@ -119,8 +119,7 @@ module Api
             authorize @table, policy_class: ::Restaurants::TablePolicy
 
             # Check for active reservations
-            # 0:pending, 1:confirmed, 2:cancelled, 3:moved, 4:seated, 5:cleared
-            active_reservations = @table.reservations.where(status: [ 0, 1, 4 ])
+            active_reservations = @table.reservations.where(status: [ :pending, :confirmed, :seated ])
 
             if active_reservations.exists?
               render_error(message: "Cannot delete table with active reservations")
@@ -136,23 +135,13 @@ module Api
 
           private
 
-          def set_restaurant
-            @restaurant = Restaurant.find_by(public_id: params[:restaurant_id]) ||
-                          Restaurant.find_by(id: params[:restaurant_id])
-
-            unless @restaurant
-              render_error(message: "Restaurant not found", status: :not_found)
-              return
-            end
-          end
-
           def set_section
             @section = @restaurant.sections.find_by(public_id: params[:section_id]) ||
                        @restaurant.sections.find_by(id: params[:section_id])
 
             unless @section
               render_error(message: "Section not found", status: :not_found)
-              return
+              nil
             end
           end
 
@@ -161,7 +150,7 @@ module Api
 
             unless @table
               render_error(message: "Table not found", status: :not_found)
-              return
+              nil
             end
           end
 
@@ -186,33 +175,6 @@ module Api
 
           def set_reservation_config
             @config = @restaurant.restaurant_features.find_by(feature: :table_reservation)&.feature_config
-          end
-
-          def shift_time_range_for(date, shift)
-            return nil unless @config
-            data = @config.shift_config(shift)
-            return nil unless data
-
-            # Use the start and end hours from config
-            start_hour = data[:start_hour]
-            end_hour = data[:end_hour]
-
-            return nil if start_hour.nil? || end_hour.nil?
-
-            # Adjust start_hour 24 to 0 (midnight next day)
-            actual_start_hour = start_hour >= 24 ? 0 : start_hour
-
-            # Adjust end_hour 24 to 23:59:59
-            actual_end_hour = end_hour >= 24 ? 23 : end_hour
-            actual_end_min = end_hour >= 24 ? 59 : 0
-            actual_end_sec = end_hour >= 24 ? 59 : 0
-
-            begin
-              Time.zone.local(date.year, date.month, date.day, actual_start_hour, 0, 0)..
-                Time.zone.local(date.year, date.month, date.day, actual_end_hour, actual_end_min, actual_end_sec)
-            rescue ArgumentError
-              nil
-            end
           end
         end
       end

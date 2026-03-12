@@ -5,7 +5,6 @@ module Api
     module Restaurants
       module Reservations
         class SectionsController < BaseController
-          before_action :set_restaurant
           before_action :set_section, only: [ :update, :destroy ]
 
           def index
@@ -49,23 +48,13 @@ module Api
 
           private
 
-          def set_restaurant
-            @restaurant = Restaurant.find_by(public_id: params[:restaurant_id]) ||
-                          Restaurant.find_by(id: params[:restaurant_id])
-
-            unless @restaurant
-              render_error(message: "Restaurant not found", status: :not_found)
-              return
-            end
-          end
-
           def set_section
             @section = @restaurant.sections.find_by(public_id: params[:id]) ||
                        @restaurant.sections.find_by(id: params[:id])
 
             unless @section
               render_error(message: "Section not found", status: :not_found)
-              return
+              nil
             end
           end
 

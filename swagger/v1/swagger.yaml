@@ -140,6 +140,7 @@ paths:
                     shift:
                       type: string
                       enum:
+                      - breakfast
                       - lunch
                       - dinner
                       example: lunch
@@ -989,10 +990,10 @@ paths:
       - name: shift
         in: query
         enum:
+        - breakfast
         - lunch
         - dinner
-        description: "Optional shift filter (requires date):\n * `lunch` \n * `dinner`
-          \n "
+        description: "Optional shift filter (requires date):\n * `breakfast` \n * `lunch` \n * `dinner`\n "
         schema:
           type: string
       responses:
@@ -1091,10 +1092,10 @@ paths:
       - name: shift
         in: query
         enum:
+        - breakfast
         - lunch
         - dinner
-        description: "Optional shift filter (requires date):\n * `lunch` \n * `dinner`
-          \n "
+        description: "Optional shift filter (requires date):\n * `breakfast` \n * `lunch` \n * `dinner`\n "
         schema:
           type: string
       responses:
@@ -1171,6 +1172,104 @@ paths:
       responses:
         '200':
           description: reservation cancelled
+  "/api/v1/restaurants/{restaurant_id}/reservations/suggest_tables":
+    parameters:
+    - name: restaurant_id
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      summary: Suggest tables for a reservation
+      tags:
+      - Reservations
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '200':
+          description: table suggestions returned
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      table_ids:
+                        type: array
+                        items:
+                          type: integer
+        '422':
+          description: no suitable tables found
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                date:
+                  type: string
+                  format: date
+                  example: '2026-03-10'
+                shift:
+                  type: string
+                  enum:
+                  - breakfast
+                  - lunch
+                  - dinner
+                  example: dinner
+                time:
+                  type: string
+                  example: '19:00'
+                party_size:
+                  type: integer
+                  example: 4
+              required:
+              - date
+              - shift
+              - party_size
+  "/api/v1/restaurants/{restaurant_id}/reservations/config":
+    parameters:
+    - name: restaurant_id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Retrieves the table reservation configuration
+      tags:
+      - Reservations - Config
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: config found
+    patch:
+      summary: Updates the table reservation configuration
+      tags:
+      - Reservations - Config
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '200':
+          description: config updated
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                table_reservation_config:
+                  type: object
+                  properties:
+                    config:
+                      type: object
+                      description: Arbitrary JSONB config (open_hour, close_hour, period, shift_boundaries, etc.)
   "/api/v1/restaurants/{restaurant_id}/vouchers":
     parameters:
     - name: restaurant_id

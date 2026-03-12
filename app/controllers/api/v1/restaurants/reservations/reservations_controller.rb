@@ -5,15 +5,19 @@ module Api
     module Restaurants
       module Reservations
         class ReservationsController < BaseController
-          before_action :set_restaurant
+          include ShiftHelpers
           before_action :set_reservation, only: [ :show, :update, :destroy ]
-          before_action :set_reservation_config, only: [ :index ]
+          before_action :set_reservation_config, only: [ :index, :create, :update ]
 
           def index
-            authorize Reservation, policy_class: ::Restaurants::ReservationPolicy
+            authorize @restaurant, :index?, policy_class: ::Restaurants::ReservationPolicy
 
-            # Joins to filter by restaurant and section
-            scope = Reservation.joins(customer: :restaurant).where(customers: { restaurant_id: @restaurant.id })
+            # Use policy scope as the base (handles system-admin vs member visibility),
+            # then narrow to this specific restaurant
+            scope = policy_scope(
+              Reservation,
+              policy_scope_class: ::Restaurants::ReservationPolicy::Scope
+            ).joins(customer: :restaurant).where(customers: { restaurant_id: @restaurant.id })
 
             if params[:shift].present? && params[:date].blank?
               render_error(message: "date param is required when shift is provided")
@@ -70,7 +74,10 @@ module Api
               return
             end
 
-            @reservation = Reservation.new(reservation_params.merge(customer: customer))
+            attrs = reservation_params.to_h.symbolize_keys
+            attrs[:end_time] = synced_end_time(attrs[:start_time]) if attrs[:start_time].present?
+
+            @reservation = Reservation.new(attrs.merge(customer: customer))
             authorize @reservation, policy_class: ::Restaurants::ReservationPolicy
 
             # Assign tables
@@ -87,14 +94,14 @@ module Api
           end
 
           def suggest_tables
-            authorize Reservation, policy_class: ::Restaurants::ReservationPolicy
+            authorize @restaurant, :suggest_tables?, policy_class: ::Restaurants::ReservationPolicy
 
             service = AutoReservationService.new(restaurant_id: @restaurant.id)
-            # We reuse the auto_book logic but don't save. 
-            # However, auto_book currently creates the reservation. 
+            # We reuse the auto_book logic but don't save.
+            # However, auto_book currently creates the reservation.
             # Let's add a specialized method to the service or just call the find logic.
             # For simplicity, I will implement the suggestion logic here or call a new service method.
-            
+
             result = service.suggest_tables(
               date: params[:date],
               shift: params[:shift],
@@ -118,7 +125,10 @@ module Api
               @reservation.tables = tables
             end
 
-            if @reservation.update(reservation_params)
+            attrs = reservation_params.to_h.symbolize_keys
+            attrs[:end_time] = synced_end_time(attrs[:start_time]) if attrs[:start_time].present?
+
+            if @reservation.update(attrs)
               render_success(data: reservation_payload(@reservation))
             else
               render_error(errors: @reservation.errors.full_messages)
@@ -138,16 +148,6 @@ module Api
 
           private
 
-          def set_restaurant
-            @restaurant = Restaurant.find_by(public_id: params[:restaurant_id]) ||
-                          Restaurant.find_by(id: params[:restaurant_id])
-
-            unless @restaurant
-              render_error(message: "Restaurant not found", status: :not_found)
-              return
-            end
-          end
-
           def set_reservation
             @reservation = Reservation.joins(customer: :restaurant)
                                      .where(customers: { restaurant_id: @restaurant.id })
@@ -155,12 +155,28 @@ module Api
 
             unless @reservation
               render_error(message: "Reservation not found", status: :not_found)
-              return
+              nil
             end
           end
 
           def reservation_params
-            params.require(:reservation).permit(:party_size, :start_time, :end_time, :status, :notes)
+            params.require(:reservation).permit(:party_size, :start_time, :status, :notes)
+          end
+
+          def synced_end_time(start_time)
+            parsed_start = case start_time
+            when String
+                             Time.zone.parse(start_time)
+            else
+                             start_time&.in_time_zone
+            end
+            return nil unless parsed_start
+
+            shift_name = @config.shift_for(parsed_start) || :lunch
+            shift_data = @config.shift_config(shift_name)
+            duration_mins = shift_data&.dig(:duration_mins) || 60
+
+            parsed_start + duration_mins.minutes
           end
 
           def reservation_payload(reservation)
@@ -183,37 +199,8 @@ module Api
           end
 
           def set_reservation_config
-            @config = @restaurant.restaurant_features.find_by(feature: :table_reservation)&.feature_config
-          end
-
-          def shift_time_range_for(date, shift)
-            return nil unless @config
-            data = @config.shift_config(shift)
-            return nil unless data
-
-            # Use the start and end hours from config
-            start_hour = data[:start_hour]
-            end_hour = data[:end_hour]
-
-            return nil if start_hour.nil? || end_hour.nil?
-
-            # Adjust start_hour 24 to 0 (midnight next day)
-            # or just cap at 23 for Time.zone.local
-            actual_start_hour = start_hour >= 24 ? 0 : start_hour
-
-            # Adjust end_hour 24 to 23:59:59
-            actual_end_hour = end_hour >= 24 ? 23 : end_hour
-            actual_end_min = end_hour >= 24 ? 59 : 0
-            actual_end_sec = end_hour >= 24 ? 59 : 0
-
-            # If start_hour >= 24, it's effectively next day or midnight
-            # But let's keep it simple for now as most shifts are same day
-            begin
-              Time.zone.local(date.year, date.month, date.day, actual_start_hour, 0, 0)..
-                Time.zone.local(date.year, date.month, date.day, actual_end_hour, actual_end_min, actual_end_sec)
-            rescue ArgumentError
-              nil
-            end
+            @config = @restaurant.restaurant_features.find_by(feature: :table_reservation)&.feature_config ||
+                      Features::TableReservationConfig.new({})
           end
         end
       end
