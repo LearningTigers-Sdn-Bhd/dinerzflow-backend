@@ -51,12 +51,43 @@ module Features
       { start_hour: start_hour, end_hour: end_hour, duration_mins: duration_mins }
     end
 
+    def shift_for(time)
+      return nil unless time
+
+      hour_value = hour_value_for(time)
+      %w[breakfast lunch dinner].each do |shift_name|
+        data = shift_config(shift_name)
+        next unless data
+
+        return shift_name.to_sym if within_shift_hours?(hour_value, data[:start_hour], data[:end_hour])
+      end
+
+      nil
+    end
+
     private
 
     def parse_hour(value)
       return nil unless value.is_a?(String) && value.match?(/\A\d{2}:\d{2}\z/)
       hour = value.split(":").first.to_i
       hour == 0 ? 24 : hour
+    end
+
+    def hour_value_for(time)
+      local_time = time.in_time_zone
+      value = local_time.hour + (local_time.min / 60.0) + (local_time.sec / 3600.0)
+      value.zero? ? 24.0 : value
+    end
+
+    def within_shift_hours?(hour_value, start_hour, end_hour)
+      return false if start_hour.nil? || end_hour.nil?
+      return false if hour_value < start_hour
+
+      if end_hour >= 24
+        hour_value <= 24.0
+      else
+        hour_value < end_hour
+      end
     end
 
     def config_structure_valid_for_table_reservation
