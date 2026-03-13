@@ -3,15 +3,19 @@
 module Restaurants
   class ReservationPolicy < ApplicationPolicy
     def index?
-      user.super_admin? || user.admin? || record_associated_with_user?
+      system_admin? || restaurant_member?
     end
 
     def show?
-      index?
+      system_admin? || restaurant_member?
     end
 
     def create?
-      user.super_admin? || user.admin? || record_associated_with_user?
+      system_admin? || restaurant_member?
+    end
+
+    def suggest_tables?
+      create?
     end
 
     def update?
@@ -21,7 +25,7 @@ module Restaurants
     def destroy?
       # Only Owner and Manager (restaurant_admin) can cancel/destroy
       # Plus Global admins
-      user.super_admin? || user.admin? || record_associated_with_user_as_admin_or_owner?
+      system_admin? || restaurant_owner_or_admin?
     end
 
     class Scope < Scope
@@ -37,24 +41,36 @@ module Restaurants
 
     private
 
-    def record_associated_with_user?
-      # For Class checks (authorize Reservation)
-      # Pundit doesn't have the context of params[:restaurant_id] here automatically
-      # However, for instance checks, we use the record
-      if record.is_a?(Class)
-        return user.restaurant_users.exists?
-      end
+    def system_admin?
+      user.super_admin? || user.admin?
+    end
 
-      # For instance checks (authorize @reservation)
-      restaurant = record.customer.restaurant
+    # For collection actions, the controller passes @restaurant as the record.
+    # For member actions, the controller passes @reservation as the record.
+    def restaurant_member?
+      restaurant = resolve_restaurant
+      return false if restaurant.nil?
+
       restaurant.restaurant_users.exists?(user_id: user.id)
     end
 
-    def record_associated_with_user_as_admin_or_owner?
-      return false if record.is_a?(Class)
+    def restaurant_owner_or_admin?
+      restaurant = resolve_restaurant
+      return false if restaurant.nil?
 
-      restaurant = record.customer.restaurant
-      restaurant.restaurant_users.exists?(user_id: user.id, role: ['admin', 'owner'])
+      restaurant.restaurant_users.exists?(user_id: user.id, role: %w[admin owner])
+    end
+
+    # Resolves the restaurant regardless of whether the record is:
+    #   - a Restaurant instance (passed from collection actions via authorize @restaurant)
+    #   - a Reservation instance (passed from member actions via authorize @reservation)
+    def resolve_restaurant
+      case record
+      when Restaurant
+        record
+      when Reservation
+        record.customer.restaurant
+      end
     end
   end
 end

@@ -9,4 +9,29 @@ class RestaurantFeature < ApplicationRecord
   }
 
   validates :feature, presence: true, uniqueness: { scope: :restaurant_id }
+  validate :config_must_be_valid
+
+  def feature_config
+    return nil if feature.blank?
+
+    @feature_config ||= case feature.to_sym
+                        when :table_reservation
+                          Features::TableReservationConfig.new(config)
+                        else
+                          # Fallback for features without a specialized class
+                          # We can return a simple OpenStruct or the raw config
+                          OpenStruct.new(config || {})
+                        end
+  end
+
+  private
+
+  def config_must_be_valid
+    return if feature_config.nil? || !feature_config.respond_to?(:valid?)
+    return if feature_config.valid?
+
+    feature_config.errors.each do |error|
+      errors.add(error.attribute, error.message)
+    end
+  end
 end

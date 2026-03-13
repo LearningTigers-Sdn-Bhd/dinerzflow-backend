@@ -32,6 +32,27 @@ RSpec.describe RestaurantFeature, type: :model do
         new_feature = build(:restaurant_feature, restaurant: other_restaurant, feature: :table_reservation)
         expect(new_feature).to be_valid
       end
+
+      context 'table_reservation' do
+        it 'returns a Features::TableReservationConfig instance' do
+          feature = build(:restaurant_feature, feature: :table_reservation)
+          expect(feature.feature_config).to be_a(Features::TableReservationConfig)
+        end
+
+        it 'validates config via the feature_config object' do
+          feature = build(:restaurant_feature, feature: :table_reservation, config: { "open_hour" => "invalid" })
+          expect(feature).not_to be_valid
+          expect(feature.errors[:config]).to include("open_hour must be in HH:MM format")
+        end
+      end
+
+      context 'other features' do
+        it 'returns an OpenStruct for unknown features' do
+          feature = build(:restaurant_feature, feature: :surprise_mechanics, config: { foo: 'bar' })
+          expect(feature.feature_config).to be_a(OpenStruct)
+          expect(feature.feature_config.foo).to eq('bar')
+        end
+      end
     end
   end
 end
