@@ -2,9 +2,12 @@
 
 class Voucher < ApplicationRecord
   include Discardable
+  include ImageTokenable
 
   belongs_to :restaurant
-  has_many :images, as: :imageable, dependent: :destroy
+  has_one :image, as: :imageable, dependent: :destroy
+  has_many :customer_vouchers, dependent: :destroy
+  has_many :customers, through: :customer_vouchers
 
   enum :voucher_type, { percentage: 0, fixed: 1, free_items: 2 }
 

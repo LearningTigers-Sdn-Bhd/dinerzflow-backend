@@ -8,6 +8,8 @@ class Customer < ApplicationRecord
   has_many :customer_labels, dependent: :destroy
   has_many :customer_logs, dependent: :destroy
   has_many :custom_labels, through: :customer_labels
+  has_many :customer_vouchers, dependent: :destroy
+  has_many :vouchers, through: :customer_vouchers
 
   accepts_nested_attributes_for :customer_labels, allow_destroy: true
 
