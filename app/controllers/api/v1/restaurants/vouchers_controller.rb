@@ -157,7 +157,8 @@ module Api
           params.require(:voucher).permit(
             :name, :code, :description, :voucher_type, :value, 
             :active_status, :valid_from, :valid_until, 
-            :is_limited, :count_limit, :max_redemption
+            :is_limited, :count_limit, :max_redemption,
+            :image_token
           )
         end
 
@@ -178,7 +179,8 @@ module Api
             max_redemption: voucher.max_redemption,
             deleted_at: voucher.deleted_at,
             created_at: voucher.created_at,
-            updated_at: voucher.updated_at
+            updated_at: voucher.updated_at,
+            image_url: voucher.image&.image_token
           }
         end
       end

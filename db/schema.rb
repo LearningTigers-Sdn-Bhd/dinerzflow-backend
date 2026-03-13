@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_06_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_12_050539) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -40,6 +40,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_06_000001) do
     t.datetime "created_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
     t.bigint "customer_id", null: false
     t.index ["customer_id"], name: "index_customer_logs_on_customer_id"
+  end
+
+  create_table "customer_vouchers", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "customer_id", null: false
+    t.datetime "distributed_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
+    t.uuid "public_id", default: -> { "gen_random_uuid()" }, null: false
+    t.integer "redeem_count", default: 0, null: false
+    t.datetime "redeemed_at"
+    t.datetime "updated_at", null: false
+    t.bigint "voucher_id", null: false
+    t.index ["customer_id", "voucher_id"], name: "index_customer_vouchers_on_customer_id_and_voucher_id", unique: true
+    t.index ["customer_id"], name: "index_customer_vouchers_on_customer_id"
+    t.index ["public_id"], name: "index_customer_vouchers_on_public_id", unique: true
+    t.index ["voucher_id"], name: "index_customer_vouchers_on_voucher_id"
   end
 
   create_table "customers", force: :cascade do |t|
@@ -92,6 +107,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_06_000001) do
   end
 
   create_table "restaurant_features", force: :cascade do |t|
+    t.jsonb "config", default: {}, null: false
     t.datetime "created_at", null: false
     t.integer "feature", null: false
     t.bigint "restaurant_id", null: false
@@ -208,6 +224,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_06_000001) do
   add_foreign_key "customer_labels", "custom_labels"
   add_foreign_key "customer_labels", "customers"
   add_foreign_key "customer_logs", "customers"
+  add_foreign_key "customer_vouchers", "customers"
+  add_foreign_key "customer_vouchers", "vouchers"
   add_foreign_key "customers", "restaurants"
   add_foreign_key "reservation_tables", "reservations"
   add_foreign_key "reservation_tables", "tables"

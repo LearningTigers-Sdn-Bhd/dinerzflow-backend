@@ -4,31 +4,31 @@ module Api
   module V1
     module Restaurants
       class RestaurantsController < BaseController
-        before_action :set_restaurant, only: [:show, :update, :destroy, :restore, :force_delete, :show_custom_labels]
-        before_action :set_restaurants_by_ids, only: [:bulk_archive, :bulk_restore, :bulk_force_delete]
+        before_action :set_restaurant, only: [ :show, :update, :destroy, :restore, :force_delete, :show_custom_labels ]
+        before_action :set_restaurants_by_ids, only: [ :bulk_archive, :bulk_restore, :bulk_force_delete ]
 
         def index
           authorize Restaurant, policy_class: ::Restaurants::RestaurantPolicy
-          
+
           # Use Policy Scope
           scope = policy_scope(Restaurant, policy_scope_class: ::Restaurants::RestaurantPolicy::Scope)
-          
+
           # Filtering
           scope = scope.where("name ILIKE ?", "%#{params[:q]}%") if params[:q].present?
-          
+
           # Visibility Filter
-          if params[:status] == 'archived'
+          if params[:status] == "archived"
             scope = scope.discarded
-          elsif params[:status] == 'all'
+          elsif params[:status] == "all"
             # no filter — include both kept and discarded
           else
             scope = scope.kept
           end
 
           # Activity Filter
-          if params[:active_status] == 'active'
+          if params[:active_status] == "active"
             scope = scope.where(active_status: true)
-          elsif params[:active_status] == 'inactive'
+          elsif params[:active_status] == "inactive"
             scope = scope.where(active_status: false)
           end
 
@@ -40,7 +40,7 @@ module Api
 
           # Pagination
           @pagy, @restaurants = pagy(scope, limit: params[:per_page] || 10)
-          
+
           render_success(
             data: @restaurants.map { |r| restaurant_payload(r, include_labels: false) },
             meta: pagy_metadata(@pagy)
@@ -55,7 +55,7 @@ module Api
         def create
           @restaurant = Restaurant.new(restaurant_params)
           authorize @restaurant, policy_class: ::Restaurants::RestaurantPolicy
-          
+
           if @restaurant.save
             # Automatically assign the creator as owner
             @restaurant.restaurant_users.create(user: current_user, role: :owner)
@@ -76,7 +76,7 @@ module Api
 
         def show_custom_labels
           authorize @restaurant, :show?, policy_class: ::Restaurants::RestaurantPolicy
-          
+
           render_success(
             data: @restaurant.custom_labels.map do |cl|
               {
@@ -121,7 +121,7 @@ module Api
           end
           render_success(message: "#{@restaurants.size} restaurant(s) archived successfully")
         rescue ActiveRecord::RecordInvalid => e
-          render_error(errors: [e.message])
+          render_error(errors: [ e.message ])
         end
 
         def bulk_restore
@@ -131,7 +131,7 @@ module Api
           end
           render_success(message: "#{@restaurants.size} restaurant(s) restored successfully")
         rescue ActiveRecord::RecordInvalid => e
-          render_error(errors: [e.message])
+          render_error(errors: [ e.message ])
         end
 
         def bulk_force_delete
@@ -169,22 +169,22 @@ module Api
         def restaurant_params
           params.require(:restaurant).permit(
             :name, :slug, :description, :active_status, :webhook_url,
-            custom_labels_attributes: [:id, :label, :_destroy],
-            restaurant_features_attributes: [:id, :feature, :_destroy]
+            custom_labels_attributes: [ :id, :label, :_destroy ],
+            restaurant_features_attributes: [ :id, :feature, :_destroy, config: {} ]
           )
         end
 
         def restaurant_payload(restaurant, include_labels: true)
           # Determine the user's role in the context of this restaurant
           role = if current_user.super_admin?
-                   'super_admin'
-                 elsif current_user.admin?
-                   'admin'
-                 else
+                   "super_admin"
+          elsif current_user.admin?
+                   "admin"
+          else
                    # Look up the specific assignment for this restaurant
                    assignment = restaurant.restaurant_users.find_by(user_id: current_user.id)
                    "restaurant_#{assignment.role}" if assignment
-                 end
+          end
 
           payload = {
             id: restaurant.id,
@@ -199,7 +199,7 @@ module Api
             created_at: restaurant.created_at,
             updated_at: restaurant.updated_at,
             current_user_role: role,
-            features: restaurant.restaurant_features.map { |f| { id: f.id, feature: f.feature } }
+            features: restaurant.restaurant_features.map { |f| { id: f.id, feature: f.feature, config: f.config } }
           }
 
           if include_labels

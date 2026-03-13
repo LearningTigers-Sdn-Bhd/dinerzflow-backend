@@ -12,4 +12,24 @@ class Reservation < ApplicationRecord
   validates :start_time, presence: true
   validates :end_time, presence: true
   validates :status, presence: true
+
+  validate :no_table_conflicts
+
+  private
+
+  def no_table_conflicts
+    return if cancelled? || cleared?
+    return unless start_time && end_time
+
+    tables.each do |table|
+      overlapping_reservations = table.reservations
+                                      .where.not(id: id)
+                                      .where.not(status: %i[cancelled cleared])
+                                      .where("start_time < ? AND end_time > ?", end_time, start_time)
+
+      if overlapping_reservations.exists?
+        errors.add(:base, "Table #{table.table_number} is already booked for a portion of this time window.")
+      end
+    end
+  end
 end
