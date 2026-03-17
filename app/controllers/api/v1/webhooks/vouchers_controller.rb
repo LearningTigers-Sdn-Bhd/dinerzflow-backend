@@ -16,11 +16,7 @@ module Api
             voucher_id: params[:voucher_id]
           )
 
-          if result[:success]
-            render json: result, status: :ok
-          else
-            render json: result, status: :unprocessable_content
-          end
+          render json: result, status: :ok
         end
 
         def auto_distribute_all
@@ -31,11 +27,7 @@ module Api
             email: params[:email]
           )
 
-          if result[:success]
-            render json: result, status: :ok
-          else
-            render json: result, status: :unprocessable_content
-          end
+          render json: result, status: :ok
         end
 
         def fetch_customer_vouchers

@@ -25,7 +25,7 @@ module Vouchers
       cv = CustomerVoucher.find_or_create_by(customer: customer, voucher: voucher)
       
       if cv.persisted?
-        { success: true, public_id: cv.public_id }
+        { success: true, public_id: cv.public_id, message: "Voucher successfully distributed to #{customer.phone}." }
       else
         { success: false, message: cv.errors.full_messages.to_sentence }
       end
@@ -57,7 +57,7 @@ module Vouchers
       # Return all public_ids for this customer's active vouchers at this restaurant.
       public_ids = CustomerVoucher.where(customer: customer, voucher: vouchers).pluck(:public_id)
       
-      { success: true, public_ids: public_ids }
+      { success: true, public_ids: public_ids, message: "All #{vouchers.count} active vouchers distributed to #{customer.phone}." }
     end
 
     def distribute_to_all_customers(voucher_code:)

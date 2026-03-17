@@ -8,7 +8,8 @@ module Customers
 
     def validate_customer(phone:)
       customer = @restaurant.customers.find_by(phone: phone)
-      { exists: customer.present?, customer: customer }
+      message = customer.present? ? "Customer found." : "Customer not found."
+      { exists: customer.present?, customer: customer, success: true, message: message }
     end
 
     def find_or_create_customer(phone:, name: nil, email: nil)
