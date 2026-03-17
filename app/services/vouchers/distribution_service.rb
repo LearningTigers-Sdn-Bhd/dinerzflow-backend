@@ -186,37 +186,40 @@ module Vouchers
                  else
                    @restaurant.customers.find_by(phone: phone)
                  end
-      
-      return { success: true, vouchers: [] } unless customer
 
-      # Get all customer vouchers for this restaurant's active and unkept vouchers
-      customer_vouchers = CustomerVoucher.joins(:voucher)
+                 unless customer
+                 id_info = public_id ? "Public ID: #{public_id}" : "Phone: #{phone}"
+                 return { success: false, message: "Customer not found (#{id_info}).", vouchers: [] }
+                 end
+
+                 # Get all customer vouchers for this restaurant's active and unkept vouchers
+                 customer_vouchers = CustomerVoucher.joins(:voucher)
                                          .where(customer: customer)
                                          .where(vouchers: { restaurant_id: @restaurant.id, active_status: true, deleted_at: nil })
 
-      # Filter out vouchers that have reached their redemption limit
-      # Note: We select in memory because can_redeem? involves a count query per record 
-      # or a complex subquery. For typical customer counts, this is efficient.
-      redeemable = customer_vouchers.select(&:can_redeem?)
+                 # Filter out vouchers that have reached their redemption limit
+                 # Note: We select in memory because can_redeem? involves a count query per record 
+                 # or a complex subquery. For typical customer counts, this is efficient.
+                 redeemable = customer_vouchers.select(&:can_redeem?)
 
-      data = redeemable.map do |cv|
-        {
-          public_id: cv.public_id,
-          distributed_at: cv.distributed_at,
-          voucher: {
-            name: cv.voucher.name,
-            code: cv.voucher.code,
-            voucher_type: cv.voucher.voucher_type,
-            value: cv.voucher.value,
-            description: cv.voucher.description,
-            valid_until: cv.voucher.valid_until
-          },
-          available_redemptions: cv.available_redemptions
-        }
-      end
+                 data = redeemable.map do |cv|
+                 {
+                 public_id: cv.public_id,
+                 distributed_at: cv.distributed_at,
+                 voucher: {
+                 name: cv.voucher.name,
+                 code: cv.voucher.code,
+                 voucher_type: cv.voucher.voucher_type,
+                 value: cv.voucher.value,
+                 description: cv.voucher.description,
+                 valid_until: cv.voucher.valid_until
+                 },
+                 available_redemptions: cv.available_redemptions
+                 }
+                 end
 
-      { success: true, vouchers: data }
-    end
+                 { success: true, vouchers: data, message: "Found #{data.count} redeemable vouchers for this customer." }
+                 end
 
     private
 
