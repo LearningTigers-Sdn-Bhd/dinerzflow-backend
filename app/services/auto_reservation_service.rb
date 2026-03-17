@@ -39,30 +39,67 @@ class AutoReservationService
     return { success: false, message: "Restaurant or customer invalid." } unless @restaurant && customer
 
     date = Date.parse(reservation_params[:date]) rescue Date.today
-    shift = reservation_params[:shift].downcase
-    config = shift_config_for(shift)
+    preferred_time = reservation_params[:preferred_time]
 
+    # If preferred_time is provided, it overrides the shift selection
+    if preferred_time.present?
+      # Try to find the shift based on preferred_time
+      start_time_val = Time.zone.parse("#{date} #{preferred_time}")
+      shift = @config.shift_for(start_time_val) || reservation_params[:shift]&.downcase || "lunch"
+    else
+      shift = reservation_params[:shift]&.downcase || "lunch"
+    end
+
+    config = shift_config_for(shift)
     return { success: false, message: "Invalid shift selected. Please choose Breakfast, Lunch or Dinner." } unless config
 
-    # Determine the time range to search within the shift
-    start_hour = config[:start_hour]
-    end_hour   = config[:end_hour]
+    # Calculate search start/end times precisely
+    start_hour_float = config[:start_hour]
+    end_hour_float   = config[:end_hour]
 
-    # Adjust start_hour 24 to 0 (midnight next day)
-    actual_start_hour = start_hour >= 24 ? 0 : start_hour
+    search_start = Time.zone.parse("#{date} #{format_float_hour(start_hour_float)}")
+    search_end   = Time.zone.parse("#{date} #{format_float_hour(end_hour_float)}")
 
-    # Adjust end_hour 24 to 23:59:59
-    actual_end_hour = end_hour >= 24 ? 23 : end_hour
-    actual_end_min = end_hour >= 24 ? 59 : 0
+    # --- EXACT MATCH FLOW (preferred_time provided) ---
+    if preferred_time.present?
+      requested_start = Time.zone.parse("#{date} #{preferred_time}")
 
-    search_start = Time.zone.local(date.year, date.month, date.day, actual_start_hour, 0, 0)
-    search_end   = Time.zone.local(date.year, date.month, date.day, actual_end_hour, actual_end_min, 59)
+      # 1. Past check
+      if date == Date.today && requested_start < Time.current
+        return { success: false, message: "We can't book a table in the past! Please choose a *future time*." }
+      end
 
+      # 2. Boundary check
+      end_time = @config.calculate_end_time(requested_start)
+      if requested_start < search_start || end_time > search_end
+        return { success: false, message: "The time *#{preferred_time}* is outside our *#{shift.capitalize}* hours." }
+      end
+
+      # 3. Availability check
+      slot_params = {
+        party_size: reservation_params[:party_size],
+        start_time: requested_start,
+        end_time: end_time,
+        notes: reservation_params[:notes]
+      }
+
+      found_tables = find_tables_for_slot(slot_params)
+      if found_tables
+        return create_reservation(customer, found_tables, slot_params)
+      else
+        return {
+          success: false,
+          message: "I'm sorry, but we don't have any tables available at exactly *#{preferred_time}* on *#{date.strftime('%B %d, %Y')}*. Please try another time or date."
+        }
+      end
+    end
+
+    # --- SEARCH FLOW (no preferred_time, find first available) ---
     # If booking for today, don't search in the past
     now_with_buffer = Time.current + 30.minutes
     search_start = [ search_start, now_with_buffer ].max if date == Date.today
 
-    # Iterate through the shift in 30-minute intervals
+    # Iterate through the shift in 15-minute intervals
     current_slot_start = search_start
 
     while (end_time = @config.calculate_end_time(current_slot_start)) && end_time <= search_end
@@ -76,16 +113,27 @@ class AutoReservationService
       found_tables = find_tables_for_slot(slot_params)
       return create_reservation(customer, found_tables, slot_params) if found_tables
 
-      # Move to next slot interval (30 mins)
-      current_slot_start += 30.minutes
+      # Move to next slot interval (15 mins)
+      current_slot_start += 15.minutes
     end
 
     {
       success: false,
-      message: "We're sorry, but we couldn't find any available tables for #{shift.capitalize} on #{date.strftime('%B %d, %Y')}. Please try another date or shift."
+      message: "We're sorry, but we couldn't find any available tables for *#{shift.capitalize}* on *#{date.strftime('%B %d, %Y')}*. Please try another date or shift."
     }
   rescue StandardError => e
     { success: false, message: e.message }
+  end
+
+  def format_float_hour(float_hour)
+    h = float_hour.to_i
+    m = ((float_hour - h) * 60).round
+    # Handle 24.0 or more
+    if h >= 24
+      h = 23
+      m = 59
+    end
+    "#{format('%02d', h)}:#{format('%02d', m)}"
   end
 
   def fetch_active_by_phone(phone)
@@ -233,10 +281,20 @@ class AutoReservationService
       end_str = reservation.end_time.strftime("%H:%M")
       date_str = reservation.start_time.strftime("%B %d, %Y")
 
+      message = <<~MSG
+        Thank you for your patience. Your booking is successful. Please refer on the detail below.
+
+        *Customer Name* : #{customer.name}
+        *Date* : #{date_str}
+        *Time* : #{start_str} - #{end_str}
+
+        We look forward to serve you!
+      MSG
+
       {
         success: true,
         reservation: reservation,
-        message: "Your booking for #{date_str} from #{start_str} to #{end_str} has been confirmed. We look forward to serving you!"
+        message: message.strip
       }
     end
   rescue StandardError => e

@@ -52,6 +52,9 @@ Rails.application.routes.draw do
 
           scope module: :reservations do
             resources :reservations, only: [ :index, :show, :create, :update, :destroy ] do
+              member do
+                patch :extend_duration
+              end
               collection do
                 resource :config, only: [ :show, :update ], controller: "table_reservation_configs", as: :table_reservation_config
                 post :suggest_tables

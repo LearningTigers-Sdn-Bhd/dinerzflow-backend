@@ -74,7 +74,17 @@ The integration utilizes n8n as middleware to interpret user intents via WhatsAp
 
 ### 1. Auto-Book Reservation
 - **Endpoint**: `POST /api/v1/restaurants/:restaurant_id/auto_book_reservation`
-- **Purpose**: Creates a new customer (if missing) and automatically finds the best fit or combined tables for the given party size and time.
+- **Purpose**: Creates a new customer (if missing) and finds available tables based on the requested parameters.
+- **Payload Parameters**:
+    - `customer`: `{ name, email, phone }`
+    - `reservation`: 
+        - `party_size`: (Integer) Number of guests.
+        - `date`: (String) "YYYY-MM-DD"
+        - `shift`: (String) "breakfast", "lunch", or "dinner".
+        - `preferred_time`: (Optional String) "HH:MM".
+- **Logic Modes**:
+    - **Exact Match**: If `preferred_time` is provided, the API checks **only** that specific time. If the time is in the past, outside shift boundaries, or fully booked, it returns an error message.
+    - **First Available**: If `preferred_time` is omitted, the API searches from the start of the `shift` (or 30 mins from "now") in 15-minute intervals to find the first available slot.
 - **n8n Action**: Triggered after the user fills out the WhatsApp Mini App booking form.
 
 ### 2. Fetch Active Reservations
