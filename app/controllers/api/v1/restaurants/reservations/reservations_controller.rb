@@ -75,7 +75,7 @@ module Api
             end
 
             attrs = reservation_params.to_h.symbolize_keys
-            attrs[:end_time] = synced_end_time(attrs[:start_time]) if attrs[:start_time].present?
+            attrs[:end_time] = @config.calculate_end_time(attrs[:start_time]) if attrs[:start_time].present?
 
             @reservation = Reservation.new(attrs.merge(customer: customer))
             authorize @reservation, policy_class: ::Restaurants::ReservationPolicy
@@ -126,7 +126,7 @@ module Api
             end
 
             attrs = reservation_params.to_h.symbolize_keys
-            attrs[:end_time] = synced_end_time(attrs[:start_time]) if attrs[:start_time].present?
+            attrs[:end_time] = @config.calculate_end_time(attrs[:start_time]) if attrs[:start_time].present?
 
             if @reservation.update(attrs)
               render_success(data: reservation_payload(@reservation))
@@ -161,22 +161,6 @@ module Api
 
           def reservation_params
             params.require(:reservation).permit(:party_size, :start_time, :status, :notes)
-          end
-
-          def synced_end_time(start_time)
-            parsed_start = case start_time
-            when String
-                             Time.zone.parse(start_time)
-            else
-                             start_time&.in_time_zone
-            end
-            return nil unless parsed_start
-
-            shift_name = @config.shift_for(parsed_start) || :lunch
-            shift_data = @config.shift_config(shift_name)
-            duration_mins = shift_data&.dig(:duration_mins) || 60
-
-            parsed_start + duration_mins.minutes
           end
 
           def reservation_payload(reservation)

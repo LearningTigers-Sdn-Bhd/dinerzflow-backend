@@ -16,9 +16,8 @@ class AutoReservationService
     config = shift_config_for(shift)
     return { success: false, message: "Invalid shift." } unless config
 
-    duration = config[:duration_mins].minutes
     start_time = Time.zone.parse("#{date} #{time}")
-    end_time = start_time + duration
+    end_time = @config.calculate_end_time(start_time)
 
     slot_params = {
       party_size: party_size,
@@ -64,13 +63,12 @@ class AutoReservationService
 
     # Iterate through the shift in 30-minute intervals
     current_slot_start = search_start
-    duration = config[:duration_mins].minutes
 
-    while current_slot_start + duration <= search_end
+    while (end_time = @config.calculate_end_time(current_slot_start)) && end_time <= search_end
       slot_params = {
         party_size: reservation_params[:party_size],
         start_time: current_slot_start,
-        end_time: current_slot_start + duration,
+        end_time: end_time,
         notes: reservation_params[:notes]
       }
 

@@ -65,6 +65,24 @@ module Features
       nil
     end
 
+    def calculate_end_time(start_time)
+      return nil unless start_time
+
+      parsed_start = case start_time
+                     when String
+                       Time.zone.parse(start_time)
+                     else
+                       start_time&.in_time_zone
+                     end
+      return nil unless parsed_start
+
+      shift_name = shift_for(parsed_start) || :lunch
+      data = shift_config(shift_name)
+      duration = data&.dig(:duration_mins) || 60
+
+      parsed_start + duration.minutes
+    end
+
     private
 
     def parse_hour(value)
