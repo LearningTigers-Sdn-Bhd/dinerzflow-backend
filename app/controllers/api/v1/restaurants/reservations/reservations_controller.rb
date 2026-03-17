@@ -6,7 +6,7 @@ module Api
       module Reservations
         class ReservationsController < BaseController
           include ShiftHelpers
-          before_action :set_reservation, only: [ :show, :update, :destroy ]
+          before_action :set_reservation, only: [ :show, :update, :destroy, :extend_duration ]
           before_action :set_reservation_config, only: [ :index, :create, :update ]
 
           def index
@@ -129,6 +129,24 @@ module Api
             attrs[:end_time] = @config.calculate_end_time(attrs[:start_time]) if attrs[:start_time].present?
 
             if @reservation.update(attrs)
+              render_success(data: reservation_payload(@reservation))
+            else
+              render_error(errors: @reservation.errors.full_messages)
+            end
+          end
+
+          def extend_duration
+            authorize @reservation, policy_class: ::Restaurants::ReservationPolicy
+            
+            additional_minutes = params[:additional_minutes].to_i
+            if additional_minutes <= 0
+              render_error(message: "Additional minutes must be a positive number")
+              return
+            end
+
+            new_end_time = @reservation.end_time + additional_minutes.minutes
+            
+            if @reservation.update(end_time: new_end_time)
               render_success(data: reservation_payload(@reservation))
             else
               render_error(errors: @reservation.errors.full_messages)

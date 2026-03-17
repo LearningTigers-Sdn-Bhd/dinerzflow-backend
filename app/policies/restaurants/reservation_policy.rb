@@ -22,6 +22,10 @@ module Restaurants
       create?
     end
 
+    def extend_duration?
+      update?
+    end
+
     def destroy?
       # Only Owner and Manager (restaurant_admin) can cancel/destroy
       # Plus Global admins

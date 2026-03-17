@@ -82,7 +82,7 @@ A reservation-specific check to see if a customer exists before proceeding with 
 ```
 
 ### Auto Book Table
-Automatically finds and books the best available table(s) for a given date, shift, and party size.
+Finds and books available table(s) based on the requested parameters.
 - **Endpoint:** `POST /api/v1/webhooks/reservations/auto_book`
 - **Payload:**
 ```json
@@ -97,10 +97,15 @@ Automatically finds and books the best available table(s) for a given date, shif
     "party_size": 2,
     "date": "YYYY-MM-DD",
     "shift": "Breakfast|Lunch|Dinner",
+    "preferred_time": "HH:MM (optional)",
     "notes": "string (optional)"
   }
 }
 ```
+- **Logic Behavior:**
+  - **Exact Match**: If `preferred_time` is provided, the API checks **only** that specific time slot. If unavailable or outside shift boundaries, it returns an error.
+  - **First Available**: If `preferred_time` is omitted, the API searches from the start of the `shift` (or 30 mins from now) in 15-minute intervals to find the first available slot.
+  - **Shift Overriding**: If `preferred_time` is provided, the system will automatically detect and use the correct `shift` configuration for that time, overriding the `shift` parameter if they mismatch.
 
 ### Fetch Active Bookings
 Retrieves all upcoming active reservations for a customer.

@@ -87,8 +87,9 @@ module Features
 
     def parse_hour(value)
       return nil unless value.is_a?(String) && value.match?(/\A\d{2}:\d{2}\z/)
-      hour = value.split(":").first.to_i
-      hour == 0 ? 24 : hour
+      h, m = value.split(":").map(&:to_i)
+      val = h + (m / 60.0)
+      val.zero? ? 24.0 : val
     end
 
     def hour_value_for(time)
