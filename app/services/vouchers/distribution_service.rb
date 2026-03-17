@@ -8,15 +8,18 @@ module Vouchers
     end
 
     def distribute_to_customer(phone:, name: nil, email: nil, voucher_code: nil, voucher_id: nil)
-      customer = find_or_create_customer(phone: phone, name: name, email: email)
-      
       voucher = if voucher_id
                   @restaurant.vouchers.active.find_by(id: voucher_id)
                 else
                   @restaurant.vouchers.active.find_by(code: voucher_code)
                 end
 
-      return { success: false, message: "Voucher not found or inactive." } unless voucher
+      unless voucher
+        id_info = voucher_id ? "ID: #{voucher_id}" : "Code: #{voucher_code}"
+        return { success: false, message: "Voucher not found or inactive (#{id_info})." }
+      end
+
+      customer = find_or_create_customer(phone: phone, name: name, email: email)
 
       # Returns existing if found, or creates new one.
       cv = CustomerVoucher.find_or_create_by(customer: customer, voucher: voucher)
@@ -29,10 +32,13 @@ module Vouchers
     end
 
     def distribute_all_to_customer(phone:, name: nil, email: nil)
-      customer = find_or_create_customer(phone: phone, name: name, email: email)
       vouchers = @restaurant.vouchers.active
       
-      return { success: true, public_ids: [] } if vouchers.empty?
+      if vouchers.empty?
+        return { success: false, message: "No active vouchers available for distribution at this restaurant." }
+      end
+
+      customer = find_or_create_customer(phone: phone, name: name, email: email)
 
       now = Time.current
       attributes = vouchers.map do |voucher|
