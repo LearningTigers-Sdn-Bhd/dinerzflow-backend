@@ -72,10 +72,23 @@ class AutoReservationService
       # 2. Boundary check (using absolute restaurant open/close hours)
       abs_start = Time.zone.parse("#{date} #{@config.config["open_hour"] || "07:00"}")
       abs_end   = Time.zone.parse("#{date} #{@config.config["close_hour"] || "23:59"}")
+      
+      # If abs_end is 00:00 or similar, it might be parsed as the start of the current day.
+      # We ensure abs_end is actually after abs_start.
+      abs_end += 1.day if abs_end <= abs_start
+      
       end_time  = @config.calculate_end_time(requested_start)
 
-      if requested_start < abs_start || end_time > abs_end
-        return { success: false, message: "I'm sorry, but we are closed at *#{preferred_time}*. Our operating hours are from #{@config.config["open_hour"]} to #{@config.config["close_hour"]}." }
+      if requested_start < abs_start
+        return { success: false, message: "I'm sorry, but we are not open yet at *#{preferred_time}*. Our operating hours start at #{@config.config["open_hour"]}." }
+      end
+
+      if end_time > abs_end
+        duration = ((end_time - requested_start) / 60).to_i
+        return { 
+          success: false, 
+          message: "I'm sorry, but we close at #{@config.config["close_hour"]}. A #{duration}-minute stay starting at *#{preferred_time}* would exceed our operating hours." 
+        }
       end
 
       # 3. Availability check
