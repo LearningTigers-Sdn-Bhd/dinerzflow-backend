@@ -11,7 +11,7 @@ module Vouchers
       voucher = if voucher_id
                   @restaurant.vouchers.active.find_by(id: voucher_id)
                 else
-                  @restaurant.vouchers.active.find_by(code: voucher_code)
+                  @restaurant.vouchers.active.find_by(code: voucher_code&.upcase)
                 end
 
       unless voucher
@@ -61,7 +61,7 @@ module Vouchers
     end
 
     def distribute_to_all_customers(voucher_code:)
-      voucher = @restaurant.vouchers.active.find_by(code: voucher_code)
+      voucher = @restaurant.vouchers.active.find_by(code: voucher_code&.upcase)
       return { success: false, message: "Voucher not found or inactive." } unless voucher
 
       customer_ids = @restaurant.customers.pluck(:id)

@@ -11,6 +11,8 @@ class Voucher < ApplicationRecord
 
   enum :voucher_type, { percentage: 0, fixed: 1, free_items: 2 }
 
+  before_validation :upcase_code
+
   validates :name, presence: true
   validates :public_id, presence: true, uniqueness: true, on: :update
   validates :code, presence: true, uniqueness: { scope: :restaurant_id }
@@ -20,4 +22,9 @@ class Voucher < ApplicationRecord
 
   scope :active, -> { kept.where(active_status: true) }
 
+  private
+
+  def upcase_code
+    self.code = code.upcase if code.present?
+  end
 end
