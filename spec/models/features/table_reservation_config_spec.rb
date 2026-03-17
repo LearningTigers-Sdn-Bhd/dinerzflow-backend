@@ -87,4 +87,49 @@ RSpec.describe Features::TableReservationConfig do
       expect(config.errors[:config]).to include("period.lunch must be a positive integer (minutes)")
     end
   end
+
+  describe '#calculate_end_time' do
+    let(:config_hash) do
+      {
+        "period" => {
+          "lunch" => 90,
+          "dinner" => 120
+        },
+        "shift_boundaries" => {
+          "lunch_start_hour" => "11:00",
+          "lunch_end_hour" => "17:00",
+          "dinner_start_hour" => "17:00",
+          "dinner_end_hour" => "24:00"
+        }
+      }
+    end
+    let(:instance) { described_class.new(config_hash) }
+
+    it 'calculates lunch end time' do
+      start_time = Time.zone.parse("2026-03-16 12:00:00")
+      expected_end = start_time + 90.minutes
+      expect(instance.calculate_end_time(start_time)).to eq(expected_end)
+    end
+
+    it 'calculates dinner end time' do
+      start_time = Time.zone.parse("2026-03-16 19:00:00")
+      expected_end = start_time + 120.minutes
+      expect(instance.calculate_end_time(start_time)).to eq(expected_end)
+    end
+
+    it 'handles string input' do
+      start_time_str = "2026-03-16 12:00:00"
+      expected_end = Time.zone.parse(start_time_str) + 90.minutes
+      expect(instance.calculate_end_time(start_time_str)).to eq(expected_end)
+    end
+
+    it 'falls back to lunch period from config if not in a shift' do
+      # Note: shift_for returns nil if not within shift hours
+      # But our code says `shift_name = shift_for(parsed_start) || :lunch`
+      # So if it's outside shift hours, it defaults to :lunch (90 mins from config)
+      start_time = Time.zone.parse("2026-03-16 04:00:00") # Early morning, no shift
+      expected_end = start_time + 90.minutes
+      expect(instance.calculate_end_time(start_time)).to eq(expected_end)
+    end
+  end
 end

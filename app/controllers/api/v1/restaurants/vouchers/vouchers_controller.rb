@@ -3,7 +3,8 @@
 module Api
   module V1
     module Restaurants
-      class VouchersController < BaseController
+      module Vouchers
+        class VouchersController < BaseController
         before_action :set_restaurant
         before_action :set_voucher, only: [:show, :update, :destroy, :restore, :force_delete]
         before_action :set_vouchers_by_ids, only: [:bulk_archive, :bulk_restore, :bulk_force_delete]
@@ -186,4 +187,5 @@ module Api
       end
     end
   end
+end
 end

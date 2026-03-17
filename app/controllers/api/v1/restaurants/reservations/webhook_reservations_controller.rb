@@ -26,7 +26,7 @@ module Api
             if result[:success]
               render json: { message: result[:message], reservation: result[:reservation] }, status: :created
             else
-              render json: { message: result[:message] }, status: :unprocessable_entity
+              render json: { message: result[:message] }, status: :unprocessable_content
             end
           end
 
@@ -48,7 +48,7 @@ module Api
             if result[:success]
               render json: { message: result[:message] }, status: :ok
             else
-              render json: { message: result[:message] }, status: :unprocessable_entity
+              render json: { message: result[:message] }, status: :unprocessable_content
             end
           end
 

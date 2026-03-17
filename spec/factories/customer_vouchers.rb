@@ -5,6 +5,11 @@ FactoryBot.define do
     customer
     voucher
     distributed_at { Time.current }
-    redeem_count { 0 }
+
+    trait :redeemed do
+      after(:create) do |cv|
+        create(:customer_voucher_redemption, customer_voucher: cv)
+      end
+    end
   end
 end
