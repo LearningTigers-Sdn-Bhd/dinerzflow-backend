@@ -287,9 +287,13 @@ class AutoReservationService
         *Customer Name* : #{customer.name}
         *Date* : #{date_str}
         *Time* : #{start_str} - #{end_str}
-
-        We look forward to serve you!
       MSG
+
+      if reservation.notes.present?
+        message += "\n*Special Notes* : #{reservation.notes}\n"
+      end
+
+      message += "\nWe look forward to serve you!"
 
       {
         success: true,
