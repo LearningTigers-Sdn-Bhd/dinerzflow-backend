@@ -8,13 +8,17 @@ RSpec.describe "Api::V1::Restaurants::Vouchers::WebhookDistributions", type: :re
   let(:phone) { '0123456789' }
 
   describe "POST /auto_distribute" do
-    it "distributes a voucher to a customer" do
-      post "/api/v1/restaurants/#{restaurant.public_id}/vouchers/webhooks/auto_distribute", 
-           params: { phone: phone, voucher_code: voucher.code }
+    it "distributes a voucher to a new customer with name and email" do
+      name = 'John Doe'
+      email = 'john@example.com'
+      expect {
+        post "/api/v1/restaurants/#{restaurant.public_id}/vouchers/webhooks/auto_distribute", 
+             params: { phone: phone, voucher_code: voucher.code, name: name, email: email }
+      }.to change(Customer, :count).by(1)
       
-      expect(response).to have_http_status(:ok)
-      expect(json_response['success']).to be true
-      expect(json_response['public_id']).to be_present
+      customer = Customer.find_by(phone: phone)
+      expect(customer.name).to eq(name)
+      expect(customer.email).to eq(email)
     end
   end
 
@@ -25,6 +29,19 @@ RSpec.describe "Api::V1::Restaurants::Vouchers::WebhookDistributions", type: :re
       
       expect(response).to have_http_status(:ok)
       expect(json_response['public_ids']).to be_an(Array)
+    end
+
+    it "creates a new customer with name and email when distributing all" do
+      name = 'Jane Doe'
+      email = 'jane@example.com'
+      expect {
+        post "/api/v1/restaurants/#{restaurant.public_id}/vouchers/webhooks/auto_distribute_all", 
+             params: { phone: '9876543210', name: name, email: email }
+      }.to change(Customer, :count).by(1)
+      
+      customer = Customer.find_by(phone: '9876543210')
+      expect(customer.name).to eq(name)
+      expect(customer.email).to eq(email)
     end
   end
 

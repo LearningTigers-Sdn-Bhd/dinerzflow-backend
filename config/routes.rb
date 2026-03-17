@@ -47,8 +47,13 @@ Rails.application.routes.draw do
               post :distribute_to_all, to: "distributions#to_all"
             end
           end
+          resources :customers, module: :customers do
+            collection do
+              scope :webhooks do
+                post :validate_customer, to: "webhook_onboarding#validate_customer"
+              end
+            end
 
-            resources :customers, module: :customers do
             member do
               patch :restore
               delete :force_delete

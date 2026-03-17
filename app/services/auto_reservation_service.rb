@@ -4,11 +4,12 @@ class AutoReservationService
   def initialize(restaurant_id:)
     @restaurant = find_restaurant(restaurant_id)
     @config = @restaurant.restaurant_features.find_by(feature: :table_reservation)&.feature_config
+    @onboarding_service = Customers::OnboardingService.new(restaurant_id: restaurant_id)
   end
 
   def book_init(phone:)
-    customer = @restaurant.customers.find_by(phone: phone)
-    { success: true, exists: customer.present? }
+    result = @onboarding_service.validate_customer(phone: phone)
+    { success: true, exists: result[:exists] }
   end
 
   def suggest_tables(date:, shift:, time:, party_size:)
@@ -166,14 +167,9 @@ class AutoReservationService
   end
 
   def find_or_create_customer(params)
-    customer = Customer.find_by(phone: params[:phone], restaurant: @restaurant)
-    return customer if customer
-
-    # Create new customer if not found. Name is required by DB, so fallback to "New Guest"
-    Customer.create!(
+    @onboarding_service.find_or_create_customer(
       phone: params[:phone],
-      restaurant: @restaurant,
-      name: params[:name].presence || "New Guest",
+      name: params[:name],
       email: params[:email]
     )
   end
