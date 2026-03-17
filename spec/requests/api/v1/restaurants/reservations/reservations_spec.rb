@@ -108,6 +108,28 @@ RSpec.describe "Api::V1::Restaurants::Reservations::Reservations", type: :reques
     end
   end
 
+  describe "PATCH /api/v1/restaurants/:restaurant_id/reservations/:id/extend_duration" do
+    let(:reservation) { create(:reservation, customer: customer, end_time: Time.current + 1.hour) }
+
+    it "extends the reservation duration" do
+      initial_end_time = reservation.end_time
+      patch "/api/v1/restaurants/#{restaurant.public_id}/reservations/#{reservation.id}/extend_duration",
+            params: { additional_minutes: 30 },
+            headers: headers
+
+      expect(response).to have_http_status(:success)
+      expect(reservation.reload.end_time).to eq(initial_end_time + 30.minutes)
+    end
+
+    it "returns error for invalid minutes" do
+      patch "/api/v1/restaurants/#{restaurant.public_id}/reservations/#{reservation.id}/extend_duration",
+            params: { additional_minutes: -10 },
+            headers: headers
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+  end
+
   describe "DELETE /api/v1/restaurants/:restaurant_id/reservations/:id" do
     let!(:reservation) { create(:reservation, customer: customer, status: :confirmed) }
 
