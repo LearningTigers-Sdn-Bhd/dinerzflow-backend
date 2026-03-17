@@ -1,0 +1,151 @@
+# frozen_string_literal: true
+
+require 'rails_helper'
+
+RSpec.describe Vouchers::DistributionService, type: :service do
+  let(:restaurant) { create(:restaurant) }
+  let!(:voucher) { create(:voucher, restaurant: restaurant, code: 'WELCOME10', active_status: true, max_redemption: 1) }
+  let(:phone) { '1234567890' }
+
+  subject { described_class.new(restaurant_id: restaurant.id) }
+
+  describe '#distribute_to_customer' do
+    it 'creates a new customer and assigns a voucher by code' do
+      expect {
+        result = subject.distribute_to_customer(phone: phone, voucher_code: voucher.code)
+        expect(result[:success]).to be true
+        expect(result[:public_id]).to be_present
+      }.to change(Customer, :count).by(1)
+       .and change(CustomerVoucher, :count).by(1)
+    end
+
+    it 'assigns a voucher by id' do
+      expect {
+        result = subject.distribute_to_customer(phone: phone, voucher_id: voucher.id)
+        expect(result[:success]).to be true
+        expect(result[:public_id]).to be_present
+      }.to change(CustomerVoucher, :count).by(1)
+    end
+
+    it 'returns existing public_id if already assigned' do
+      customer = create(:customer, restaurant: restaurant, phone: phone)
+      cv = create(:customer_voucher, customer: customer, voucher: voucher)
+      
+      result = subject.distribute_to_customer(phone: phone, voucher_code: voucher.code)
+      expect(result[:success]).to be true
+      expect(result[:public_id]).to eq(cv.public_id)
+    end
+  end
+
+  describe '#distribute_all_to_customer' do
+    let!(:voucher2) { create(:voucher, restaurant: restaurant, active_status: true) }
+
+    it 'assigns all active vouchers and returns public_ids' do
+      result = subject.distribute_all_to_customer(phone: phone)
+      expect(result[:success]).to be true
+      expect(result[:public_ids].length).to eq(2)
+    end
+
+    it 'gracefully handles existing assignments' do
+      customer = create(:customer, restaurant: restaurant, phone: phone)
+      cv = create(:customer_voucher, customer: customer, voucher: voucher)
+      
+      result = subject.distribute_all_to_customer(phone: phone)
+      expect(result[:public_ids]).to include(cv.public_id)
+      expect(result[:public_ids].length).to eq(2)
+    end
+  end
+
+  describe '#distribute_to_all_customers' do
+    let!(:customer1) { create(:customer, restaurant: restaurant) }
+    let!(:customer2) { create(:customer, restaurant: restaurant) }
+
+    it 'distributes one voucher to all customers' do
+      expect {
+        result = subject.distribute_to_all_customers(voucher_code: voucher.code)
+        expect(result[:success]).to be true
+        expect(result[:inserted_count]).to eq(2)
+      }.to change(CustomerVoucher, :count).by(2)
+    end
+
+    it 'skips customers who already have the voucher' do
+      create(:customer_voucher, customer: customer1, voucher: voucher)
+      
+      result = subject.distribute_to_all_customers(voucher_code: voucher.code)
+      expect(result[:inserted_count]).to eq(1) # Only customer2 gets it
+    end
+  end
+
+  describe '#distribute_all_to_all_customers' do
+    let!(:voucher2) { create(:voucher, restaurant: restaurant, active_status: true) }
+    let!(:customer1) { create(:customer, restaurant: restaurant) }
+    let!(:customer2) { create(:customer, restaurant: restaurant) }
+
+    it 'distributes all vouchers to all customers' do
+      expect {
+        result = subject.distribute_all_to_all_customers
+        expect(result[:success]).to be true
+        expect(result[:total_inserted]).to eq(4) # 2 vouchers * 2 customers
+      }.to change(CustomerVoucher, :count).by(4)
+    end
+  end
+
+  describe '#get_customer_distributed_vouchers' do
+    let(:customer) { create(:customer, restaurant: restaurant, phone: phone) }
+    let!(:cv) { create(:customer_voucher, customer: customer, voucher: voucher) }
+
+    it 'returns active vouchers for the customer' do
+      result = subject.get_customer_distributed_vouchers(phone: phone)
+      expect(result[:success]).to be true
+      expect(result[:vouchers].first[:public_id]).to eq(cv.public_id)
+    end
+
+    it 'supports identification by id or public_id' do
+      result_by_id = subject.get_customer_distributed_vouchers(id: customer.id)
+      result_by_pub = subject.get_customer_distributed_vouchers(public_id: customer.public_id)
+      
+      expect(result_by_id[:vouchers].length).to eq(1)
+      expect(result_by_pub[:vouchers].length).to eq(1)
+    end
+
+    it 'filters out vouchers that reached redemption limit' do
+      voucher.update(max_redemption: 1)
+      create(:customer_voucher_redemption, customer_voucher: cv)
+      
+      result = subject.get_customer_distributed_vouchers(phone: phone)
+      expect(result[:vouchers]).to be_empty
+    end
+
+    it 'filters out inactive vouchers' do
+      voucher.update(active_status: false)
+      result = subject.get_customer_distributed_vouchers(phone: phone)
+      expect(result[:vouchers]).to be_empty
+    end
+  end
+
+  describe '#redeem' do
+    let(:customer) { create(:customer, restaurant: restaurant) }
+    let(:cv) { create(:customer_voucher, customer: customer, voucher: voucher) }
+
+    context 'when redemption is valid' do
+      it 'creates a redemption record' do
+        expect {
+          subject.redeem(public_id: cv.public_id)
+        }.to change(CustomerVoucherRedemption, :count).by(1)
+      end
+    end
+
+    context 'when maximum redemptions reached' do
+      before do
+        voucher.update(max_redemption: 1)
+        create(:customer_voucher_redemption, customer_voucher: cv)
+      end
+
+      it 'fails to redeem' do
+        result = subject.redeem(public_id: cv.public_id)
+        expect(result[:success]).to be false
+        expect(result[:message]).to eq("Maximum redemptions reached.")
+      end
+    end
+  end
+end

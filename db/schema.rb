@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_12_050539) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_16_041837) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -42,13 +42,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_12_050539) do
     t.index ["customer_id"], name: "index_customer_logs_on_customer_id"
   end
 
+  create_table "customer_voucher_redemptions", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "customer_voucher_id", null: false
+    t.decimal "discounted_transaction_amount", precision: 10, scale: 2
+    t.decimal "final_transaction_amount", precision: 10, scale: 2
+    t.decimal "original_transaction_amount", precision: 10, scale: 2
+    t.datetime "redeemed_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
+    t.bigint "redeemer_id"
+    t.datetime "updated_at", null: false
+    t.index ["customer_voucher_id"], name: "index_customer_voucher_redemptions_on_customer_voucher_id"
+    t.index ["redeemer_id"], name: "index_customer_voucher_redemptions_on_redeemer_id"
+  end
+
   create_table "customer_vouchers", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "customer_id", null: false
     t.datetime "distributed_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
     t.uuid "public_id", default: -> { "gen_random_uuid()" }, null: false
-    t.integer "redeem_count", default: 0, null: false
-    t.datetime "redeemed_at"
     t.datetime "updated_at", null: false
     t.bigint "voucher_id", null: false
     t.index ["customer_id", "voucher_id"], name: "index_customer_vouchers_on_customer_id_and_voucher_id", unique: true
@@ -224,6 +235,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_12_050539) do
   add_foreign_key "customer_labels", "custom_labels"
   add_foreign_key "customer_labels", "customers"
   add_foreign_key "customer_logs", "customers"
+  add_foreign_key "customer_voucher_redemptions", "customer_vouchers"
+  add_foreign_key "customer_voucher_redemptions", "users", column: "redeemer_id"
   add_foreign_key "customer_vouchers", "customers"
   add_foreign_key "customer_vouchers", "vouchers"
   add_foreign_key "customers", "restaurants"

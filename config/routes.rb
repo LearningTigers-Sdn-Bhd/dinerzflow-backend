@@ -16,25 +16,39 @@ Rails.application.routes.draw do
             delete :bulk_force_delete
           end
           resources :restaurant_features, path: :features, only: [ :index, :show, :update, :destroy ]
-          resources :vouchers do
-            member do
-              patch :restore
-              delete :force_delete
-            end
+          resources :vouchers, module: :vouchers do
             collection do
               post :bulk_archive
               post :bulk_restore
               delete :bulk_force_delete
 
-              scope module: :vouchers do
+              get :analytics, to: "analytics#index"
+              resources :redeems, only: [:create] do
+                member do
+                  get :verify
+                end
+              end
+
+              # Authenticated Distribution (for system/staff use)
+              post :distribute_all_to_all, to: "distributions#all_to_all"
+              get :customer_vouchers, to: "customer_vouchers#index"
+
+              # Webhooks (for n8n/external use)
+              scope :webhooks do
                 post :auto_distribute, to: "webhook_distributions#auto_distribute"
                 post :auto_distribute_all, to: "webhook_distributions#auto_distribute_all"
-                post :redeem, to: "webhook_distributions#redeem"
+                get :fetch_customer_vouchers, to: "webhook_distributions#fetch_customer_vouchers"
               end
+            end
+
+            member do
+              patch :restore
+              delete :force_delete
+              post :distribute_to_all, to: "distributions#to_all"
             end
           end
 
-          resources :customers, module: :customers do
+            resources :customers, module: :customers do
             member do
               patch :restore
               delete :force_delete
