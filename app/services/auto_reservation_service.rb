@@ -9,7 +9,7 @@ class AutoReservationService
 
   def book_init(phone:)
     result = @onboarding_service.validate_customer(phone: phone)
-    { success: true, exists: result[:exists] }
+    { success: true, exists: result[:exists], message: result[:message] }
   end
 
   def suggest_tables(date:, shift:, time:, party_size:)

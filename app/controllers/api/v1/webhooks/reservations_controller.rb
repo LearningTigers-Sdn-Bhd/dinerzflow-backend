@@ -23,9 +23,9 @@ module Api
           )
 
           if result[:success]
-            render json: { message: result[:message], reservation: result[:reservation] }, status: :created
+            render json: { success: true, message: result[:message], reservation: result[:reservation] }, status: :created
           else
-            render json: { message: result[:message] }, status: :unprocessable_content
+            render json: { success: false, message: result[:message] }, status: :ok
           end
         end
 
@@ -33,22 +33,14 @@ module Api
           service = ::AutoReservationService.new(restaurant_id: params[:restaurant_public_id])
           result = service.fetch_active_by_phone(params[:phone])
 
-          if result[:success]
-            render json: { data: result[:data] }, status: :ok
-          else
-            render json: { message: result[:message] }, status: :ok
-          end
+          render json: result, status: :ok
         end
 
         def cancel
           service = ::AutoReservationService.new(restaurant_id: params[:restaurant_public_id])
           result = service.cancel_booking(params[:id])
 
-          if result[:success]
-            render json: { message: result[:message] }, status: :ok
-          else
-            render json: { message: result[:message] }, status: :unprocessable_content
-          end
+          render json: result, status: :ok
         end
 
         private

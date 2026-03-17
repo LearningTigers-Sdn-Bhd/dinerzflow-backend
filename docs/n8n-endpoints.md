@@ -16,7 +16,7 @@ Checks if a customer exists in the system based on their phone number.
   "phone": "string"
 }
 ```
-- **Response:** `{ "exists": true|false }`
+- **Response:** `{ "exists": true|false, "success": true, "message": "..." }`
 
 ---
 
@@ -118,3 +118,23 @@ Cancels a specific reservation.
 
 ---
 *Note: Ensure `restaurant_public_id` is always passed as it scopes all operations to the correct venue.*
+
+## General Response Pattern
+All webhook endpoints return a **`200 OK`** (or `201 Created` for new bookings) even if the internal operation fails (e.g., voucher not found). External systems should rely on the `success` boolean field in the JSON response to determine the outcome.
+
+### Success Response
+```json
+{
+  "success": true,
+  "public_id": "...",
+  "message": "Voucher successfully distributed to 60123456789."
+}
+```
+
+### Failure Response
+```json
+{
+  "success": false,
+  "message": "Specific error message explaining the failure."
+}
+```
