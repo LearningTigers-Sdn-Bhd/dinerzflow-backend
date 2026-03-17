@@ -98,14 +98,18 @@ Finds and books available table(s) based on the requested parameters.
     "date": "YYYY-MM-DD",
     "shift": "Breakfast|Lunch|Dinner",
     "preferred_time": "HH:MM (optional)",
+    "breakfast_preferred_time": "HH:MM (optional)",
+    "lunch_preferred_time": "HH:MM (optional)",
+    "dinner_preferred_time": "HH:MM (optional)",
     "notes": "string (optional)"
   }
 }
 ```
 - **Logic Behavior:**
-  - **Exact Match**: If `preferred_time` is provided, the API checks **only** that specific time slot. If unavailable or outside shift boundaries, it returns an error.
-  - **First Available**: If `preferred_time` is omitted, the API searches from the start of the `shift` (or 30 mins from now) in 15-minute intervals to find the first available slot.
-  - **Shift Overriding**: If `preferred_time` is provided, the system will automatically detect and use the correct `shift` configuration for that time, overriding the `shift` parameter if they mismatch.
+  - **Exact Match**: If `preferred_time` (or any of the shift-specific preferred time keys) is provided, the API checks **only** that specific time slot. If unavailable or outside restaurant operating hours, it returns an error.
+  - **Consolidation**: If multiple preferred time keys are sent, they are prioritized in order: `preferred_time` > `breakfast` > `lunch` > `dinner`.
+  - **First Available**: If all preferred time parameters are omitted, the API searches from the start of the `shift` (or 30 mins from now) in 15-minute intervals to find the first available slot.
+  - **Shift Overriding**: If a preferred time is provided, the system will automatically detect and use the correct `shift` configuration for that time, overriding the `shift` parameter if they mismatch.
 
 ### Fetch Active Bookings
 Retrieves all upcoming active reservations for a customer.
