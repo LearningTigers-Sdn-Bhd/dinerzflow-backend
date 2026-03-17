@@ -6,14 +6,14 @@ RSpec.describe "Api::V1::Restaurants::Customers::WebhookOnboarding", type: :requ
   let(:restaurant) { create(:restaurant) }
   let(:phone) { '1234567890' }
 
-  describe "GET /api/v1/restaurants/:restaurant_id/customers/webhooks/validate_customer" do
+  describe "POST /api/v1/restaurants/:restaurant_id/customers/webhooks/validate_customer" do
     context "when customer exists" do
       before do
         create(:customer, restaurant: restaurant, phone: phone)
       end
 
       it "returns exists true" do
-        get "/api/v1/restaurants/#{restaurant.public_id}/customers/webhooks/validate_customer", params: { phone: phone }
+        post "/api/v1/restaurants/#{restaurant.public_id}/customers/webhooks/validate_customer", params: { phone: phone }
         
         expect(response).to have_http_status(:ok)
         expect(json_response['exists']).to eq(true)
@@ -22,7 +22,7 @@ RSpec.describe "Api::V1::Restaurants::Customers::WebhookOnboarding", type: :requ
 
     context "when customer does not exist" do
       it "returns exists false" do
-        get "/api/v1/restaurants/#{restaurant.public_id}/customers/webhooks/validate_customer", params: { phone: '9999999999' }
+        post "/api/v1/restaurants/#{restaurant.public_id}/customers/webhooks/validate_customer", params: { phone: '9999999999' }
         
         expect(response).to have_http_status(:ok)
         expect(json_response['exists']).to eq(false)
@@ -31,7 +31,7 @@ RSpec.describe "Api::V1::Restaurants::Customers::WebhookOnboarding", type: :requ
 
     context "with invalid restaurant_id" do
       it "returns 404" do
-        get "/api/v1/restaurants/invalid/customers/webhooks/validate_customer", params: { phone: phone }
+        post "/api/v1/restaurants/invalid/customers/webhooks/validate_customer", params: { phone: phone }
         expect(response).to have_http_status(:not_found)
       end
     end

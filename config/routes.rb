@@ -50,9 +50,8 @@ Rails.application.routes.draw do
           resources :customers, module: :customers do
             collection do
               scope :webhooks do
-                get :validate_customer, to: "webhook_onboarding#validate_customer"
-              end
-            end
+                post :validate_customer, to: "webhook_onboarding#validate_customer"
+              end            end
 
             member do
               patch :restore
