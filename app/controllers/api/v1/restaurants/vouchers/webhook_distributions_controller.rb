@@ -11,6 +11,8 @@ module Api
             service = ::Vouchers::DistributionService.new(restaurant_id: params[:restaurant_id])
             result = service.distribute_to_customer(
               phone: params[:phone],
+              name: params[:name],
+              email: params[:email],
               voucher_code: params[:voucher_code],
               voucher_id: params[:voucher_id]
             )
@@ -24,7 +26,11 @@ module Api
 
           def auto_distribute_all
             service = ::Vouchers::DistributionService.new(restaurant_id: params[:restaurant_id])
-            result = service.distribute_all_to_customer(phone: params[:phone])
+            result = service.distribute_all_to_customer(
+              phone: params[:phone],
+              name: params[:name],
+              email: params[:email]
+            )
 
             if result[:success]
               render json: result, status: :ok

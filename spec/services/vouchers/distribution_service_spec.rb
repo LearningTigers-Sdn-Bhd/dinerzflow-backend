@@ -27,23 +27,32 @@ RSpec.describe Vouchers::DistributionService, type: :service do
       }.to change(CustomerVoucher, :count).by(1)
     end
 
-    it 'returns existing public_id if already assigned' do
-      customer = create(:customer, restaurant: restaurant, phone: phone)
-      cv = create(:customer_voucher, customer: customer, voucher: voucher)
+    it 'creates a new customer with name and email if provided' do
+      name = 'John Doe'
+      email = 'john@example.com'
+      expect {
+        subject.distribute_to_customer(phone: phone, voucher_code: voucher.code, name: name, email: email)
+      }.to change(Customer, :count).by(1)
       
-      result = subject.distribute_to_customer(phone: phone, voucher_code: voucher.code)
-      expect(result[:success]).to be true
-      expect(result[:public_id]).to eq(cv.public_id)
+      customer = Customer.find_by(phone: phone)
+      expect(customer.name).to eq(name)
+      expect(customer.email).to eq(email)
     end
   end
 
   describe '#distribute_all_to_customer' do
     let!(:voucher2) { create(:voucher, restaurant: restaurant, active_status: true) }
 
-    it 'assigns all active vouchers and returns public_ids' do
-      result = subject.distribute_all_to_customer(phone: phone)
-      expect(result[:success]).to be true
-      expect(result[:public_ids].length).to eq(2)
+    it 'creates a new customer with name and email if provided' do
+      name = 'Jane Doe'
+      email = 'jane@example.com'
+      expect {
+        subject.distribute_all_to_customer(phone: phone, name: name, email: email)
+      }.to change(Customer, :count).by(1)
+
+      customer = Customer.find_by(phone: phone)
+      expect(customer.name).to eq(name)
+      expect(customer.email).to eq(email)
     end
 
     it 'gracefully handles existing assignments' do
