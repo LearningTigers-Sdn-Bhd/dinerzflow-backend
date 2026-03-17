@@ -4,10 +4,11 @@ module Vouchers
   class DistributionService
     def initialize(restaurant_id:)
       @restaurant = find_restaurant(restaurant_id)
+      @onboarding_service = Customers::OnboardingService.new(restaurant_id: restaurant_id)
     end
 
-    def distribute_to_customer(phone:, voucher_code: nil, voucher_id: nil)
-      customer = find_or_create_customer(phone: phone)
+    def distribute_to_customer(phone:, name: nil, email: nil, voucher_code: nil, voucher_id: nil)
+      customer = find_or_create_customer(phone: phone, name: name, email: email)
       
       voucher = if voucher_id
                   @restaurant.vouchers.active.find_by(id: voucher_id)
@@ -27,8 +28,8 @@ module Vouchers
       end
     end
 
-    def distribute_all_to_customer(phone:)
-      customer = find_or_create_customer(phone: phone)
+    def distribute_all_to_customer(phone:, name: nil, email: nil)
+      customer = find_or_create_customer(phone: phone, name: name, email: email)
       vouchers = @restaurant.vouchers.active
       
       return { success: true, public_ids: [] } if vouchers.empty?
@@ -220,15 +221,8 @@ module Vouchers
         raise(ActiveRecord::RecordNotFound, "Restaurant not found with id: #{id}")
     end
 
-    def find_or_create_customer(phone:)
-      customer = @restaurant.customers.find_by(phone: phone)
-      return customer if customer
-
-      # Create new customer if not found. Name is required by DB, so fallback to "New Guest"
-      @restaurant.customers.create!(
-        phone: phone,
-        name: "New Guest"
-      )
+    def find_or_create_customer(phone:, name: nil, email: nil)
+      @onboarding_service.find_or_create_customer(phone: phone, name: name, email: email)
     end
   end
 end
