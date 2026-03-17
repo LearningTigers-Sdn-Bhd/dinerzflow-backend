@@ -27,6 +27,12 @@ RSpec.describe Vouchers::DistributionService, type: :service do
       }.to change(CustomerVoucher, :count).by(1)
     end
 
+    it 'assigns a voucher by code case-insensitively' do
+      result = subject.distribute_to_customer(phone: phone, voucher_code: voucher.code.downcase)
+      expect(result[:success]).to be true
+      expect(result[:public_id]).to be_present
+    end
+
     it 'does NOT create a customer if the voucher code is invalid' do
       expect {
         result = subject.distribute_to_customer(phone: '0000000000', voucher_code: 'INVALID')
