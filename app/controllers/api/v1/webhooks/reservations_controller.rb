@@ -50,7 +50,10 @@ module Api
         end
 
         def reservation_params
-          params.require(:reservation).permit(:party_size, :date, :shift, :notes, :preferred_time)
+          params.require(:reservation).permit(
+            :party_size, :date, :shift, :notes, 
+            :preferred_time, :breakfast_preferred_time, :lunch_preferred_time, :dinner_preferred_time
+          )
         end
       end
     end

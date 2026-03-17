@@ -39,7 +39,12 @@ class AutoReservationService
     return { success: false, message: "Restaurant or customer invalid." } unless @restaurant && customer
 
     date = Date.parse(reservation_params[:date]) rescue Date.today
-    preferred_time = reservation_params[:preferred_time]
+    
+    # Consolidate preferred times into one. Mini-forms might send different keys per shift.
+    preferred_time = reservation_params[:preferred_time].presence || 
+                     reservation_params[:breakfast_preferred_time].presence ||
+                     reservation_params[:lunch_preferred_time].presence ||
+                     reservation_params[:dinner_preferred_time].presence
 
     # If preferred_time is provided, it overrides the shift selection
     if preferred_time.present?
