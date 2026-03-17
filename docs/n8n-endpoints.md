@@ -56,11 +56,15 @@ Assigns all currently active vouchers for the restaurant to a customer. **Note:*
 
 ### Fetch Customer Vouchers
 Retrieves all redeemable vouchers currently held by a customer.
-- **Endpoint:** `GET /api/v1/webhooks/vouchers/fetch_customer_vouchers`
-- **Query Parameters:**
-  - `restaurant_public_id`: (Required)
-  - `phone`: (Required)
-  - `public_id`: (Alternative to phone, customer's public ID)
+- **Endpoint:** `POST /api/v1/webhooks/vouchers/fetch_customer_vouchers`
+- **Payload:**
+```json
+{
+  "restaurant_public_id": "string",
+  "phone": "string (either phone or public_id is required)",
+  "public_id": "string (alternative to phone, customer's public ID)"
+}
+```
 
 ---
 
@@ -100,10 +104,14 @@ Automatically finds and books the best available table(s) for a given date, shif
 
 ### Fetch Active Bookings
 Retrieves all upcoming active reservations for a customer.
-- **Endpoint:** `GET /api/v1/webhooks/reservations/fetch`
-- **Query Parameters:**
-  - `restaurant_public_id`: (Required)
-  - `phone`: (Required)
+- **Endpoint:** `POST /api/v1/webhooks/reservations/fetch`
+- **Payload:**
+```json
+{
+  "restaurant_public_id": "string",
+  "phone": "string"
+}
+```
 
 ### Cancel Booking
 Cancels a specific reservation.

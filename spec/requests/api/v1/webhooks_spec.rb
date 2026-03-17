@@ -45,11 +45,11 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
       end
     end
 
-    describe "GET /api/v1/webhooks/vouchers/fetch_customer_vouchers" do
+    describe "POST /api/v1/webhooks/vouchers/fetch_customer_vouchers" do
       it "fetches customer vouchers" do
         customer = create(:customer, restaurant: restaurant, phone: phone)
         create(:customer_voucher, customer: customer, voucher: voucher)
-        get "/api/v1/webhooks/vouchers/fetch_customer_vouchers", 
+        post "/api/v1/webhooks/vouchers/fetch_customer_vouchers", 
             params: { restaurant_public_id: restaurant_public_id, phone: phone }
         expect(response).to have_http_status(:ok)
         expect(JSON.parse(response.body)['vouchers']).not_to be_empty
@@ -69,6 +69,13 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         post "/api/v1/webhooks/reservations/book_init", params: { restaurant_public_id: restaurant_public_id, phone: phone }
         expect(response).to have_http_status(:ok)
         expect(JSON.parse(response.body)['exists']).to eq(true)
+      end
+    end
+
+    describe "POST /api/v1/webhooks/reservations/fetch" do
+      it "fetches active reservations" do
+        post "/api/v1/webhooks/reservations/fetch", params: { restaurant_public_id: restaurant_public_id, phone: phone }
+        expect(response).to have_http_status(:ok)
       end
     end
 

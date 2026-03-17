@@ -80,12 +80,12 @@ Rails.application.routes.draw do
         resource :vouchers, only: [], controller: "vouchers" do
           post :auto_distribute
           post :auto_distribute_all
-          get :fetch_customer_vouchers
+          post :fetch_customer_vouchers
         end
         resource :reservations, only: [], controller: "reservations" do
           post :auto_book
           post :book_init
-          get :fetch
+          post :fetch
           patch :cancel
         end
       end
