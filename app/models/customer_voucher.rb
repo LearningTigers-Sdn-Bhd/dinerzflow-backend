@@ -3,10 +3,19 @@
 class CustomerVoucher < ApplicationRecord
   belongs_to :customer
   belongs_to :voucher
+  has_many :redemptions, class_name: 'CustomerVoucherRedemption', dependent: :destroy
 
   validates :public_id, presence: true, uniqueness: true, on: :update
   validates :customer_id, uniqueness: { scope: :voucher_id, message: "has already received this voucher" }
   validate :within_redemption_limit
+
+  def redeem_count
+    redemptions.count
+  end
+
+  def redeemed_at
+    redemptions.order(redeemed_at: :desc).first&.redeemed_at
+  end
 
   def available_redemptions
     voucher.max_redemption - redeem_count
@@ -19,10 +28,10 @@ class CustomerVoucher < ApplicationRecord
   private
 
   def within_redemption_limit
-    return unless voucher && redeem_count
+    return unless voucher
 
     if redeem_count > voucher.max_redemption
-      errors.add(:redeem_count, "cannot exceed voucher maximum redemptions")
+      errors.add(:base, "cannot exceed voucher maximum redemptions")
     end
   end
 end

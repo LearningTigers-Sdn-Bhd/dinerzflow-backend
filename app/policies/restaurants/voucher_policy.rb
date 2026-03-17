@@ -3,7 +3,15 @@
 module Restaurants
   class VoucherPolicy < ApplicationPolicy
     def index?
-      user.super_admin? || user.admin? || user.organizer? || record_associated_with_user?
+      user.super_admin? || user.admin? || record_associated_with_user?
+    end
+
+    def analytics?
+      index?
+    end
+
+    def redeem?
+      index?
     end
 
     def show?

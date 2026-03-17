@@ -1,0 +1,234 @@
+# frozen_string_literal: true
+
+module Vouchers
+  class DistributionService
+    def initialize(restaurant_id:)
+      @restaurant = find_restaurant(restaurant_id)
+    end
+
+    def distribute_to_customer(phone:, voucher_code: nil, voucher_id: nil)
+      customer = find_or_create_customer(phone: phone)
+      
+      voucher = if voucher_id
+                  @restaurant.vouchers.active.find_by(id: voucher_id)
+                else
+                  @restaurant.vouchers.active.find_by(code: voucher_code)
+                end
+
+      return { success: false, message: "Voucher not found or inactive." } unless voucher
+
+      # Returns existing if found, or creates new one.
+      cv = CustomerVoucher.find_or_create_by(customer: customer, voucher: voucher)
+      
+      if cv.persisted?
+        { success: true, public_id: cv.public_id }
+      else
+        { success: false, message: cv.errors.full_messages.to_sentence }
+      end
+    end
+
+    def distribute_all_to_customer(phone:)
+      customer = find_or_create_customer(phone: phone)
+      vouchers = @restaurant.vouchers.active
+      
+      return { success: true, public_ids: [] } if vouchers.empty?
+
+      now = Time.current
+      attributes = vouchers.map do |voucher|
+        {
+          customer_id: customer.id,
+          voucher_id: voucher.id,
+          created_at: now,
+          updated_at: now,
+          distributed_at: now
+        }
+      end
+
+      # Optimized: Bulk insert all active vouchers, skipping duplicates at the DB level.
+      CustomerVoucher.insert_all(attributes, unique_by: [ :customer_id, :voucher_id ])
+      
+      # Return all public_ids for this customer's active vouchers at this restaurant.
+      public_ids = CustomerVoucher.where(customer: customer, voucher: vouchers).pluck(:public_id)
+      
+      { success: true, public_ids: public_ids }
+    end
+
+    def distribute_to_all_customers(voucher_code:)
+      voucher = @restaurant.vouchers.active.find_by(code: voucher_code)
+      return { success: false, message: "Voucher not found or inactive." } unless voucher
+
+      customer_ids = @restaurant.customers.pluck(:id)
+      return { success: true, message: "No customers to distribute to." } if customer_ids.empty?
+
+      # Build attributes for insert_all
+      now = Time.current
+      attributes = customer_ids.map do |customer_id|
+        {
+          customer_id: customer_id,
+          voucher_id: voucher.id,
+          created_at: now,
+          updated_at: now,
+          distributed_at: now
+        }
+      end
+
+      # Efficient bulk insert, skipping duplicates based on unique index (customer_id, voucher_id)
+      result = CustomerVoucher.insert_all(attributes, unique_by: [ :customer_id, :voucher_id ])
+      
+      { 
+        success: true, 
+        message: "Voucher #{voucher_code} distributed to all #{@restaurant.customers.count} customers.",
+        inserted_count: result.rows.length
+      }
+    end
+
+    def distribute_all_to_all_customers
+      vouchers = @restaurant.vouchers.active
+      customer_ids = @restaurant.customers.pluck(:id)
+      
+      return { success: false, message: "No active vouchers found." } if vouchers.empty?
+      return { success: false, message: "No customers found." } if customer_ids.empty?
+
+      now = Time.current
+      attributes = []
+      
+      vouchers.each do |voucher|
+        customer_ids.each do |customer_id|
+          attributes << {
+            customer_id: customer_id,
+            voucher_id: voucher.id,
+            created_at: now,
+            updated_at: now,
+            distributed_at: now
+          }
+        end
+      end
+
+      # Process in batches if the list is very large (e.g., > 10,000 records)
+      total_inserted = 0
+      attributes.each_slice(1000) do |batch|
+        result = CustomerVoucher.insert_all(batch, unique_by: [ :customer_id, :voucher_id ])
+        total_inserted += result.rows.length
+      end
+
+      { 
+        success: true, 
+        message: "Distributed #{vouchers.count} vouchers to #{customer_ids.count} customers.",
+        total_inserted: total_inserted
+      }
+    end
+
+    def verify(public_id:)
+      cv = CustomerVoucher.joins(:voucher).where(vouchers: { restaurant_id: @restaurant.id }).find_by(public_id: public_id)
+      return { success: false, message: "Voucher not found." } unless cv
+      return { success: false, message: "Voucher is expired or inactive." } unless cv.voucher.active_status && cv.voucher.kept?
+
+      if cv.can_redeem?
+        {
+          success: true,
+          data: {
+            public_id: cv.public_id,
+            customer: {
+              name: cv.customer.name,
+              email: cv.customer.email,
+              phone: cv.customer.phone
+            },
+            voucher: {
+              name: cv.voucher.name,
+              code: cv.voucher.code,
+              voucher_type: cv.voucher.voucher_type,
+              value: cv.voucher.value,
+              description: cv.voucher.description
+            },
+            available_redemptions: cv.available_redemptions
+          }
+        }
+      else
+        { success: false, message: "Maximum redemptions reached." }
+      end
+    end
+
+    def redeem(public_id:, redeemer_id: nil, original_amount: nil, final_amount: nil, discounted_amount: nil)
+      cv = CustomerVoucher.find_by(public_id: public_id)
+      return { success: false, message: "Voucher not found." } unless cv
+      return { success: false, message: "Voucher is expired or inactive." } unless cv.voucher.active_status && cv.voucher.kept?
+
+      if cv.can_redeem?
+        redemption = cv.redemptions.new(
+          redeemer_id: redeemer_id,
+          original_transaction_amount: original_amount,
+          final_transaction_amount: final_amount,
+          discounted_transaction_amount: discounted_amount
+        )
+
+        if redemption.save
+          { success: true, message: "Redemption successful. Remaining: #{cv.available_redemptions}" }
+        else
+          { success: false, message: redemption.errors.full_messages.to_sentence }
+        end
+      else
+        { success: false, message: "Maximum redemptions reached." }
+      end
+    end
+
+    def get_customer_distributed_vouchers(phone: nil, id: nil, public_id: nil)
+      customer = if id
+                   @restaurant.customers.find_by(id: id)
+                 elsif public_id
+                   @restaurant.customers.find_by(public_id: public_id)
+                 else
+                   @restaurant.customers.find_by(phone: phone)
+                 end
+      
+      return { success: true, vouchers: [] } unless customer
+
+      # Get all customer vouchers for this restaurant's active and unkept vouchers
+      customer_vouchers = CustomerVoucher.joins(:voucher)
+                                         .where(customer: customer)
+                                         .where(vouchers: { restaurant_id: @restaurant.id, active_status: true, deleted_at: nil })
+
+      # Filter out vouchers that have reached their redemption limit
+      # Note: We select in memory because can_redeem? involves a count query per record 
+      # or a complex subquery. For typical customer counts, this is efficient.
+      redeemable = customer_vouchers.select(&:can_redeem?)
+
+      data = redeemable.map do |cv|
+        {
+          public_id: cv.public_id,
+          distributed_at: cv.distributed_at,
+          voucher: {
+            name: cv.voucher.name,
+            code: cv.voucher.code,
+            voucher_type: cv.voucher.voucher_type,
+            value: cv.voucher.value,
+            description: cv.voucher.description,
+            valid_until: cv.voucher.valid_until
+          },
+          available_redemptions: cv.available_redemptions
+        }
+      end
+
+      { success: true, vouchers: data }
+    end
+
+    private
+
+    def find_restaurant(id)
+      Restaurant.find_by(public_id: id) ||
+        Restaurant.find_by(slug: id) ||
+        Restaurant.find_by(id: id) ||
+        raise(ActiveRecord::RecordNotFound, "Restaurant not found with id: #{id}")
+    end
+
+    def find_or_create_customer(phone:)
+      customer = @restaurant.customers.find_by(phone: phone)
+      return customer if customer
+
+      # Create new customer if not found. Name is required by DB, so fallback to "New Guest"
+      @restaurant.customers.create!(
+        phone: phone,
+        name: "New Guest"
+      )
+    end
+  end
+end
