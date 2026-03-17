@@ -27,6 +27,14 @@ RSpec.describe Vouchers::DistributionService, type: :service do
       }.to change(CustomerVoucher, :count).by(1)
     end
 
+    it 'does NOT create a customer if the voucher code is invalid' do
+      expect {
+        result = subject.distribute_to_customer(phone: '0000000000', voucher_code: 'INVALID')
+        expect(result[:success]).to be false
+        expect(result[:message]).to include("Voucher not found")
+      }.not_to change(Customer, :count)
+    end
+
     it 'creates a new customer with name and email if provided' do
       name = 'John Doe'
       email = 'john@example.com'
@@ -42,6 +50,15 @@ RSpec.describe Vouchers::DistributionService, type: :service do
 
   describe '#distribute_all_to_customer' do
     let!(:voucher2) { create(:voucher, restaurant: restaurant, active_status: true) }
+
+    it 'fails and does NOT create a customer if no active vouchers exist' do
+      Voucher.update_all(active_status: false)
+      expect {
+        result = subject.distribute_all_to_customer(phone: '1111111111')
+        expect(result[:success]).to be false
+        expect(result[:message]).to include("No active vouchers")
+      }.not_to change(Customer, :count)
+    end
 
     it 'creates a new customer with name and email if provided' do
       name = 'Jane Doe'
