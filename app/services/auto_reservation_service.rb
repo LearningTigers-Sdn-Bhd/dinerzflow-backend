@@ -69,10 +69,13 @@ class AutoReservationService
         return { success: false, message: "We can't book a table in the past! Please choose a *future time*." }
       end
 
-      # 2. Boundary check
-      end_time = @config.calculate_end_time(requested_start)
-      if requested_start < search_start || end_time > search_end
-        return { success: false, message: "The time *#{preferred_time}* is outside our *#{shift.capitalize}* hours." }
+      # 2. Boundary check (using absolute restaurant open/close hours)
+      abs_start = Time.zone.parse("#{date} #{@config.config["open_hour"] || "07:00"}")
+      abs_end   = Time.zone.parse("#{date} #{@config.config["close_hour"] || "23:59"}")
+      end_time  = @config.calculate_end_time(requested_start)
+
+      if requested_start < abs_start || end_time > abs_end
+        return { success: false, message: "I'm sorry, but we are closed at *#{preferred_time}*. Our operating hours are from #{@config.config["open_hour"]} to #{@config.config["close_hour"]}." }
       end
 
       # 3. Availability check
