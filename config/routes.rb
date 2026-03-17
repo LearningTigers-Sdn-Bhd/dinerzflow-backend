@@ -32,13 +32,6 @@ Rails.application.routes.draw do
               # Authenticated Distribution (for system/staff use)
               post :distribute_all_to_all, to: "distributions#all_to_all"
               get :customer_vouchers, to: "customer_vouchers#index"
-
-              # Webhooks (for n8n/external use)
-              scope :webhooks do
-                post :auto_distribute, to: "webhook_distributions#auto_distribute"
-                post :auto_distribute_all, to: "webhook_distributions#auto_distribute_all"
-                get :fetch_customer_vouchers, to: "webhook_distributions#fetch_customer_vouchers"
-              end
             end
 
             member do
@@ -48,12 +41,6 @@ Rails.application.routes.draw do
             end
           end
           resources :customers, module: :customers do
-            collection do
-              scope :webhooks do
-                post :validate_customer, to: "webhook_onboarding#validate_customer"
-              end
-            end
-
             member do
               patch :restore
               delete :force_delete
@@ -68,10 +55,6 @@ Rails.application.routes.draw do
               collection do
                 resource :config, only: [ :show, :update ], controller: "table_reservation_configs", as: :table_reservation_config
                 post :suggest_tables
-                post :auto_book, to: "webhook_reservations#auto_book"
-                post :book_init, to: "webhook_reservations#book_init"
-                get :fetch, to: "webhook_reservations#fetch"
-                patch :cancel, to: "webhook_reservations#cancel"
               end
             end
 
@@ -86,6 +69,24 @@ Rails.application.routes.draw do
             get :available_users
             post :create_member
           end
+        end
+      end
+
+      # Centralized Webhooks (for n8n/external use)
+      namespace :webhooks do
+        resource :onboarding, only: [], controller: "onboarding" do
+          post :validate_customer
+        end
+        resource :vouchers, only: [], controller: "vouchers" do
+          post :auto_distribute
+          post :auto_distribute_all
+          get :fetch_customer_vouchers
+        end
+        resource :reservations, only: [], controller: "reservations" do
+          post :auto_book
+          post :book_init
+          get :fetch
+          patch :cancel
         end
       end
 
