@@ -38,11 +38,7 @@ module Api
             public_id: params[:public_id]
           )
 
-          if result[:success]
-            render json: result, status: :ok
-          else
-            render json: result, status: :unprocessable_content
-          end
+          render json: result, status: :ok
         end
       end
     end

@@ -12,7 +12,7 @@ module Api
           service = ::AutoReservationService.new(restaurant_id: params[:restaurant_public_id])
           result = service.book_init(phone: params[:phone])
 
-          render json: { exists: result[:exists] }, status: :ok
+          render json: result, status: :ok
         end
 
         def auto_book
