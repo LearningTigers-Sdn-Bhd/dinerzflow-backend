@@ -157,6 +157,19 @@ class AutoReservationService
     "#{format('%02d', h)}:#{format('%02d', m)}"
   end
 
+  def ordinal_suffix(day)
+    if (11..13).include?(day % 100)
+      "th"
+    else
+      case day % 10
+      when 1 then "st"
+      when 2 then "nd"
+      when 3 then "rd"
+      else "th"
+      end
+    end
+  end
+
   def fetch_active_by_phone(phone)
     customer = @restaurant.customers.find_by(phone: phone)
     active_reservations = customer&.reservations&.where(status: [ :pending, :confirmed, :seated ])
@@ -300,14 +313,21 @@ class AutoReservationService
 
       start_str = reservation.start_time.strftime("%H:%M")
       end_str = reservation.end_time.strftime("%H:%M")
-      date_str = reservation.start_time.strftime("%B %d, %Y")
+      
+      date = reservation.start_time
+      day_name = date.strftime("%A")
+      day_num = date.day
+      month_year = date.strftime("%B %Y")
+      
+      ordinal_day = "#{day_num}#{ordinal_suffix(day_num)}"
+      formatted_date = "#{day_name}, #{ordinal_day} #{month_year}"
 
       message = <<~MSG
         Thank you for your patience. Your booking is successful. Please refer on the detail below.
 
         *Customer Name* : #{customer.name}
         *No. of pax* : #{reservation.party_size}
-        *Date* : #{date_str}
+        *Date* : #{formatted_date}
         *Time* : #{start_str} - #{end_str}
       MSG
 
