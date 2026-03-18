@@ -335,7 +335,7 @@ class AutoReservationService
         message += "\n*Special Notes* : #{reservation.notes}\n"
       end
 
-      message += "\nWe look forward to serve you!"
+      message += "\nWe look forward to serving you!"
 
       {
         success: true,
