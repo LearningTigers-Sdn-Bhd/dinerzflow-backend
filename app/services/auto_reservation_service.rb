@@ -306,6 +306,7 @@ class AutoReservationService
         Thank you for your patience. Your booking is successful. Please refer on the detail below.
 
         *Customer Name* : #{customer.name}
+        *No. of pax* : #{reservation.party_size}
         *Date* : #{date_str}
         *Time* : #{start_str} - #{end_str}
       MSG
