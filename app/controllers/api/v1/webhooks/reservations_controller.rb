@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require Rails.root.join('app/services/auto_reservation_service.rb')
+require Rails.root.join("app/services/auto_reservation_service.rb")
 
 module Api
   module V1
@@ -51,7 +51,7 @@ module Api
 
         def reservation_params
           params.require(:reservation).permit(
-            :party_size, :date, :shift, :notes, 
+            :party_size, :date, :shift, :notes,
             :preferred_time, :breakfast_preferred_time, :lunch_preferred_time, :dinner_preferred_time
           )
         end

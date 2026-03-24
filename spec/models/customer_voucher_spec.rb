@@ -23,7 +23,7 @@ RSpec.describe CustomerVoucher, type: :model do
       voucher = create(:voucher, max_redemption: 1)
       cv = create(:customer_voucher, voucher: voucher)
       create(:customer_voucher_redemption, customer_voucher: cv)
-      
+
       # Now try to add another redemption
       new_redemption = build(:customer_voucher_redemption, customer_voucher: cv)
       expect(new_redemption.valid?).to be false

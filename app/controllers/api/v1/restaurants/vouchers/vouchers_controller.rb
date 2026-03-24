@@ -6,33 +6,33 @@ module Api
       module Vouchers
         class VouchersController < BaseController
         before_action :set_restaurant
-        before_action :set_voucher, only: [:show, :update, :destroy, :restore, :force_delete]
-        before_action :set_vouchers_by_ids, only: [:bulk_archive, :bulk_restore, :bulk_force_delete]
+        before_action :set_voucher, only: [ :show, :update, :destroy, :restore, :force_delete ]
+        before_action :set_vouchers_by_ids, only: [ :bulk_archive, :bulk_restore, :bulk_force_delete ]
 
         def index
           authorize Voucher, policy_class: ::Restaurants::VoucherPolicy
-          
+
           # Use Policy Scope
           scope = policy_scope(@restaurant.vouchers, policy_scope_class: ::Restaurants::VoucherPolicy::Scope)
-          
+
           # Filtering
           if params[:q].present?
             scope = scope.where("name ILIKE :q OR code ILIKE :q", q: "%#{params[:q]}%")
           end
-          
+
           # Visibility Filter
-          if params[:status] == 'archived'
+          if params[:status] == "archived"
             scope = scope.discarded
-          elsif params[:status] == 'all'
+          elsif params[:status] == "all"
             # no filter — include both kept and discarded
           else
             scope = scope.kept
           end
 
           # Activity Filter
-          if params[:active_status] == 'active'
+          if params[:active_status] == "active"
             scope = scope.where(active_status: true)
-          elsif params[:active_status] == 'inactive'
+          elsif params[:active_status] == "inactive"
             scope = scope.where(active_status: false)
           end
 
@@ -41,7 +41,7 @@ module Api
 
           # Pagination
           @pagy, @vouchers = pagy(scope, limit: params[:per_page] || 10)
-          
+
           render_success(
             data: @vouchers.map { |v| voucher_payload(v) },
             meta: pagy_metadata(@pagy)
@@ -56,7 +56,7 @@ module Api
         def create
           @voucher = @restaurant.vouchers.new(voucher_params)
           authorize @voucher, policy_class: ::Restaurants::VoucherPolicy
-          
+
           if @voucher.save
             render_success(data: voucher_payload(@voucher), status: :created)
           else
@@ -104,7 +104,7 @@ module Api
           end
           render_success(message: "#{@vouchers.size} voucher(s) archived successfully")
         rescue ActiveRecord::RecordInvalid => e
-          render_error(errors: [e.message])
+          render_error(errors: [ e.message ])
         end
 
         def bulk_restore
@@ -114,7 +114,7 @@ module Api
           end
           render_success(message: "#{@vouchers.size} voucher(s) restored successfully")
         rescue ActiveRecord::RecordInvalid => e
-          render_error(errors: [e.message])
+          render_error(errors: [ e.message ])
         end
 
         def bulk_force_delete
@@ -156,8 +156,8 @@ module Api
 
         def voucher_params
           params.require(:voucher).permit(
-            :name, :code, :description, :voucher_type, :value, 
-            :active_status, :valid_from, :valid_until, 
+            :name, :code, :description, :voucher_type, :value,
+            :active_status, :valid_from, :valid_until,
             :is_limited, :count_limit, :max_redemption,
             :image_token
           )
@@ -184,8 +184,8 @@ module Api
             image_url: voucher.image&.image_token
           }
         end
+        end
       end
     end
   end
-end
 end

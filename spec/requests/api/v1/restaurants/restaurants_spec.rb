@@ -11,11 +11,11 @@ RSpec.describe 'Api::V1::Restaurants::Restaurants', type: :request do
     get 'Retrieves all restaurants' do
       tags 'Restaurants'
       produces 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
       parameter name: :q, in: :query, type: :string, description: 'Search by name', required: false
-      parameter name: :status, in: :query, type: :string, enum: ['active', 'archived', 'all'], description: 'Filter by status', required: false
+      parameter name: :status, in: :query, type: :string, enum: [ 'active', 'archived', 'all' ], description: 'Filter by status', required: false
       parameter name: :sort_by, in: :query, type: :string, description: 'Sort by field', required: false
-      parameter name: :sort_order, in: :query, type: :string, enum: ['asc', 'desc'], description: 'Sort order', required: false
+      parameter name: :sort_order, in: :query, type: :string, enum: [ 'asc', 'desc' ], description: 'Sort order', required: false
       parameter name: :page, in: :query, type: :integer, description: 'Page number', required: false
       parameter name: :per_page, in: :query, type: :integer, description: 'Items per page', required: false
 
@@ -39,11 +39,11 @@ RSpec.describe 'Api::V1::Restaurants::Restaurants', type: :request do
     post 'Creates a restaurant' do
       tags 'Restaurants'
       consumes 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
       parameter name: :restaurant, in: :body, schema: { '$ref' => '#/components/schemas/restaurant_input' }
 
       response '201', 'restaurant created' do
-        let(:restaurant) { { restaurant: { name: 'New Restaurant', slug: 'new-restaurant', custom_labels_attributes: [{ label: 'VIP' }, { label: 'Frequent' }] } } }
+        let(:restaurant) { { restaurant: { name: 'New Restaurant', slug: 'new-restaurant', custom_labels_attributes: [ { label: 'VIP' }, { label: 'Frequent' } ] } } }
         run_test! do |response|
           data = JSON.parse(response.body)['data']
           expect(data['custom_labels'].size).to eq(2)
@@ -78,7 +78,7 @@ RSpec.describe 'Api::V1::Restaurants::Restaurants', type: :request do
     get 'Retrieves a restaurant' do
       tags 'Restaurants'
       produces 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
 
       response '200', 'restaurant found' do
         let(:record) { create(:restaurant) }
@@ -95,7 +95,7 @@ RSpec.describe 'Api::V1::Restaurants::Restaurants', type: :request do
     patch 'Updates a restaurant' do
       tags 'Restaurants'
       consumes 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
       parameter name: :restaurant_data, in: :body, schema: { '$ref' => '#/components/schemas/restaurant_input' }
 
       response '200', 'restaurant updated' do
@@ -108,7 +108,7 @@ RSpec.describe 'Api::V1::Restaurants::Restaurants', type: :request do
 
     delete 'Archives a restaurant (soft delete)' do
       tags 'Restaurants'
-      security [Bearer: []]
+      security [ Bearer: [] ]
 
       response '200', 'restaurant archived' do
         let(:record) { create(:restaurant) }
@@ -124,7 +124,7 @@ RSpec.describe 'Api::V1::Restaurants::Restaurants', type: :request do
     get 'Retrieves all custom labels for a restaurant' do
       tags 'Restaurants'
       produces 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
 
       response '200', 'custom labels found' do
         schema type: :object,
@@ -152,7 +152,7 @@ RSpec.describe 'Api::V1::Restaurants::Restaurants', type: :request do
 
     patch 'Restores an archived restaurant' do
       tags 'Restaurants'
-      security [Bearer: []]
+      security [ Bearer: [] ]
 
       response '200', 'restaurant restored' do
         let(:record) { create(:restaurant, deleted_at: Time.current) }
@@ -167,7 +167,7 @@ RSpec.describe 'Api::V1::Restaurants::Restaurants', type: :request do
 
     delete 'Permanently deletes a restaurant' do
       tags 'Restaurants'
-      security [Bearer: []]
+      security [ Bearer: [] ]
 
       response '200', 'restaurant deleted' do
         let(:record) { create(:restaurant) }
@@ -181,7 +181,7 @@ RSpec.describe 'Api::V1::Restaurants::Restaurants', type: :request do
     post 'Bulk archives restaurants' do
       tags 'Restaurants'
       consumes 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
       parameter name: :body, in: :body, schema: { '$ref' => '#/components/schemas/bulk_ids_input' }
 
       response '200', 'restaurants archived' do
@@ -207,7 +207,7 @@ RSpec.describe 'Api::V1::Restaurants::Restaurants', type: :request do
     post 'Bulk restores archived restaurants' do
       tags 'Restaurants'
       consumes 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
       parameter name: :body, in: :body, schema: { '$ref' => '#/components/schemas/bulk_ids_input' }
 
       response '200', 'restaurants restored' do
@@ -228,7 +228,7 @@ RSpec.describe 'Api::V1::Restaurants::Restaurants', type: :request do
     delete 'Permanently deletes multiple restaurants' do
       tags 'Restaurants'
       consumes 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
       parameter name: :body, in: :body, schema: { '$ref' => '#/components/schemas/bulk_ids_input' }
 
       response '200', 'restaurants deleted' do

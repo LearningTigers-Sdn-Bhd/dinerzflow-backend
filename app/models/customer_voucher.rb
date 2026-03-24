@@ -3,7 +3,7 @@
 class CustomerVoucher < ApplicationRecord
   belongs_to :customer
   belongs_to :voucher
-  has_many :redemptions, class_name: 'CustomerVoucherRedemption', dependent: :destroy
+  has_many :redemptions, class_name: "CustomerVoucherRedemption", dependent: :destroy
 
   validates :public_id, presence: true, uniqueness: true, on: :update
   validates :customer_id, uniqueness: { scope: :voucher_id, message: "has already received this voucher" }

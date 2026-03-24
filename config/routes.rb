@@ -23,7 +23,7 @@ Rails.application.routes.draw do
               delete :bulk_force_delete
 
               get :analytics, to: "analytics#index"
-              resources :redeems, only: [:create] do
+              resources :redeems, only: [ :create ] do
                 member do
                   get :verify
                 end

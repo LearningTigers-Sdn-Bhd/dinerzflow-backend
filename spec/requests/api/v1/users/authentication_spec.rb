@@ -18,7 +18,7 @@ RSpec.describe 'Authentication', type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.headers['Authorization']).to be_present
-      
+
       json_response = JSON.parse(response.body)
       expect(json_response['success']).to be true
       expect(json_response['data']['email']).to eq(user.email)
@@ -40,7 +40,7 @@ RSpec.describe 'Authentication', type: :request do
 
       expect(user.user_sessions.count).to eq(1)
 
-      delete '/api/v1/auth/logout', 
+      delete '/api/v1/auth/logout',
         headers: json_headers.merge('Authorization' => token, 'X-Refresh-Token' => refresh_token)
 
       expect(response).to have_http_status(:no_content)
@@ -55,7 +55,7 @@ RSpec.describe 'Authentication', type: :request do
       token = response.headers['Authorization']
       expect(user.user_sessions.count).to eq(1)
 
-      delete '/api/v1/auth/logout', 
+      delete '/api/v1/auth/logout',
         headers: json_headers.merge('Authorization' => token)
 
       expect(response).to have_http_status(:no_content)

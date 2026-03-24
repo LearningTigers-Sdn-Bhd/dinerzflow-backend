@@ -2,7 +2,7 @@
 
 class CustomerVoucherRedemption < ApplicationRecord
   belongs_to :customer_voucher
-  belongs_to :redeemer, class_name: 'User', optional: true
+  belongs_to :redeemer, class_name: "User", optional: true
 
   validates :redeemed_at, presence: true
   validate :customer_voucher_can_be_redeemed, on: :create
@@ -17,7 +17,7 @@ class CustomerVoucherRedemption < ApplicationRecord
 
   def customer_voucher_can_be_redeemed
     return unless customer_voucher
-    
+
     unless customer_voucher.can_redeem?
       errors.add(:base, "Maximum redemptions reached for this voucher.")
     end

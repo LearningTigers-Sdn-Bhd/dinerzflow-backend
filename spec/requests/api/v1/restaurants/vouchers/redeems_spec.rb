@@ -27,10 +27,10 @@ RSpec.describe "Api::V1::Restaurants::Vouchers::Redeems", type: :request do
 
     it "redeems a voucher and records amounts" do
       post path, params: params, headers: { "Authorization" => auth_header }
-      
+
       expect(response).to have_http_status(:ok)
       expect(customer_voucher.redemptions.count).to eq(1)
-      
+
       redemption = customer_voucher.redemptions.last
       expect(redemption.redeemer_id).to eq(user.id)
       expect(redemption.original_transaction_amount.to_f).to eq(100.0)
@@ -44,7 +44,7 @@ RSpec.describe "Api::V1::Restaurants::Vouchers::Redeems", type: :request do
 
     it "verifies a valid voucher" do
       get path, headers: { "Authorization" => auth_header }
-      
+
       expect(response).to have_http_status(:ok)
       data = JSON.parse(response.body)['data']
       expect(data['customer']['name']).to eq("John Doe")
@@ -53,9 +53,9 @@ RSpec.describe "Api::V1::Restaurants::Vouchers::Redeems", type: :request do
 
     it "returns error if voucher already used" do
       create(:customer_voucher_redemption, customer_voucher: customer_voucher)
-      
+
       get path, headers: { "Authorization" => auth_header }
-      
+
       expect(response).to have_http_status(:unprocessable_content)
       expect(JSON.parse(response.body)['message']).to include("Maximum redemptions reached")
     end
@@ -63,10 +63,10 @@ RSpec.describe "Api::V1::Restaurants::Vouchers::Redeems", type: :request do
     it "returns error if voucher belongs to another restaurant" do
       other_restaurant = create(:restaurant)
       other_cv = create(:customer_voucher, voucher: create(:voucher, restaurant: other_restaurant))
-      
-      get "/api/v1/restaurants/#{restaurant_id}/vouchers/redeems/#{other_cv.public_id}/verify", 
+
+      get "/api/v1/restaurants/#{restaurant_id}/vouchers/redeems/#{other_cv.public_id}/verify",
           headers: { "Authorization" => auth_header }
-      
+
       expect(response).to have_http_status(:unprocessable_content)
       expect(JSON.parse(response.body)['message']).to eq("Voucher not found.")
     end

@@ -47,7 +47,7 @@ RSpec.describe Vouchers::DistributionService, type: :service do
       expect {
         subject.distribute_to_customer(phone: phone, voucher_code: voucher.code, name: name, email: email)
       }.to change(Customer, :count).by(1)
-      
+
       customer = Customer.find_by(phone: phone)
       expect(customer.name).to eq(name)
       expect(customer.email).to eq(email)
@@ -81,7 +81,7 @@ RSpec.describe Vouchers::DistributionService, type: :service do
     it 'gracefully handles existing assignments' do
       customer = create(:customer, restaurant: restaurant, phone: phone)
       cv = create(:customer_voucher, customer: customer, voucher: voucher)
-      
+
       result = subject.distribute_all_to_customer(phone: phone)
       expect(result[:public_ids]).to include(cv.public_id)
       expect(result[:public_ids].length).to eq(2)
@@ -102,7 +102,7 @@ RSpec.describe Vouchers::DistributionService, type: :service do
 
     it 'skips customers who already have the voucher' do
       create(:customer_voucher, customer: customer1, voucher: voucher)
-      
+
       result = subject.distribute_to_all_customers(voucher_code: voucher.code)
       expect(result[:inserted_count]).to eq(1) # Only customer2 gets it
     end
@@ -135,7 +135,7 @@ RSpec.describe Vouchers::DistributionService, type: :service do
     it 'supports identification by id or public_id' do
       result_by_id = subject.get_customer_distributed_vouchers(id: customer.id)
       result_by_pub = subject.get_customer_distributed_vouchers(public_id: customer.public_id)
-      
+
       expect(result_by_id[:vouchers].length).to eq(1)
       expect(result_by_pub[:vouchers].length).to eq(1)
     end
@@ -143,7 +143,7 @@ RSpec.describe Vouchers::DistributionService, type: :service do
     it 'filters out vouchers that reached redemption limit' do
       voucher.update(max_redemption: 1)
       create(:customer_voucher_redemption, customer_voucher: cv)
-      
+
       result = subject.get_customer_distributed_vouchers(phone: phone)
       expect(result[:vouchers]).to be_empty
     end

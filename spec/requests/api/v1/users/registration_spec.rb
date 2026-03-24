@@ -29,12 +29,12 @@ RSpec.describe 'Registrations', type: :request do
 
         expect(response).to have_http_status(:created)
         expect(response.headers['Authorization']).to be_present
-        
+
         json_response = JSON.parse(response.body)
         expect(json_response['success']).to be true
         expect(json_response['data']['email']).to eq('newuser@example.com')
         expect(json_response['data']['refresh_token']).to be_present
-        
+
         # Verify UserSession is created
         expect(User.last.user_sessions.count).to eq(1)
       end
@@ -43,8 +43,8 @@ RSpec.describe 'Registrations', type: :request do
     context 'with invalid parameters' do
       it 'does not create a new user' do
         expect {
-          post '/api/v1/auth/register', 
-            params: { user: { email: '', password: 'password123' } }.to_json, 
+          post '/api/v1/auth/register',
+            params: { user: { email: '', password: 'password123' } }.to_json,
             headers: json_headers
         }.to_not change(User, :count)
 

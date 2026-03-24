@@ -55,11 +55,11 @@ module Api
           token = request.headers["X-Refresh-Token"]
           session = if token.present?
                       user.user_sessions.find_by(token: token)
-                    else
+          else
                       # Fallback to the most recent session from this IP/UA if token is missing
                       user.user_sessions.where(ip_address: request.remote_ip, user_agent: request.user_agent)
                           .order(last_active_at: :desc).first
-                    end
+          end
 
           session&.destroy
         end

@@ -29,7 +29,7 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
 
     describe "POST /api/v1/webhooks/vouchers/auto_distribute" do
       it "distributes a voucher" do
-        post "/api/v1/webhooks/vouchers/auto_distribute", 
+        post "/api/v1/webhooks/vouchers/auto_distribute",
              params: { restaurant_public_id: restaurant_public_id, phone: phone, voucher_code: voucher.code }
         expect(response).to have_http_status(:ok)
         expect(JSON.parse(response.body)['success']).to be true
@@ -38,7 +38,7 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
 
     describe "POST /api/v1/webhooks/vouchers/auto_distribute_all" do
       it "distributes all vouchers" do
-        post "/api/v1/webhooks/vouchers/auto_distribute_all", 
+        post "/api/v1/webhooks/vouchers/auto_distribute_all",
              params: { restaurant_public_id: restaurant_public_id, phone: phone }
         expect(response).to have_http_status(:ok)
         expect(JSON.parse(response.body)['public_ids']).to be_an(Array)
@@ -49,7 +49,7 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
       it "fetches customer vouchers" do
         customer = create(:customer, restaurant: restaurant, phone: phone)
         create(:customer_voucher, customer: customer, voucher: voucher)
-        post "/api/v1/webhooks/vouchers/fetch_customer_vouchers", 
+        post "/api/v1/webhooks/vouchers/fetch_customer_vouchers",
             params: { restaurant_public_id: restaurant_public_id, phone: phone }
         expect(response).to have_http_status(:ok)
         expect(JSON.parse(response.body)['vouchers']).not_to be_empty

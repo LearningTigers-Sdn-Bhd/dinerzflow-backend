@@ -1,0 +1,2 @@
+[env]
+RUBYOPT = "-W0"

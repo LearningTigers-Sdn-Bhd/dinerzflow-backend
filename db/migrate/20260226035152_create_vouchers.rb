@@ -20,7 +20,7 @@ class CreateVouchers < ActiveRecord::Migration[8.1]
     end
 
     add_index :vouchers, :public_id, unique: true
-    add_index :vouchers, [:restaurant_id, :code], unique: true
+    add_index :vouchers, [ :restaurant_id, :code ], unique: true
     add_index :vouchers, :deleted_at
   end
 end

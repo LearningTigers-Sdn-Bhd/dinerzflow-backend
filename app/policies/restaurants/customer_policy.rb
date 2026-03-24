@@ -81,9 +81,9 @@ module Restaurants
 
     def restaurant_owner?
       if record.is_a?(Class)
-        user.restaurant_users.exists?(role: 'owner')
+        user.restaurant_users.exists?(role: "owner")
       else
-        record.restaurant.restaurant_users.exists?(user_id: user.id, role: 'owner')
+        record.restaurant.restaurant_users.exists?(user_id: user.id, role: "owner")
       end
     end
   end

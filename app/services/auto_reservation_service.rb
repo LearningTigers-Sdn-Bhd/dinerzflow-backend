@@ -39,9 +39,9 @@ class AutoReservationService
     return { success: false, message: "Restaurant or customer invalid." } unless @restaurant && customer
 
     date = Date.parse(reservation_params[:date]) rescue Date.today
-    
+
     # Consolidate preferred times into one. Mini-forms might send different keys per shift.
-    preferred_time = reservation_params[:preferred_time].presence || 
+    preferred_time = reservation_params[:preferred_time].presence ||
                      reservation_params[:breakfast_preferred_time].presence ||
                      reservation_params[:lunch_preferred_time].presence ||
                      reservation_params[:dinner_preferred_time].presence
@@ -77,11 +77,11 @@ class AutoReservationService
       # 2. Boundary check (using absolute restaurant open/close hours)
       abs_start = Time.zone.parse("#{date} #{@config.config["open_hour"] || "07:00"}")
       abs_end   = Time.zone.parse("#{date} #{@config.config["close_hour"] || "23:59"}")
-      
+
       # If abs_end is 00:00 or similar, it might be parsed as the start of the current day.
       # We ensure abs_end is actually after abs_start.
       abs_end += 1.day if abs_end <= abs_start
-      
+
       end_time  = @config.calculate_end_time(requested_start)
 
       if requested_start < abs_start
@@ -90,9 +90,9 @@ class AutoReservationService
 
       if end_time > abs_end
         duration = ((end_time - requested_start) / 60).to_i
-        return { 
-          success: false, 
-          message: "I'm sorry, but we close at #{@config.config["close_hour"]}. A #{duration}-minute stay starting at *#{preferred_time}* would exceed our operating hours." 
+        return {
+          success: false,
+          message: "I'm sorry, but we close at #{@config.config["close_hour"]}. A #{duration}-minute stay starting at *#{preferred_time}* would exceed our operating hours."
         }
       end
 
@@ -313,12 +313,12 @@ class AutoReservationService
 
       start_str = reservation.start_time.strftime("%H:%M")
       end_str = reservation.end_time.strftime("%H:%M")
-      
+
       date = reservation.start_time
       day_name = date.strftime("%A")
       day_num = date.day
       month_year = date.strftime("%B %Y")
-      
+
       ordinal_day = "#{day_num}#{ordinal_suffix(day_num)}"
       formatted_date = "#{day_name}, #{ordinal_day} #{month_year}"
 
@@ -335,7 +335,7 @@ class AutoReservationService
         message += "\n*Special Notes* : #{reservation.notes}\n"
       end
 
-      message += "\nWe look forward to serve you!"
+      message += "\nWe look forward to serving you!"
 
       {
         success: true,

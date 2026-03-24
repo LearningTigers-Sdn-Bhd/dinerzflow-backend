@@ -16,7 +16,7 @@ module SwaggerV1Schemas
             id: { type: :integer, nullable: true },
             email: { type: :string },
             name: { type: :string, nullable: true },
-            role: { type: :string, enum: ['member', 'super_admin', 'admin', 'organizer'] }
+            role: { type: :string, enum: [ 'member', 'super_admin', 'admin', 'organizer' ] }
           }
         },
         login_input: {
@@ -25,7 +25,7 @@ module SwaggerV1Schemas
             'user[email]': { type: :string, example: 's@s.com' },
             'user[password]': { type: :string, format: :password, example: '12345678' }
           },
-          required: ['user[email]', 'user[password]']
+          required: [ 'user[email]', 'user[password]' ]
         },
         register_input: {
           type: :object,
@@ -36,7 +36,7 @@ module SwaggerV1Schemas
             'user[name]': { type: :string, example: 'John Doe' },
             'user[phone_number]': { type: :string, example: '1234567890' }
           },
-          required: ['user[email]', 'user[password]', 'user[password_confirmation]']
+          required: [ 'user[email]', 'user[password]', 'user[password_confirmation]' ]
         },
         standard_response: {
           type: :object,
@@ -91,7 +91,7 @@ module SwaggerV1Schemas
               }
             }
           },
-          required: ['restaurant[name]', 'restaurant[slug]']
+          required: [ 'restaurant[name]', 'restaurant[slug]' ]
         },
         restaurant_assignment: {
           type: :object,
@@ -121,9 +121,9 @@ module SwaggerV1Schemas
           properties: {
             'restaurant_assignment[restaurant_id]': { type: :integer },
             'restaurant_assignment[user_id]': { type: :integer },
-            'restaurant_assignment[role]': { type: :string, enum: ['member', 'admin', 'owner'] }
+            'restaurant_assignment[role]': { type: :string, enum: [ 'member', 'admin', 'owner' ] }
           },
-          required: ['restaurant_assignment[restaurant_id]', 'restaurant_assignment[user_id]', 'restaurant_assignment[role]']
+          required: [ 'restaurant_assignment[restaurant_id]', 'restaurant_assignment[user_id]', 'restaurant_assignment[role]' ]
         },
         voucher: {
           type: :object,
@@ -133,7 +133,7 @@ module SwaggerV1Schemas
             name: { type: :string },
             code: { type: :string },
             description: { type: :string, nullable: true },
-            voucher_type: { type: :string, enum: ['percentage', 'fixed', 'free_items'] },
+            voucher_type: { type: :string, enum: [ 'percentage', 'fixed', 'free_items' ] },
             value: { type: :string, format: :decimal, nullable: true },
             active_status: { type: :boolean },
             valid_from: { type: :string, format: 'date-time', nullable: true },
@@ -152,7 +152,7 @@ module SwaggerV1Schemas
             'voucher[name]': { type: :string },
             'voucher[code]': { type: :string },
             'voucher[description]': { type: :string },
-            'voucher[voucher_type]': { type: :string, enum: ['percentage', 'fixed', 'free_items'] },
+            'voucher[voucher_type]': { type: :string, enum: [ 'percentage', 'fixed', 'free_items' ] },
             'voucher[value]': { type: :number, format: :float },
             'voucher[active_status]': { type: :boolean },
             'voucher[valid_from]': { type: :string, format: 'date-time' },
@@ -161,7 +161,7 @@ module SwaggerV1Schemas
             'voucher[count_limit]': { type: :integer },
             'voucher[max_redemption]': { type: :integer }
           },
-          required: ['voucher[name]', 'voucher[code]', 'voucher[voucher_type]']
+          required: [ 'voucher[name]', 'voucher[code]', 'voucher[voucher_type]' ]
         },
         bulk_ids_input: {
           type: :object,
@@ -172,7 +172,7 @@ module SwaggerV1Schemas
               description: 'Array of public_ids to operate on'
             }
           },
-          required: ['ids']
+          required: [ 'ids' ]
         },
         bulk_action_response: {
           type: :object,
@@ -198,7 +198,7 @@ module SwaggerV1Schemas
             public_id: { type: :string, format: :uuid },
             email: { type: :string, nullable: true },
             phone: { type: :string, nullable: true },
-            gender: { type: :string, enum: ['male', 'female', 'other'], nullable: true },
+            gender: { type: :string, enum: [ 'male', 'female', 'other' ], nullable: true },
             age: { type: :integer, nullable: true },
             deleted_at: { type: :string, format: 'date-time', nullable: true },
             created_at: { type: :string, format: 'date-time' },
@@ -211,7 +211,7 @@ module SwaggerV1Schemas
           properties: {
             'customer[email]': { type: :string },
             'customer[phone]': { type: :string },
-            'customer[gender]': { type: :string, enum: ['male', 'female', 'other'] },
+            'customer[gender]': { type: :string, enum: [ 'male', 'female', 'other' ] },
             'customer[age]': { type: :integer }
           }
         },
@@ -232,7 +232,7 @@ module SwaggerV1Schemas
             'custom_label[label]': { type: :string },
             'custom_label[payload]': { type: :string, nullable: true }
           },
-          required: ['custom_label[label]']
+          required: [ 'custom_label[label]' ]
         },
         customer_label_input: {
           type: :object,
@@ -240,7 +240,7 @@ module SwaggerV1Schemas
             custom_label_id: { type: :integer },
             value: { type: :string }
           },
-          required: ['custom_label_id']
+          required: [ 'custom_label_id' ]
         },
         customer_log: {
           type: :object,
@@ -258,7 +258,7 @@ module SwaggerV1Schemas
             'customer_log[action_name]': { type: :string },
             'customer_log[action_description]': { type: :string }
           },
-          required: ['customer_log[action_name]']
+          required: [ 'customer_log[action_name]' ]
         },
         section: {
           type: :object,
@@ -276,7 +276,7 @@ module SwaggerV1Schemas
           properties: {
             'section[name]': { type: :string }
           },
-          required: ['section[name]']
+          required: [ 'section[name]' ]
         },
         table: {
           type: :object,
@@ -285,11 +285,11 @@ module SwaggerV1Schemas
             section_id: { type: :integer },
             table_number: { type: :string },
             capacity: { type: :integer },
-            shape: { type: :string, enum: ['small', 'long', 'circle'] },
+            shape: { type: :string, enum: [ 'small', 'long', 'circle' ] },
             pos_x: { type: :number, format: :float },
             pos_y: { type: :number, format: :float },
             maintenance_status: { type: :boolean },
-            status: { type: :string, enum: ['available', 'reserved', 'occupied', 'maintenance'], nullable: true },
+            status: { type: :string, enum: [ 'available', 'reserved', 'occupied', 'maintenance' ], nullable: true },
             active_reservations: {
               type: :array,
               items: {
@@ -312,7 +312,7 @@ module SwaggerV1Schemas
           properties: {
             'table[table_number]': { type: :string },
             'table[capacity]': { type: :integer },
-            'table[shape]': { type: :string, enum: ['small', 'long', 'circle'] },
+            'table[shape]': { type: :string, enum: [ 'small', 'long', 'circle' ] },
             'table[pos_x]': { type: :number, format: :float },
             'table[pos_y]': { type: :number, format: :float },
             'table[maintenance_status]': { type: :boolean }
@@ -333,7 +333,7 @@ module SwaggerV1Schemas
             party_size: { type: :integer },
             start_time: { type: :string, format: 'date-time' },
             end_time: { type: :string, format: 'date-time' },
-            status: { type: :string, enum: ['pending', 'confirmed', 'cancelled', 'moved', 'seated', 'cleared'] },
+            status: { type: :string, enum: [ 'pending', 'confirmed', 'cancelled', 'moved', 'seated', 'cleared' ] },
             notes: { type: :string, nullable: true },
             tables: {
               type: :array,
@@ -357,11 +357,11 @@ module SwaggerV1Schemas
             'reservation[party_size]': { type: :integer },
             'reservation[start_time]': { type: :string, format: 'date-time' },
             'reservation[end_time]': { type: :string, format: 'date-time' },
-            'reservation[status]': { type: :string, enum: ['pending', 'confirmed', 'cancelled', 'moved', 'seated', 'cleared'] },
+            'reservation[status]': { type: :string, enum: [ 'pending', 'confirmed', 'cancelled', 'moved', 'seated', 'cleared' ] },
             'reservation[notes]': { type: :string },
             'table_ids': { type: :array, items: { type: :integer } }
           },
-          required: ['reservation[customer_id]', 'reservation[party_size]', 'reservation[start_time]', 'reservation[end_time]']
+          required: [ 'reservation[customer_id]', 'reservation[party_size]', 'reservation[start_time]', 'reservation[end_time]' ]
         }
       }
     }
