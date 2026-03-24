@@ -15,10 +15,10 @@ RSpec.describe 'Api::V1::Restaurants::Vouchers', type: :request do
     get 'Retrieves all vouchers for a restaurant' do
       tags 'Vouchers'
       produces 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
       parameter name: :q, in: :query, type: :string, description: 'Search by name', required: false
-      parameter name: :status, in: :query, type: :string, enum: ['active', 'archived', 'all'], description: 'Filter by status', required: false
-      parameter name: :active_status, in: :query, type: :string, enum: ['active', 'inactive'], description: 'Filter by active status', required: false
+      parameter name: :status, in: :query, type: :string, enum: [ 'active', 'archived', 'all' ], description: 'Filter by status', required: false
+      parameter name: :active_status, in: :query, type: :string, enum: [ 'active', 'inactive' ], description: 'Filter by active status', required: false
       parameter name: :page, in: :query, type: :integer, description: 'Page number', required: false
       parameter name: :per_page, in: :query, type: :integer, description: 'Items per page', required: false
 
@@ -38,7 +38,7 @@ RSpec.describe 'Api::V1::Restaurants::Vouchers', type: :request do
     post 'Creates a voucher' do
       tags 'Vouchers'
       consumes 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
       parameter name: :voucher, in: :body, schema: { '$ref' => '#/components/schemas/voucher_input' }
 
       response '201', 'voucher created' do
@@ -60,7 +60,7 @@ RSpec.describe 'Api::V1::Restaurants::Vouchers', type: :request do
     get 'Retrieves a voucher' do
       tags 'Vouchers'
       produces 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
 
       response '200', 'voucher found' do
         let(:record) { create(:voucher, restaurant: restaurant) }
@@ -77,7 +77,7 @@ RSpec.describe 'Api::V1::Restaurants::Vouchers', type: :request do
     patch 'Updates a voucher' do
       tags 'Vouchers'
       consumes 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
       parameter name: :voucher_data, in: :body, schema: { '$ref' => '#/components/schemas/voucher_input' }
 
       response '200', 'voucher updated' do
@@ -90,7 +90,7 @@ RSpec.describe 'Api::V1::Restaurants::Vouchers', type: :request do
 
     delete 'Archives a voucher (soft delete)' do
       tags 'Vouchers'
-      security [Bearer: []]
+      security [ Bearer: [] ]
 
       response '200', 'voucher archived' do
         let(:record) { create(:voucher, restaurant: restaurant) }
@@ -106,7 +106,7 @@ RSpec.describe 'Api::V1::Restaurants::Vouchers', type: :request do
 
     patch 'Restores an archived voucher' do
       tags 'Vouchers'
-      security [Bearer: []]
+      security [ Bearer: [] ]
 
       response '200', 'voucher restored' do
         let(:record) { create(:voucher, :archived, restaurant: restaurant) }
@@ -122,7 +122,7 @@ RSpec.describe 'Api::V1::Restaurants::Vouchers', type: :request do
 
     delete 'Permanently deletes a voucher' do
       tags 'Vouchers'
-      security [Bearer: []]
+      security [ Bearer: [] ]
 
       response '200', 'voucher deleted' do
         let(:record) { create(:voucher, restaurant: restaurant) }
@@ -138,7 +138,7 @@ RSpec.describe 'Api::V1::Restaurants::Vouchers', type: :request do
     post 'Bulk archives vouchers' do
       tags 'Vouchers'
       consumes 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
       parameter name: :body, in: :body, schema: { '$ref' => '#/components/schemas/bulk_ids_input' }
 
       response '200', 'vouchers archived' do
@@ -166,7 +166,7 @@ RSpec.describe 'Api::V1::Restaurants::Vouchers', type: :request do
     post 'Bulk restores archived vouchers' do
       tags 'Vouchers'
       consumes 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
       parameter name: :body, in: :body, schema: { '$ref' => '#/components/schemas/bulk_ids_input' }
 
       response '200', 'vouchers restored' do
@@ -189,7 +189,7 @@ RSpec.describe 'Api::V1::Restaurants::Vouchers', type: :request do
     delete 'Permanently deletes multiple vouchers' do
       tags 'Vouchers'
       consumes 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
       parameter name: :body, in: :body, schema: { '$ref' => '#/components/schemas/bulk_ids_input' }
 
       response '200', 'vouchers deleted' do

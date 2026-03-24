@@ -15,13 +15,13 @@ class RestaurantFeature < ApplicationRecord
     return nil if feature.blank?
 
     @feature_config ||= case feature.to_sym
-                        when :table_reservation
+    when :table_reservation
                           Features::TableReservationConfig.new(config)
-                        else
+    else
                           # Fallback for features without a specialized class
                           # We can return a simple OpenStruct or the raw config
                           OpenStruct.new(config || {})
-                        end
+    end
   end
 
   private

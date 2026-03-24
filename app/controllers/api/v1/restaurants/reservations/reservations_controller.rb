@@ -137,7 +137,7 @@ module Api
 
           def extend_duration
             authorize @reservation, policy_class: ::Restaurants::ReservationPolicy
-            
+
             additional_minutes = params[:additional_minutes].to_i
             if additional_minutes <= 0
               render_error(message: "Additional minutes must be a positive number")
@@ -145,7 +145,7 @@ module Api
             end
 
             new_end_time = @reservation.end_time + additional_minutes.minutes
-            
+
             if @reservation.update(end_time: new_end_time)
               render_success(data: reservation_payload(@reservation))
             else

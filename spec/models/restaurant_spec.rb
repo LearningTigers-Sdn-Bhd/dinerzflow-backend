@@ -13,11 +13,11 @@ RSpec.describe Restaurant, type: :model do
 
   describe 'validations' do
     it { should validate_presence_of(:name) }
-    
+
     it 'generates a unique slug from name' do
       restaurant1 = create(:restaurant, name: 'Original Name')
       restaurant2 = create(:restaurant, name: 'Original Name')
-      
+
       expect(restaurant1.slug).to eq('original-name')
       expect(restaurant2.slug).to eq('original-name-1')
     end

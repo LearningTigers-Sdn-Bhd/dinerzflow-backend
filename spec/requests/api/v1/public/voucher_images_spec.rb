@@ -17,7 +17,7 @@ RSpec.describe 'Api::V1::Public::VoucherImages', type: :request do
 
       response '200', 'data retrieved' do
         let(:id) { customer_voucher.public_id }
-        
+
         after do |example|
           example.metadata[:response][:content] = {
             'application/json' => {

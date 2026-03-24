@@ -27,7 +27,7 @@ RSpec.describe 'Profile Images', type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(user.reload.image.image_token).to eq(image_token)
-      
+
       json_response = JSON.parse(response.body)
       expect(json_response['success']).to be true
       expect(json_response['data']['image_token']).to eq(image_token)
@@ -35,9 +35,9 @@ RSpec.describe 'Profile Images', type: :request do
 
     it 'returns the image_token in the /auth/me payload' do
       user.create_image(image_token: image_token)
-      
+
       get '/api/v1/auth/me', headers: auth_headers(user)
-      
+
       json_response = JSON.parse(response.body)
       expect(json_response['data']['image_token']).to eq(image_token)
     end

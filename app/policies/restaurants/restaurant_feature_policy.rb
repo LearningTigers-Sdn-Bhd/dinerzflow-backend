@@ -32,7 +32,7 @@ module Restaurants
 
     def record_associated_with_user_as_owner?
       restaurant = record.is_a?(Restaurant) ? record : record.restaurant
-      restaurant.restaurant_users.exists?(user_id: user.id, role: 'owner')
+      restaurant.restaurant_users.exists?(user_id: user.id, role: "owner")
     end
   end
 end

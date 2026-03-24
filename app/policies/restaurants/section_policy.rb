@@ -37,7 +37,7 @@ module Restaurants
 
     def record_associated_with_user_as_any_role?
       return true if user.super_admin? || user.admin?
-      
+
       restaurant = record.is_a?(Class) ? nil : record.restaurant
       if restaurant
         restaurant.restaurant_users.exists?(user_id: user.id)
@@ -48,23 +48,23 @@ module Restaurants
 
     def record_associated_with_user_as_admin_or_owner?
       return true if user.super_admin? || user.admin?
-      
+
       restaurant = record.is_a?(Class) ? nil : record.restaurant
       if restaurant
-        restaurant.restaurant_users.exists?(user_id: user.id, role: ['admin', 'owner'])
+        restaurant.restaurant_users.exists?(user_id: user.id, role: [ "admin", "owner" ])
       else
-        user.restaurant_users.exists?(role: ['admin', 'owner'])
+        user.restaurant_users.exists?(role: [ "admin", "owner" ])
       end
     end
 
     def record_associated_with_user_as_owner?
       return true if user.super_admin? || user.admin?
-      
+
       restaurant = record.is_a?(Class) ? nil : record.restaurant
       if restaurant
-        restaurant.restaurant_users.exists?(user_id: user.id, role: 'owner')
+        restaurant.restaurant_users.exists?(user_id: user.id, role: "owner")
       else
-        user.restaurant_users.exists?(role: 'owner')
+        user.restaurant_users.exists?(role: "owner")
       end
     end
   end

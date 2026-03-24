@@ -12,6 +12,6 @@ class CreateCustomerVouchers < ActiveRecord::Migration[8.1]
     end
 
     add_index :customer_vouchers, :public_id, unique: true
-    add_index :customer_vouchers, [:customer_id, :voucher_id], unique: true
+    add_index :customer_vouchers, [ :customer_id, :voucher_id ], unique: true
   end
 end

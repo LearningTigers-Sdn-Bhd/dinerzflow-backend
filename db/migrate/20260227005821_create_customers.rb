@@ -14,6 +14,6 @@ class CreateCustomers < ActiveRecord::Migration[8.1]
 
     add_index :customers, :public_id, unique: true
     add_index :customers, :deleted_at
-    add_index :customers, [:restaurant_id, :email], unique: true, where: "email IS NOT NULL"
+    add_index :customers, [ :restaurant_id, :email ], unique: true, where: "email IS NOT NULL"
   end
 end

@@ -1,7 +1,7 @@
-# Pagy 43.2 Initializer
-# Use Pagy.options (the modern Pagy 43 way) instead of Pagy::DEFAULT
+# Pagy Initializer
+# Use Pagy::OPTIONS directly instead of the deprecated Pagy.options
 
-Pagy.options[:limit] = 25
-Pagy.options[:client_max_limit] = 100
-Pagy.options[:max_pages] = 1000
-Pagy.options[:overflow] = :empty_page
+Pagy::OPTIONS[:limit] = 25
+Pagy::OPTIONS[:client_max_limit] = 100
+Pagy::OPTIONS[:max_pages] = 1000
+Pagy::OPTIONS[:overflow] = :empty_page

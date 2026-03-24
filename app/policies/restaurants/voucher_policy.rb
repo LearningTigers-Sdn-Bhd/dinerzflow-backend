@@ -68,11 +68,11 @@ module Restaurants
     end
 
     def record_associated_with_user_as_admin_or_owner?
-      record.restaurant.restaurant_users.exists?(user_id: user.id, role: ['admin', 'owner'])
+      record.restaurant.restaurant_users.exists?(user_id: user.id, role: [ "admin", "owner" ])
     end
 
     def record_associated_with_user_as_owner?
-      record.restaurant.restaurant_users.exists?(user_id: user.id, role: 'owner')
+      record.restaurant.restaurant_users.exists?(user_id: user.id, role: "owner")
     end
   end
 end

@@ -31,8 +31,8 @@ module Restaurants
     def user_is_restaurant_admin?
       restaurant = record.is_a?(RestaurantUser) ? record.restaurant : record
       return false unless restaurant.is_a?(Restaurant)
-      
-      restaurant.restaurant_users.exists?(user_id: user.id, role: ['admin', 'owner'])
+
+      restaurant.restaurant_users.exists?(user_id: user.id, role: [ "admin", "owner" ])
     end
   end
 end

@@ -17,7 +17,7 @@ RSpec.describe 'Api::V1::Restaurants::Reservations::TableReservationConfigs', ty
     get 'Retrieves table reservation config' do
       tags 'Reservation Configuration'
       produces 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
 
       response '200', 'config found' do
         let!(:feature) { create(:restaurant_feature, restaurant: restaurant, feature: :table_reservation, config: { "open_hour" => "10:00" }) }
@@ -31,7 +31,7 @@ RSpec.describe 'Api::V1::Restaurants::Reservations::TableReservationConfigs', ty
     patch 'Updates table reservation config' do
       tags 'Reservation Configuration'
       consumes 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
       parameter name: :config_data, in: :body, schema: {
         type: :object,
         properties: {

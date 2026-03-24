@@ -8,7 +8,7 @@ module Slugify
       before_validation do
         if send(source_column).present? && (send(target_column).blank? || send("#{source_column}_changed?"))
           base_slug = send(source_column).parameterize
-          
+
           if uniqueness
             slug = base_slug
             count = 1

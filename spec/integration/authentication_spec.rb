@@ -10,7 +10,7 @@ RSpec.describe 'Authentication API', type: :request do
 
       response '200', 'Logged in successfully' do
         schema '$ref' => '#/components/schemas/standard_response'
-        
+
         let!(:existing_user) { create(:user, email: 'user@example.com', password: 'password123') }
         let(:user) { { user: { email: 'user@example.com', password: 'password123' } } }
 
@@ -52,7 +52,7 @@ RSpec.describe 'Authentication API', type: :request do
 
       response '201', 'Signed up successfully' do
         schema '$ref' => '#/components/schemas/standard_response'
-        
+
         let(:user) do
           {
             user: {
@@ -63,7 +63,7 @@ RSpec.describe 'Authentication API', type: :request do
             }
           }
         end
-        
+
         header 'Authorization', schema: { type: :string, description: 'JWT token' }
 
         run_test! do |response|

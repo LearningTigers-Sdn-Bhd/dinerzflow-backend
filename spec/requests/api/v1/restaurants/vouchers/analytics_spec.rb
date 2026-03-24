@@ -12,7 +12,7 @@ RSpec.describe "Api::V1::Restaurants::Vouchers::Analytics", type: :request do
   let(:restaurant_id) { restaurant.public_id }
   let!(:vouchers) { create_list(:voucher, 3, restaurant: restaurant) }
   let(:customer) { create(:customer, restaurant: restaurant) }
-  
+
   before do
     # Distribute some vouchers
     vouchers.each do |v|
@@ -26,7 +26,7 @@ RSpec.describe "Api::V1::Restaurants::Vouchers::Analytics", type: :request do
 
     it "returns voucher analytics" do
       get path, headers: { "Authorization" => auth_header }
-      
+
       expect(response).to have_http_status(:ok)
       json = JSON.parse(response.body)
       expect(json['success']).to be true
@@ -34,7 +34,7 @@ RSpec.describe "Api::V1::Restaurants::Vouchers::Analytics", type: :request do
       expect(json['data']).to have_key('top_vouchers')
       expect(json['data']).to have_key('recent_activity')
       expect(json['data']).to have_key('redemption_trends')
-      
+
       expect(json['data']['summary']['total_vouchers']).to eq(3)
       expect(json['data']['summary']['total_distributed']).to eq(3)
       expect(json['data']['summary']['total_redeemed']).to eq(3)

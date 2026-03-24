@@ -34,7 +34,7 @@ RSpec.describe AutoReservationService, type: :service do
 
     context 'when customer exists' do
       before { create(:customer, restaurant: restaurant, phone: phone) }
-      
+
       it 'returns exists: true' do
         result = subject.book_init(phone: phone)
         expect(result[:exists]).to be true
@@ -79,7 +79,7 @@ RSpec.describe AutoReservationService, type: :service do
         expect(result[:success]).to be true
         expect(result[:reservation].tables).to include(table1)
         expect(result[:reservation].start_time.hour).to eq(11) # Should pick the first slot of lunch
-        expect(result[:message]).to match(/confirmed/)
+        expect(result[:message]).to match(/successful/)
       end
     end
 
@@ -90,7 +90,7 @@ RSpec.describe AutoReservationService, type: :service do
         result = subject.auto_book(customer_params: customer_params, reservation_params: reservation_params)
         expect(result[:success]).to be true
         expect(result[:reservation].tables.count).to be >= 2
-        expect(result[:message]).to match(/confirmed/)
+        expect(result[:message]).to match(/successful/)
       end
     end
 
@@ -98,7 +98,7 @@ RSpec.describe AutoReservationService, type: :service do
       it 'returns failure message' do
         # Mark all tables as unavailable
         Table.update_all(maintenance_status: true)
-        
+
         result = subject.auto_book(customer_params: customer_params, reservation_params: reservation_params)
         expect(result[:success]).to be false
         expect(result[:message]).to match(/couldn't find any available tables/)

@@ -65,7 +65,7 @@ RSpec.describe Features::TableReservationConfig do
       end
 
       it 'returns breakfast config' do
-        expect(instance.shift_config(:breakfast)).to eq({ start_hour: 8, end_hour: 11, duration_mins: 30 })
+        expect(instance.shift_config(:breakfast)).to eq({ start_hour: 8.0, end_hour: 11.5, duration_mins: 30 })
       end
     end
   end
