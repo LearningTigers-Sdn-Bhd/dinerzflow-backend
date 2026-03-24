@@ -20,11 +20,11 @@ RSpec.describe 'Token Refresh', type: :request do
 
         expect(response).to have_http_status(:ok)
         expect(response.headers['Authorization']).to be_present
-        
+
         json_response = JSON.parse(response.body)
         expect(json_response['success']).to be true
         expect(json_response['data']['refresh_token']).to eq(user_session.token)
-        
+
         user_session.reload
         expect(user_session.last_active_at).to be_within(1.second).of(Time.current)
       end

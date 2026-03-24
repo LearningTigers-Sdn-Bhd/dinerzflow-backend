@@ -4,15 +4,15 @@ module Api
   module V1
     module Restaurants
       class RestaurantAssignmentsController < BaseController
-        before_action :set_assignment, only: [:show, :update, :destroy]
+        before_action :set_assignment, only: [ :show, :update, :destroy ]
 
         def index
           # Allow filtering by restaurant_id (id or public_id)
           scope = RestaurantUser.all
-          
+
           if params[:restaurant_id].present?
             restaurant = Restaurant.find_by(public_id: params[:restaurant_id]) || Restaurant.find_by(id: params[:restaurant_id])
-            
+
             if restaurant
               scope = scope.where(restaurant_id: restaurant.id)
               authorize restaurant, :index?, policy_class: ::Restaurants::RestaurantUserPolicy
@@ -52,7 +52,7 @@ module Api
 
         def create_member
           restaurant = Restaurant.find_by(public_id: params[:restaurant_id]) || Restaurant.find_by(id: params[:restaurant_id])
-          
+
           if restaurant.nil?
             render_error(message: "Restaurant not found", status: :not_found)
             return
@@ -64,15 +64,15 @@ module Api
           ActiveRecord::Base.transaction do
             @user = User.new(member_user_params)
             # Default role for new users created this way is member
-            @user.role = :member 
-            
+            @user.role = :member
+
             if @user.save
               @assignment = RestaurantUser.new(
                 restaurant: restaurant,
                 user: @user,
                 role: params[:role] || :member
               )
-              
+
               if @assignment.save
                 render_success(
                   message: "Member created and assigned successfully",

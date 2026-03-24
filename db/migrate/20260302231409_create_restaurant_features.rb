@@ -6,6 +6,6 @@ class CreateRestaurantFeatures < ActiveRecord::Migration[8.1]
 
       t.timestamps
     end
-    add_index :restaurant_features, [:restaurant_id, :feature], unique: true
+    add_index :restaurant_features, [ :restaurant_id, :feature ], unique: true
   end
 end

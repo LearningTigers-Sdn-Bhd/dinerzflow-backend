@@ -69,11 +69,11 @@ module Features
       return nil unless start_time
 
       parsed_start = case start_time
-                     when String
+      when String
                        Time.zone.parse(start_time)
-                     else
+      else
                        start_time&.in_time_zone
-                     end
+      end
       return nil unless parsed_start
 
       shift_name = shift_for(parsed_start) || :lunch

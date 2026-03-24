@@ -17,7 +17,7 @@ RSpec.describe 'Api::V1::Restaurants::RestaurantFeatures', type: :request do
     get 'Lists all features' do
       tags 'Restaurant Features'
       produces 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
 
       response '200', 'features found' do
         let!(:feature) { create(:restaurant_feature, restaurant: restaurant) }
@@ -33,7 +33,7 @@ RSpec.describe 'Api::V1::Restaurants::RestaurantFeatures', type: :request do
     get 'Retrieves a feature' do
       tags 'Restaurant Features'
       produces 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
 
       response '200', 'feature found' do
         let!(:record) { create(:restaurant_feature, restaurant: restaurant, feature: :table_reservation) }
@@ -50,7 +50,7 @@ RSpec.describe 'Api::V1::Restaurants::RestaurantFeatures', type: :request do
     patch 'Updates/Enables a feature' do
       tags 'Restaurant Features'
       consumes 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
       parameter name: :feature_data, in: :body, schema: {
         type: :object,
         properties: {
@@ -81,7 +81,7 @@ RSpec.describe 'Api::V1::Restaurants::RestaurantFeatures', type: :request do
 
     delete 'Disables a feature' do
       tags 'Restaurant Features'
-      security [Bearer: []]
+      security [ Bearer: [] ]
 
       response '200', 'feature disabled' do
         let!(:record) { create(:restaurant_feature, restaurant: restaurant, feature: :table_reservation) }

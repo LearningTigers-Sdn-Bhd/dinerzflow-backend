@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe Voucher, type: :model do
   describe 'associations' do
     it { should belong_to(:restaurant) }
-    it { should have_many(:images).dependent(:destroy) }
+    it { should have_one(:image).dependent(:destroy) }
   end
 
   describe 'validations' do
@@ -12,11 +12,11 @@ RSpec.describe Voucher, type: :model do
     it { should validate_presence_of(:voucher_type) }
     it { should validate_presence_of(:max_redemption) }
     it { should validate_numericality_of(:max_redemption).only_integer.is_greater_than_or_equal_to(1) }
-    
+
     context 'uniqueness' do
       subject { build(:voucher) }
-      it { should validate_uniqueness_of(:code).scoped_to(:restaurant_id) }
-      
+      it { should validate_uniqueness_of(:code).scoped_to(:restaurant_id).case_insensitive }
+
       it 'validates presence of public_id on update' do
         voucher = create(:voucher)
         voucher.public_id = nil

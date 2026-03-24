@@ -18,7 +18,7 @@ RSpec.describe 'Api::V1::Restaurants::CustomerLogs', type: :request do
     get 'Retrieves all logs for a customer' do
       tags 'Customer Logs'
       produces 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
       parameter name: :page, in: :query, type: :integer, description: 'Page number', required: false
       parameter name: :per_page, in: :query, type: :integer, description: 'Items per page', required: false
 
@@ -38,7 +38,7 @@ RSpec.describe 'Api::V1::Restaurants::CustomerLogs', type: :request do
     post 'Creates a customer log entry' do
       tags 'Customer Logs'
       consumes 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
       parameter name: :customer_log, in: :body, schema: { '$ref' => '#/components/schemas/customer_log_input' }
 
       response '201', 'log created' do

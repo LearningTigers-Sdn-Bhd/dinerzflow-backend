@@ -10,9 +10,9 @@ module Vouchers
     def distribute_to_customer(phone:, name: nil, email: nil, voucher_code: nil, voucher_id: nil)
       voucher = if voucher_id
                   @restaurant.vouchers.active.find_by(id: voucher_id)
-                else
+      else
                   @restaurant.vouchers.active.find_by(code: voucher_code&.upcase)
-                end
+      end
 
       unless voucher
         id_info = voucher_id ? "ID: #{voucher_id}" : "Code: #{voucher_code}"
@@ -23,7 +23,7 @@ module Vouchers
 
       # Returns existing if found, or creates new one.
       cv = CustomerVoucher.find_or_create_by(customer: customer, voucher: voucher)
-      
+
       if cv.persisted?
         { success: true, public_id: cv.public_id, message: "Voucher successfully distributed to #{customer.phone}." }
       else
@@ -33,7 +33,7 @@ module Vouchers
 
     def distribute_all_to_customer(phone:, name: nil, email: nil)
       vouchers = @restaurant.vouchers.active
-      
+
       if vouchers.empty?
         return { success: false, message: "No active vouchers available for distribution at this restaurant." }
       end
@@ -53,10 +53,10 @@ module Vouchers
 
       # Optimized: Bulk insert all active vouchers, skipping duplicates at the DB level.
       CustomerVoucher.insert_all(attributes, unique_by: [ :customer_id, :voucher_id ])
-      
+
       # Return all public_ids for this customer's active vouchers at this restaurant.
       public_ids = CustomerVoucher.where(customer: customer, voucher: vouchers).pluck(:public_id)
-      
+
       { success: true, public_ids: public_ids, message: "All #{vouchers.count} active vouchers distributed to #{customer.phone}." }
     end
 
@@ -81,9 +81,9 @@ module Vouchers
 
       # Efficient bulk insert, skipping duplicates based on unique index (customer_id, voucher_id)
       result = CustomerVoucher.insert_all(attributes, unique_by: [ :customer_id, :voucher_id ])
-      
-      { 
-        success: true, 
+
+      {
+        success: true,
         message: "Voucher #{voucher_code} distributed to all #{@restaurant.customers.count} customers.",
         inserted_count: result.rows.length
       }
@@ -92,13 +92,13 @@ module Vouchers
     def distribute_all_to_all_customers
       vouchers = @restaurant.vouchers.active
       customer_ids = @restaurant.customers.pluck(:id)
-      
+
       return { success: false, message: "No active vouchers found." } if vouchers.empty?
       return { success: false, message: "No customers found." } if customer_ids.empty?
 
       now = Time.current
       attributes = []
-      
+
       vouchers.each do |voucher|
         customer_ids.each do |customer_id|
           attributes << {
@@ -118,8 +118,8 @@ module Vouchers
         total_inserted += result.rows.length
       end
 
-      { 
-        success: true, 
+      {
+        success: true,
         message: "Distributed #{vouchers.count} vouchers to #{customer_ids.count} customers.",
         total_inserted: total_inserted
       }
@@ -181,11 +181,11 @@ module Vouchers
     def get_customer_distributed_vouchers(phone: nil, id: nil, public_id: nil)
       customer = if id
                    @restaurant.customers.find_by(id: id)
-                 elsif public_id
+      elsif public_id
                    @restaurant.customers.find_by(public_id: public_id)
-                 else
+      else
                    @restaurant.customers.find_by(phone: phone)
-                 end
+      end
 
                  unless customer
                  id_info = public_id ? "Public ID: #{public_id}" : "Phone: #{phone}"
@@ -198,7 +198,7 @@ module Vouchers
                                          .where(vouchers: { restaurant_id: @restaurant.id, active_status: true, deleted_at: nil })
 
                  # Filter out vouchers that have reached their redemption limit
-                 # Note: We select in memory because can_redeem? involves a count query per record 
+                 # Note: We select in memory because can_redeem? involves a count query per record
                  # or a complex subquery. For typical customer counts, this is efficient.
                  redeemable = customer_vouchers.select(&:can_redeem?)
 

@@ -11,11 +11,11 @@ RSpec.describe 'Api::V1::Restaurants::RestaurantAssignments', type: :request do
     get 'Retrieves all restaurant assignments' do
       tags 'Restaurant Assignments'
       produces 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
       parameter name: :restaurant_id, in: :query, type: :integer, description: 'Filter by restaurant', required: false
       parameter name: :q, in: :query, type: :string, description: 'Search by user name or email', required: false
       parameter name: :sort_by, in: :query, type: :string, description: 'Sort by field', required: false
-      parameter name: :sort_order, in: :query, type: :string, enum: ['asc', 'desc'], description: 'Sort order', required: false
+      parameter name: :sort_order, in: :query, type: :string, enum: [ 'asc', 'desc' ], description: 'Sort order', required: false
       parameter name: :page, in: :query, type: :integer, description: 'Page number', required: false
       parameter name: :per_page, in: :query, type: :integer, description: 'Items per page', required: false
 
@@ -35,7 +35,7 @@ RSpec.describe 'Api::V1::Restaurants::RestaurantAssignments', type: :request do
     post 'Assigns a user to a restaurant' do
       tags 'Restaurant Assignments'
       consumes 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
       parameter name: :restaurant_assignment, in: :body, schema: { '$ref' => '#/components/schemas/restaurant_assignment_input' }
 
       response '201', 'assignment created' do
@@ -53,7 +53,7 @@ RSpec.describe 'Api::V1::Restaurants::RestaurantAssignments', type: :request do
     get 'Retrieves an assignment' do
       tags 'Restaurant Assignments'
       produces 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
 
       response '200', 'assignment found' do
         let(:assignment) { create(:restaurant_user) }
@@ -70,7 +70,7 @@ RSpec.describe 'Api::V1::Restaurants::RestaurantAssignments', type: :request do
     patch 'Updates an assignment' do
       tags 'Restaurant Assignments'
       consumes 'application/json'
-      security [Bearer: []]
+      security [ Bearer: [] ]
       parameter name: :assignment_data, in: :body, schema: { '$ref' => '#/components/schemas/restaurant_assignment_input' }
 
       response '200', 'assignment updated' do
@@ -83,7 +83,7 @@ RSpec.describe 'Api::V1::Restaurants::RestaurantAssignments', type: :request do
 
     delete 'Removes an assignment' do
       tags 'Restaurant Assignments'
-      security [Bearer: []]
+      security [ Bearer: [] ]
 
       response '200', 'assignment removed' do
         let(:assignment) { create(:restaurant_user) }

@@ -19,7 +19,7 @@ RSpec.describe "Api::V1::Restaurants::Vouchers::AuthenticatedDistributions", typ
       expect {
         post "/api/v1/restaurants/#{restaurant.public_id}/vouchers/#{voucher.public_id}/distribute_to_all"
       }.to change(CustomerVoucher, :count).by(1)
-      
+
       expect(response).to have_http_status(:ok)
     end
   end
@@ -27,11 +27,11 @@ RSpec.describe "Api::V1::Restaurants::Vouchers::AuthenticatedDistributions", typ
   describe "POST /distribute_all_to_all" do
     it "distributes all vouchers to all customers" do
       create(:voucher, restaurant: restaurant, code: 'V2')
-      
+
       expect {
         post "/api/v1/restaurants/#{restaurant.public_id}/vouchers/distribute_all_to_all"
       }.to change(CustomerVoucher, :count).by(2)
-      
+
       expect(response).to have_http_status(:ok)
     end
   end
@@ -39,10 +39,10 @@ RSpec.describe "Api::V1::Restaurants::Vouchers::AuthenticatedDistributions", typ
   describe "GET /customer_vouchers" do
     it "returns a specific customer's vouchers" do
       create(:customer_voucher, customer: customer, voucher: voucher)
-      
-      get "/api/v1/restaurants/#{restaurant.public_id}/vouchers/customer_vouchers", 
+
+      get "/api/v1/restaurants/#{restaurant.public_id}/vouchers/customer_vouchers",
           params: { public_id: customer.public_id }
-      
+
       expect(response).to have_http_status(:ok)
       expect(json_response['vouchers'].length).to eq(1)
     end

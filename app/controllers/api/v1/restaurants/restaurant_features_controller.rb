@@ -5,7 +5,7 @@ module Api
     module Restaurants
       class RestaurantFeaturesController < BaseController
         before_action :set_restaurant
-        before_action :set_feature, only: [:show, :update, :destroy]
+        before_action :set_feature, only: [ :show, :update, :destroy ]
 
         # GET /api/v1/restaurants/:restaurant_id/features
         def index
@@ -25,9 +25,9 @@ module Api
         def update
           # If feature doesn't exist, we'll create it (Upsert pattern)
           @feature ||= @restaurant.restaurant_features.new(feature: params[:id])
-          
+
           authorize @feature, policy_class: ::Restaurants::RestaurantFeaturePolicy
-          
+
           if @feature.update(feature_params)
             render_success(data: feature_payload(@feature))
           else
@@ -54,8 +54,8 @@ module Api
         def set_feature
           @feature = @restaurant.restaurant_features.find_by(feature: params[:id])
           # If update, we might not have a feature yet, so we don't 404 here
-          return if action_name == 'update'
-          
+          return if action_name == "update"
+
           render_error(message: "Feature '#{params[:id]}' not found for this restaurant", status: :not_found) unless @feature
         end
 

@@ -15,8 +15,8 @@ class ApplicationController < ActionController::API
 
   def pagination_params
     params.slice(:page, :per_page).permit(:page, :per_page).tap do |p|
-      p[:page] = [p[:page].to_i, 1].max if p[:page].present?
-      p[:per_page] = [[p[:per_page].to_i, 100].min, 1].max if p[:per_page].present?
+      p[:page] = [ p[:page].to_i, 1 ].max if p[:page].present?
+      p[:per_page] = [ [ p[:per_page].to_i, 100 ].min, 1 ].max if p[:per_page].present?
     end
   end
 
@@ -39,7 +39,7 @@ class ApplicationController < ActionController::API
     render json: {
       success: false,
       message: "Invalid pagination options: #{exception.message}",
-      errors: [exception.message]
+      errors: [ exception.message ]
     }, status: :bad_request
   end
 

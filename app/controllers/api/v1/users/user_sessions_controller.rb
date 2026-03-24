@@ -4,7 +4,6 @@ module Api
   module V1
     module Users
       class UserSessionsController < BaseController
-
         def index
           render_success(
             data: current_user.user_sessions.order(last_active_at: :desc).map { |s| session_payload(s) }

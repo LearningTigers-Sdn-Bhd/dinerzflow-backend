@@ -18,7 +18,7 @@ User.create!(
 puts "Created Super Admin: s@s.com"
 
 # 2. Admins
-["admin_1@dinerzflow.com", "admin_2@dinerzflow.com"].each_with_index do |email, index|
+[ "admin_1@dinerzflow.com", "admin_2@dinerzflow.com" ].each_with_index do |email, index|
   User.create!(
     email: email,
     password: password,
@@ -30,7 +30,7 @@ puts "Created Super Admin: s@s.com"
 end
 
 # 3. Organizers
-["fancyfood@example.com", "sweetbakery@example.com", "teapotdrink@example.com"].each do |email|
+[ "fancyfood@example.com", "sweetbakery@example.com", "teapotdrink@example.com" ].each do |email|
   name = email.split('@').first.capitalize
   User.create!(
     email: email,
