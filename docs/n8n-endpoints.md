@@ -18,6 +18,20 @@ Checks if a customer exists in the system based on their phone number.
 ```
 - **Response:** `{ "exists": true|false, "success": true, "message": "..." }`
 
+### Register Customer
+Creates a new customer record (or returns the existing one).
+- **Endpoint:** `POST /api/v1/webhooks/onboarding/register`
+- **Payload:**
+```json
+{
+  "restaurant_public_id": "string",
+  "phone": "string",
+  "name": "string (optional, defaults to 'New Guest')",
+  "email": "string (optional)"
+}
+```
+- **Response:** `{ "success": true, "message": "...", "customer": { "public_id": "...", "name": "...", "phone": "...", "email": "..." } }`
+
 ---
 
 ## 2. Vouchers
