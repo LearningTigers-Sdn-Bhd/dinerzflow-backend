@@ -39,12 +39,17 @@ module Vouchers
       
       perform_bulk_distribution(vouchers, customer_ids: [customer.id])
       
-      # Fetch only public_ids for the distributed vouchers
-      public_ids = CustomerVoucher.where(customer: customer, voucher: vouchers).pluck(:public_id)
+      # Fetch the customer vouchers for ONLY the vouchers requested in this call
+      # and filter for those that are still redeemable.
+      # This ensures we don't return unrelated vouchers or those already fully used.
+      redeemable_vouchers = CustomerVoucher.where(customer: customer, voucher: vouchers)
+                                           .select(&:can_redeem?)
+      
+      public_ids = redeemable_vouchers.map(&:public_id)
       
       { 
         success: true, 
-        message: "#{public_ids.count} vouchers distributed to #{customer.phone}.",
+        message: "#{public_ids.count} vouchers available for #{customer.phone}.",
         vouchers: public_ids,
         customer_phone: customer.phone
       }
