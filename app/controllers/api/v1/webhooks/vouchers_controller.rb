@@ -30,6 +30,19 @@ module Api
           render json: result, status: :ok
         end
 
+        def bulk_distribute
+          service = ::Vouchers::DistributionService.new(restaurant_id: params[:restaurant_public_id])
+          result = service.bulk_distribute_to_customer(
+            phone: params[:phone],
+            name: params[:name],
+            email: params[:email],
+            voucher_codes: params[:voucher_codes],
+            voucher_ids: params[:voucher_ids]
+          )
+
+          render json: result, status: :ok
+        end
+
         def fetch_customer_vouchers
           service = ::Vouchers::DistributionService.new(restaurant_id: params[:restaurant_public_id])
           result = service.get_customer_distributed_vouchers(

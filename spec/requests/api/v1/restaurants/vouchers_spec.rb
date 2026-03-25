@@ -81,10 +81,12 @@ RSpec.describe 'Api::V1::Restaurants::Vouchers', type: :request do
       parameter name: :voucher_data, in: :body, schema: { '$ref' => '#/components/schemas/voucher_input' }
 
       response '200', 'voucher updated' do
-        let(:record) { create(:voucher, restaurant: restaurant) }
+        let(:record) { create(:voucher, restaurant: restaurant, is_public: false) }
         let(:id) { record.public_id }
-        let(:voucher_data) { { voucher: { name: 'Updated Name' } } }
-        run_test!
+        let(:voucher_data) { { voucher: { is_public: true } } }
+        run_test! do |response|
+          expect(record.reload.is_public).to be true
+        end
       end
     end
 
@@ -179,6 +181,32 @@ RSpec.describe 'Api::V1::Restaurants::Vouchers', type: :request do
         let!(:records) { create_list(:voucher, 2, :archived, restaurant: restaurant) }
         let(:body) { { ids: records.map(&:public_id) } }
         run_test!
+      end
+    end
+  end
+
+  path '/api/v1/restaurants/{restaurant_id}/vouchers/bulk_toggle_public' do
+    parameter name: :restaurant_id, in: :path, type: :string
+
+    post 'Bulk toggles public status of vouchers' do
+      tags 'Vouchers'
+      consumes 'application/json'
+      security [ Bearer: [] ]
+      parameter name: :body, in: :body, schema: {
+        type: :object,
+        properties: {
+          ids: { type: :array, items: { type: :string, format: :uuid } },
+          is_public: { type: :boolean }
+        },
+        required: [ 'ids', 'is_public' ]
+      }
+
+      response '200', 'vouchers updated' do
+        let!(:records) { create_list(:voucher, 2, restaurant: restaurant, is_public: false) }
+        let(:body) { { ids: records.map(&:public_id), is_public: true } }
+        run_test! do |response|
+          expect(records.first.reload.is_public).to be true
+        end
       end
     end
   end
