@@ -83,6 +83,7 @@ Rails.application.routes.draw do
         resource :vouchers, only: [], controller: "vouchers" do
           post :auto_distribute
           post :auto_distribute_all
+          post :bulk_distribute
           post :fetch_customer_vouchers
         end
         resource :reservations, only: [], controller: "reservations" do

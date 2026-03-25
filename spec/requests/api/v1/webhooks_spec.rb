@@ -45,6 +45,20 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
       end
     end
 
+    describe "POST /api/v1/webhooks/vouchers/bulk_distribute" do
+      it "distributes multiple vouchers" do
+        post "/api/v1/webhooks/vouchers/bulk_distribute",
+             params: {
+               restaurant_public_id: restaurant_public_id,
+               phone: phone,
+               voucher_codes: [voucher.code]
+             }
+        expect(response).to have_http_status(:ok)
+        expect(JSON.parse(response.body)['success']).to be true
+        expect(JSON.parse(response.body)['distributed_count']).to eq(1)
+      end
+    end
+
     describe "POST /api/v1/webhooks/vouchers/fetch_customer_vouchers" do
       it "fetches customer vouchers" do
         customer = create(:customer, restaurant: restaurant, phone: phone)
