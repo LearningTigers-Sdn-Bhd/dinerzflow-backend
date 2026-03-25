@@ -205,4 +205,34 @@ RSpec.describe 'Api::V1::Restaurants::Vouchers', type: :request do
       end
     end
   end
+
+  path '/api/v1/restaurants/{restaurant_id}/vouchers/bulk_toggle_public' do
+    parameter name: :restaurant_id, in: :path, type: :string
+
+    post 'Bulk updates vouchers visibility' do
+      tags 'Vouchers'
+      consumes 'application/json'
+      security [ Bearer: [] ]
+      parameter name: :body, in: :body, schema: {
+        type: :object,
+        properties: {
+          ids: { type: :array, items: { type: :string, format: :uuid } },
+          is_public: { type: :boolean }
+        },
+        required: [ 'ids', 'is_public' ]
+      }
+
+      response '200', 'vouchers updated' do
+        schema type: :object,
+               properties: {
+                 success: { type: :boolean },
+                 message: { type: :string }
+               }
+
+        let!(:records) { create_list(:voucher, 2, restaurant: restaurant, is_public: false) }
+        let(:body) { { ids: records.map(&:public_id), is_public: true } }
+        run_test!
+      end
+    end
+  end
 end

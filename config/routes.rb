@@ -20,6 +20,7 @@ Rails.application.routes.draw do
             collection do
               post :bulk_archive
               post :bulk_restore
+              post :bulk_toggle_public
               delete :bulk_force_delete
 
               get :analytics, to: "analytics#index"

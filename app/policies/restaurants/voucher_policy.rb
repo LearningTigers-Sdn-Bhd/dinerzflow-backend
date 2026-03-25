@@ -46,6 +46,10 @@ module Restaurants
       destroy?
     end
 
+    def bulk_toggle_public?
+      update?
+    end
+
     def bulk_force_delete?
       user.super_admin? || user.admin?
     end
