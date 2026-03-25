@@ -10,7 +10,7 @@ module Api
           service = ::Customers::OnboardingService.new(restaurant_id: params[:restaurant_public_id])
           result = service.validate_customer(phone: params[:phone])
 
-          render json: { exists: result[:exists] }, status: :ok
+          render json: result.except(:customer), status: :ok
         end
       end
     end

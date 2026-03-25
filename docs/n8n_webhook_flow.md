@@ -20,8 +20,8 @@ The integration utilizes n8n as middleware to interpret user intents via WhatsAp
         |                             |                                  |
         |  1. "Book a table"          |                                  |
         |---------------------------->|                                  |
-        |                             |  2. POST /book_init_reservation  |
-        |                             |     ?phone=+1234567890           |
+        |                             |  2. POST /webhooks/reservations/book_init
+        |                             |     { phone: "+1234567890", ... }|
         |                             |--------------------------------->|
         |                             |                                  |
         |                             |  3. JSON Response (exists: T/F)  |
@@ -32,7 +32,7 @@ The integration utilizes n8n as middleware to interpret user intents via WhatsAp
         |<----------------------------|                                  |
         |                             |                                  |
         |  5. Submits Form (Params)   |                                  |
-        |---------------------------->|  6. POST /auto_book_reservation  |
+        |---------------------------->|  6. POST /webhooks/reservations/auto_book
         |                             |--------------------------------->|
         |                             |                                  |
         |                             |  7. JSON Response (Message)      |
@@ -47,8 +47,8 @@ The integration utilizes n8n as middleware to interpret user intents via WhatsAp
         |                             |                                  |
         |  7. "Cancel my booking"     |                                  |
         |---------------------------->|                                  |
-        |                             |  8. GET /fetch_reservations      |
-        |                             |     ?phone=+1234567890           |
+        |                             |  8. POST /webhooks/reservations/fetch
+        |                             |     { phone: "+1234567890", ... }|
         |                             |--------------------------------->|
         |                             |                                  |
         |                             |  9. JSON Response (Active List)  |
@@ -58,13 +58,28 @@ The integration utilizes n8n as middleware to interpret user intents via WhatsAp
         |<----------------------------|                                  |
         |                             |                                  |
         |  11. Submits Form (Select ID|                                  |
-        |---------------------------->|  12. PATCH /cancel_reservation   |
-        |                             |      ?id=123                     |
+        |---------------------------->|  12. PATCH /webhooks/reservations/cancel
+        |                             |      { id: 123, ... }            |
         |                             |--------------------------------->|
         |                             |                                  |
         |                             |  13. JSON Response (Message)     |
         |                             |<---------------------------------|
         |  14. Forwards Message       |                                  |
+        |<----------------------------|                                  |
+        |                             |                                  |
+        |================================================================|
+        |                  SCENARIO 3: VOUCHER REDEMPTION                |
+        |================================================================|
+        |                             |                                  |
+        |  15. "Show my vouchers"     |                                  |
+        |---------------------------->|                                  |
+        |                             |  16. POST /webhooks/vouchers/fetch_customer_vouchers
+        |                             |      { phone: "+1234567890", ... }|
+        |                             |--------------------------------->|
+        |                             |                                  |
+        |                             |  17. JSON Response (Voucher List)|
+        |                             |<---------------------------------|
+        |  18. Displays Vouchers      |                                  |
         |<----------------------------|                                  |
         |                             |                                  |
 +-------+--------+          +---------+---------+          +-------------+-------------+
@@ -73,9 +88,10 @@ The integration utilizes n8n as middleware to interpret user intents via WhatsAp
 ## Endpoints Detailed
 
 ### 1. Auto-Book Reservation
-- **Endpoint**: `POST /api/v1/restaurants/:restaurant_id/auto_book_reservation`
+- **Endpoint**: `POST /api/v1/webhooks/reservations/auto_book`
 - **Purpose**: Creates a new customer (if missing) and finds available tables based on the requested parameters.
 - **Payload Parameters**:
+    - `restaurant_public_id`: (Required String)
     - `customer`: `{ name, email, phone }`
     - `reservation`: 
         - `party_size`: (Integer) Number of guests.
@@ -88,11 +104,11 @@ The integration utilizes n8n as middleware to interpret user intents via WhatsAp
 - **n8n Action**: Triggered after the user fills out the WhatsApp Mini App booking form.
 
 ### 2. Fetch Active Reservations
-- **Endpoint**: `GET /api/v1/restaurants/:restaurant_id/fetch_reservations?phone=:phone`
+- **Endpoint**: `POST /api/v1/webhooks/reservations/fetch`
 - **Purpose**: Retrieves a list of future, active reservations associated with the user's phone number. Formatted specifically for dropdown menus (`{ id: 1, label: "March 10, 2026 : 19:00 - 20:30" }`).
 - **n8n Action**: Triggered when the user expresses intent to cancel. n8n uses this data to populate the selection in the Cancellation Mini App form.
 
 ### 3. Cancel Reservation
-- **Endpoint**: `PATCH /api/v1/restaurants/:restaurant_id/cancel_reservation?id=:reservation_id`
+- **Endpoint**: `PATCH /api/v1/webhooks/reservations/cancel`
 - **Purpose**: Updates the status of the selected reservation to `cancelled` and returns a professional confirmation message.
 - **n8n Action**: Triggered after the user selects a reservation to cancel from the Mini App form.
