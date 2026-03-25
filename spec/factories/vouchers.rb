@@ -11,6 +11,7 @@ FactoryBot.define do
     valid_until { 1.month.from_now }
     is_limited { false }
     max_redemption { 1 }
+    is_public { false }
 
     trait :fixed do
       voucher_type { :fixed }

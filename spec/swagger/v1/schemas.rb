@@ -159,7 +159,8 @@ module SwaggerV1Schemas
             'voucher[valid_until]': { type: :string, format: 'date-time' },
             'voucher[is_limited]': { type: :boolean },
             'voucher[count_limit]': { type: :integer },
-            'voucher[max_redemption]': { type: :integer }
+            'voucher[max_redemption]': { type: :integer },
+            'voucher[is_public]': { type: :boolean }
           },
           required: [ 'voucher[name]', 'voucher[code]', 'voucher[voucher_type]' ]
         },

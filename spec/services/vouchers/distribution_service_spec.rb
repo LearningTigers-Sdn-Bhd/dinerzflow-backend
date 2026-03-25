@@ -54,6 +54,67 @@ RSpec.describe Vouchers::DistributionService, type: :service do
     end
   end
 
+  describe '#bulk_distribute_to_customer' do
+    let!(:voucher2) { create(:voucher, restaurant: restaurant, code: 'PROMO20', active_status: true) }
+
+    it 'distributes multiple vouchers by codes and ids to one customer' do
+      expect {
+        result = subject.bulk_distribute_to_customer(
+          phone: phone,
+          voucher_codes: [voucher.code],
+          voucher_ids: [voucher2.id]
+        )
+        expect(result[:success]).to be true
+        expect(result[:distributed_count]).to eq(2)
+      }.to change(Customer, :count).by(1)
+       .and change(CustomerVoucher, :count).by(2)
+    end
+
+    it 'skips duplicates and invalid vouchers' do
+      result = subject.bulk_distribute_to_customer(
+        phone: phone,
+        voucher_codes: [voucher.code, 'INVALID'],
+        voucher_ids: [voucher.id]
+      )
+      expect(result[:distributed_count]).to eq(1)
+    end
+  end
+
+  describe '#bulk_distribute_to_all_customers' do
+    let!(:voucher2) { create(:voucher, restaurant: restaurant, active_status: true) }
+    let!(:customer1) { create(:customer, restaurant: restaurant) }
+    let!(:customer2) { create(:customer, restaurant: restaurant) }
+
+    it 'distributes multiple vouchers to all customers' do
+      expect {
+        result = subject.bulk_distribute_to_all_customers(
+          voucher_codes: [voucher.code],
+          voucher_ids: [voucher2.id]
+        )
+        expect(result[:success]).to be true
+        expect(result[:distributed_count]).to eq(4) # 2 vouchers * 2 customers
+      }.to change(CustomerVoucher, :count).by(4)
+    end
+  end
+
+  describe '#system_distribution' do
+    let!(:voucher2) { create(:voucher, restaurant: restaurant, active_status: true) }
+    let!(:customer1) { create(:customer, restaurant: restaurant) }
+    let!(:customer2) { create(:customer, restaurant: restaurant) }
+    let!(:other_customer) { create(:customer) } # Not in restaurant
+
+    it 'distributes multiple vouchers to a specific set of customers' do
+      expect {
+        result = subject.system_distribution(
+          customer_ids: [customer1.id, customer2.id, other_customer.id],
+          voucher_codes: [voucher.code, voucher2.code]
+        )
+        expect(result[:success]).to be true
+        expect(result[:distributed_count]).to eq(4) # 2 vouchers * 2 valid customers
+      }.to change(CustomerVoucher, :count).by(4)
+    end
+  end
+
   describe '#distribute_all_to_customer' do
     let!(:voucher2) { create(:voucher, restaurant: restaurant, active_status: true) }
 
