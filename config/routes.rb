@@ -80,6 +80,7 @@ Rails.application.routes.draw do
       namespace :webhooks do
         resource :onboarding, only: [], controller: "onboarding" do
           post :validate_customer
+          post :register
         end
         resource :vouchers, only: [], controller: "vouchers" do
           post :auto_distribute
