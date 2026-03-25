@@ -28,6 +28,30 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(json['message']).to eq("Customer not found.")
       end
     end
+
+    describe "POST /api/v1/webhooks/onboarding/register" do
+      it "registers a new customer" do
+        new_phone = '5555555555'
+        post "/api/v1/webhooks/onboarding/register", 
+             params: { restaurant_public_id: restaurant_public_id, phone: new_phone, name: 'New User' }
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+        expect(json['success']).to eq(true)
+        expect(json['customer']['phone']).to eq(new_phone)
+        expect(json['customer']['name']).to eq('New User')
+      end
+
+      it "returns existing customer if already exists" do
+        create(:customer, restaurant: restaurant, phone: phone, name: 'Existing User')
+        post "/api/v1/webhooks/onboarding/register", 
+             params: { restaurant_public_id: restaurant_public_id, phone: phone }
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+        expect(json['success']).to eq(true)
+        expect(json['customer']['phone']).to eq(phone)
+        expect(json['customer']['name']).to eq('Existing User')
+      end
+    end
   end
 
   describe "Voucher Webhooks" do

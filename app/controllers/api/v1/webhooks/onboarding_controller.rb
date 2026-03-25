@@ -12,6 +12,17 @@ module Api
 
           render json: result.except(:customer), status: :ok
         end
+
+        def register
+          service = ::Customers::OnboardingService.new(restaurant_id: params[:restaurant_public_id])
+          result = service.register_customer(
+            phone: params[:phone],
+            name: params[:name],
+            email: params[:email]
+          )
+
+          render json: result, status: :ok
+        end
       end
     end
   end
