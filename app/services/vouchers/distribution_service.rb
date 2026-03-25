@@ -37,12 +37,15 @@ module Vouchers
 
       customer = find_or_create_customer(phone: phone, name: name, email: email)
       
-      result = perform_bulk_distribution(vouchers, customer_ids: [customer.id])
+      perform_bulk_distribution(vouchers, customer_ids: [customer.id])
+      
+      # Fetch only public_ids for the distributed vouchers
+      public_ids = CustomerVoucher.where(customer: customer, voucher: vouchers).pluck(:public_id)
       
       { 
         success: true, 
-        message: "#{result[:distributed_count]} vouchers distributed to #{customer.phone}.",
-        distributed_count: result[:distributed_count],
+        message: "#{public_ids.count} vouchers distributed to #{customer.phone}.",
+        vouchers: public_ids,
         customer_phone: customer.phone
       }
     end
@@ -80,7 +83,7 @@ module Vouchers
       customer = find_or_create_customer(phone: phone, name: name, email: email)
 
       # Using insert_all via the helper for consistency
-      result = perform_bulk_distribution(vouchers, customer_ids: [customer.id])
+      perform_bulk_distribution(vouchers, customer_ids: [customer.id])
 
       # Return all public_ids for this customer's active vouchers at this restaurant.
       public_ids = CustomerVoucher.where(customer: customer, voucher: vouchers).pluck(:public_id)
@@ -192,11 +195,15 @@ module Vouchers
                               .where(vouchers: { restaurant_id: @restaurant.id, active_status: true, deleted_at: nil })
 
       # Filter out vouchers that have reached their redemption limit
-      # Note: We select in memory because can_redeem? involves a count query per record
-      # or a complex subquery. For typical customer counts, this is efficient.
       redeemable = customer_vouchers.select(&:can_redeem?)
 
-      data = redeemable.map do |cv|
+      { success: true, vouchers: format_customer_vouchers(redeemable), message: "Found #{redeemable.count} redeemable vouchers for this customer." }
+    end
+
+    private
+
+    def format_customer_vouchers(customer_vouchers)
+      customer_vouchers.map do |cv|
         {
           public_id: cv.public_id,
           distributed_at: cv.distributed_at,
@@ -211,11 +218,7 @@ module Vouchers
           available_redemptions: cv.available_redemptions
         }
       end
-
-      { success: true, vouchers: data, message: "Found #{data.count} redeemable vouchers for this customer." }
     end
-
-    private
 
     def resolve_vouchers(codes: [], ids: [])
       vouchers_by_code = @restaurant.vouchers.active.where(code: Array(codes).map(&:presence).compact.map(&:upcase))

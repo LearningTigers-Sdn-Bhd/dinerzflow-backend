@@ -9,17 +9,23 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
 
   describe "Onboarding Webhooks" do
     describe "POST /api/v1/webhooks/onboarding/validate_customer" do
-      it "returns exists true if customer exists" do
+      it "returns exists true and success info if customer exists" do
         create(:customer, restaurant: restaurant, phone: phone)
         post "/api/v1/webhooks/onboarding/validate_customer", params: { restaurant_public_id: restaurant_public_id, phone: phone }
         expect(response).to have_http_status(:ok)
-        expect(JSON.parse(response.body)['exists']).to eq(true)
+        json = JSON.parse(response.body)
+        expect(json['exists']).to eq(true)
+        expect(json['success']).to eq(true)
+        expect(json['message']).to eq("Customer found.")
       end
 
       it "returns exists false if customer does not exist" do
         post "/api/v1/webhooks/onboarding/validate_customer", params: { restaurant_public_id: restaurant_public_id, phone: '9999999999' }
         expect(response).to have_http_status(:ok)
-        expect(JSON.parse(response.body)['exists']).to eq(false)
+        json = JSON.parse(response.body)
+        expect(json['exists']).to eq(false)
+        expect(json['success']).to eq(true)
+        expect(json['message']).to eq("Customer not found.")
       end
     end
   end
@@ -32,7 +38,9 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         post "/api/v1/webhooks/vouchers/auto_distribute",
              params: { restaurant_public_id: restaurant_public_id, phone: phone, voucher_code: voucher.code }
         expect(response).to have_http_status(:ok)
-        expect(JSON.parse(response.body)['success']).to be true
+        json = JSON.parse(response.body)
+        expect(json['success']).to be true
+        expect(json['public_id']).to be_present
       end
     end
 
@@ -41,12 +49,14 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         post "/api/v1/webhooks/vouchers/auto_distribute_all",
              params: { restaurant_public_id: restaurant_public_id, phone: phone }
         expect(response).to have_http_status(:ok)
-        expect(JSON.parse(response.body)['public_ids']).to be_an(Array)
+        json = JSON.parse(response.body)
+        expect(json['success']).to be true
+        expect(json['public_ids']).to be_an(Array)
       end
     end
 
     describe "POST /api/v1/webhooks/vouchers/bulk_distribute" do
-      it "distributes multiple vouchers" do
+      it "distributes multiple vouchers and returns array of public_id strings" do
         post "/api/v1/webhooks/vouchers/bulk_distribute",
              params: {
                restaurant_public_id: restaurant_public_id,
@@ -54,8 +64,10 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
                voucher_codes: [voucher.code]
              }
         expect(response).to have_http_status(:ok)
-        expect(JSON.parse(response.body)['success']).to be true
-        expect(JSON.parse(response.body)['distributed_count']).to eq(1)
+        json = JSON.parse(response.body)
+        expect(json['success']).to be true
+        expect(json['vouchers']).to be_an(Array)
+        expect(json['vouchers'].first).to be_a(String)
       end
     end
 
@@ -66,7 +78,9 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         post "/api/v1/webhooks/vouchers/fetch_customer_vouchers",
             params: { restaurant_public_id: restaurant_public_id, phone: phone }
         expect(response).to have_http_status(:ok)
-        expect(JSON.parse(response.body)['vouchers']).not_to be_empty
+        json = JSON.parse(response.body)
+        expect(json['vouchers']).not_to be_empty
+        expect(json['vouchers'].first['voucher']['code']).to eq(voucher.code)
       end
     end
   end
@@ -82,7 +96,9 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         create(:customer, restaurant: restaurant, phone: phone)
         post "/api/v1/webhooks/reservations/book_init", params: { restaurant_public_id: restaurant_public_id, phone: phone }
         expect(response).to have_http_status(:ok)
-        expect(JSON.parse(response.body)['exists']).to eq(true)
+        json = JSON.parse(response.body)
+        expect(json['exists']).to eq(true)
+        expect(json['success']).to eq(true)
       end
     end
 
@@ -92,7 +108,5 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(response).to have_http_status(:ok)
       end
     end
-
-    # auto_book, fetch, cancel can be added similarly
   end
 end
