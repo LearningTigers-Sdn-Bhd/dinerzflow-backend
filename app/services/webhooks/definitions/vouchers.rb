@@ -1,0 +1,122 @@
+module Webhooks
+  module Definitions
+    class Vouchers
+      ENDPOINTS = [
+        {
+          slug: "vouchers-auto-distribute",
+          name: "Auto Distribute Single Voucher",
+          description: "Assigns a specific voucher to a customer.",
+          category: "vouchers",
+          selection_mode: "single",
+          context_key: :active_vouchers,
+          method: "POST",
+          path: "/api/v1/webhooks/vouchers/auto_distribute",
+          payload_example: {
+            restaurant_public_id: "string",
+            phone: "string",
+            name: "string (optional)",
+            email: "string (optional)",
+            voucher_code: "string (either voucher_code or voucher_id is required)",
+            voucher_id: "integer (optional)"
+          },
+          optional_fields: ["name", "email", "voucher_id"],
+          response_scenarios: [
+            {
+              label: "Success",
+              body: { success: true, public_id: "vouch_abc", message: "Voucher distributed" }
+            },
+            {
+              label: "Error (Already Claimed)",
+              body: { success: false, message: "Customer has already claimed this voucher" }
+            },
+            {
+              label: "Unauthorized",
+              body: { error: "Invalid or expired API key" }
+            }
+          ]
+        },
+        {
+          slug: "vouchers-auto-distribute-all",
+          name: "Auto Distribute All Active Vouchers",
+          description: "Assigns all currently active vouchers for the restaurant to a customer.",
+          category: "vouchers",
+          selection_mode: "reference",
+          context_key: :active_vouchers,
+          method: "POST",
+          path: "/api/v1/webhooks/vouchers/auto_distribute_all",
+          payload_example: {
+            restaurant_public_id: "string",
+            phone: "string",
+            name: "string (optional)",
+            email: "string (optional)"
+          },
+          optional_fields: ["name", "email"],
+          response_scenarios: [
+            {
+              label: "Success",
+              body: { success: true, public_ids: ["vouch_1", "vouch_2"], message: "All vouchers distributed" }
+            },
+            {
+              label: "Unauthorized",
+              body: { error: "Invalid or expired API key" }
+            }
+          ]
+        },
+        {
+          slug: "vouchers-bulk-distribute",
+          name: "Bulk Distribute Vouchers",
+          description: "Assigns multiple specific vouchers to a customer at once.",
+          category: "vouchers",
+          selection_mode: "multi",
+          context_key: :active_vouchers,
+          method: "POST",
+          path: "/api/v1/webhooks/vouchers/bulk_distribute",
+          payload_example: {
+            restaurant_public_id: "string",
+            phone: "string",
+            name: "string (optional)",
+            email: "string (optional)",
+            voucher_codes: ["string"],
+            voucher_ids: ["integer"]
+          },
+          optional_fields: ["name", "email", "voucher_ids"],
+          response_scenarios: [
+            {
+              label: "Success",
+              body: { success: true, message: "Vouchers distributed successfully", public_ids: ["vouch_1", "vouch_2"], customer_phone: "+1234567890" }
+            },
+            {
+              label: "Unauthorized",
+              body: { error: "Invalid or expired API key" }
+            }
+          ]
+        },
+        {
+          slug: "vouchers-fetch-customer-vouchers",
+          name: "Fetch Customer Vouchers",
+          description: "Retrieves all redeemable vouchers currently held by a customer.",
+          category: "vouchers",
+          selection_mode: "none",
+          method: "POST",
+          path: "/api/v1/webhooks/vouchers/fetch_customer_vouchers",
+          payload_example: {
+            restaurant_public_id: "string",
+            phone: "string (either phone, public_id, or id is required)",
+            public_id: "string (alternative to phone)",
+            id: "integer (alternative to phone)"
+          },
+          response_scenarios: [
+            {
+              label: "Success",
+              body: { success: true, message: "Fetched 2 redeemable vouchers", public_ids: ["vouch_1", "vouch_2"] }
+            },
+            {
+              label: "Unauthorized",
+              body: { error: "Invalid or expired API key" }
+            }
+          ]
+        }
+      ].freeze
+    end
+  end
+end

@@ -3,15 +3,22 @@
 require 'rails_helper'
 
 RSpec.describe "Api::V1::Webhooks", type: :request do
+  let(:user) { create(:user) }
+  let(:api_key) { create(:api_key, user: user) }
   let(:restaurant) { create(:restaurant) }
+  let!(:restaurant_user) { create(:restaurant_user, restaurant: restaurant, user: user, role: :owner) }
+  
   let(:restaurant_public_id) { restaurant.public_id }
   let(:phone) { '1234567890' }
+  let(:headers) { { "Authorization" => "Bearer #{api_key.raw_token}" } }
 
   describe "Onboarding Webhooks" do
     describe "POST /api/v1/webhooks/onboarding/validate_customer" do
       it "returns exists true and success info if customer exists" do
         create(:customer, restaurant: restaurant, phone: phone)
-        post "/api/v1/webhooks/onboarding/validate_customer", params: { restaurant_public_id: restaurant_public_id, phone: phone }
+        post "/api/v1/webhooks/onboarding/validate_customer", 
+             params: { restaurant_public_id: restaurant_public_id, phone: phone },
+             headers: headers
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json['exists']).to eq(true)
@@ -20,7 +27,9 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
       end
 
       it "returns exists false if customer does not exist" do
-        post "/api/v1/webhooks/onboarding/validate_customer", params: { restaurant_public_id: restaurant_public_id, phone: '9999999999' }
+        post "/api/v1/webhooks/onboarding/validate_customer", 
+             params: { restaurant_public_id: restaurant_public_id, phone: '9999999999' },
+             headers: headers
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json['exists']).to eq(false)
@@ -33,7 +42,8 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
       it "registers a new customer" do
         new_phone = '5555555555'
         post "/api/v1/webhooks/onboarding/register", 
-             params: { restaurant_public_id: restaurant_public_id, phone: new_phone, name: 'New User' }
+             params: { restaurant_public_id: restaurant_public_id, phone: new_phone, name: 'New User' },
+             headers: headers
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json['success']).to eq(true)
@@ -44,7 +54,8 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
       it "returns existing customer if already exists" do
         create(:customer, restaurant: restaurant, phone: phone, name: 'Existing User')
         post "/api/v1/webhooks/onboarding/register", 
-             params: { restaurant_public_id: restaurant_public_id, phone: phone }
+             params: { restaurant_public_id: restaurant_public_id, phone: phone },
+             headers: headers
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json['success']).to eq(true)
@@ -60,7 +71,8 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
     describe "POST /api/v1/webhooks/vouchers/auto_distribute" do
       it "distributes a voucher" do
         post "/api/v1/webhooks/vouchers/auto_distribute",
-             params: { restaurant_public_id: restaurant_public_id, phone: phone, voucher_code: voucher.code }
+             params: { restaurant_public_id: restaurant_public_id, phone: phone, voucher_code: voucher.code },
+             headers: headers
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json['success']).to be true
@@ -71,7 +83,8 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
     describe "POST /api/v1/webhooks/vouchers/auto_distribute_all" do
       it "distributes all vouchers" do
         post "/api/v1/webhooks/vouchers/auto_distribute_all",
-             params: { restaurant_public_id: restaurant_public_id, phone: phone }
+             params: { restaurant_public_id: restaurant_public_id, phone: phone },
+             headers: headers
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json['success']).to be true
@@ -86,7 +99,8 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
                restaurant_public_id: restaurant_public_id,
                phone: phone,
                voucher_codes: [voucher.code]
-             }
+             },
+             headers: headers
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json['success']).to be true
@@ -100,7 +114,8 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         customer = create(:customer, restaurant: restaurant, phone: phone)
         create(:customer_voucher, customer: customer, voucher: voucher)
         post "/api/v1/webhooks/vouchers/fetch_customer_vouchers",
-            params: { restaurant_public_id: restaurant_public_id, phone: phone }
+            params: { restaurant_public_id: restaurant_public_id, phone: phone },
+            headers: headers
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json['public_ids']).not_to be_empty
@@ -118,7 +133,9 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
     describe "POST /api/v1/webhooks/reservations/book_init" do
       it "checks if customer exists" do
         create(:customer, restaurant: restaurant, phone: phone)
-        post "/api/v1/webhooks/reservations/book_init", params: { restaurant_public_id: restaurant_public_id, phone: phone }
+        post "/api/v1/webhooks/reservations/book_init", 
+             params: { restaurant_public_id: restaurant_public_id, phone: phone },
+             headers: headers
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json['exists']).to eq(true)
@@ -128,7 +145,9 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
 
     describe "POST /api/v1/webhooks/reservations/fetch" do
       it "fetches active reservations" do
-        post "/api/v1/webhooks/reservations/fetch", params: { restaurant_public_id: restaurant_public_id, phone: phone }
+        post "/api/v1/webhooks/reservations/fetch", 
+             params: { restaurant_public_id: restaurant_public_id, phone: phone },
+             headers: headers
         expect(response).to have_http_status(:ok)
       end
     end
