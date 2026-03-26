@@ -36,24 +36,6 @@ Creates a new customer record (or returns the existing one).
 
 ## 2. Vouchers
 
-### Voucher Object Structure
-Used in `bulk_distribute` and `fetch_customer_vouchers`.
-```json
-{
-  "public_id": "string",
-  "distributed_at": "ISO8601 string",
-  "voucher": {
-    "name": "string",
-    "code": "string",
-    "voucher_type": "string",
-    "value": "string",
-    "description": "string",
-    "valid_until": "YYYY-MM-DD"
-  },
-  "available_redemptions": 1
-}
-```
-
 ### Auto Distribute Single Voucher
 Assigns a specific voucher to a customer.
 - **Endpoint:** `POST /api/v1/webhooks/vouchers/auto_distribute`
@@ -98,7 +80,7 @@ Assigns multiple specific vouchers to a customer at once.
   "voucher_ids": ["integer"]
 }
 ```
-- **Response:** `{ "success": true, "message": "...", "vouchers": ["public_id_1", "public_id_2"], "customer_phone": "..." }`
+- **Response:** `{ "success": true, "message": "...", "public_ids": ["public_id_1", "public_id_2"], "customer_phone": "..." }`
 
 ### Fetch Customer Vouchers
 Retrieves all redeemable vouchers currently held by a customer.
@@ -112,7 +94,7 @@ Retrieves all redeemable vouchers currently held by a customer.
   "id": "integer (alternative to phone, customer's internal ID)"
 }
 ```
-- **Response:** `{ "success": true, "message": "...", "vouchers": [ {VoucherObject}, ... ] }`
+- **Response:** `{ "success": true, "message": "...", "public_ids": ["public_id_1", "public_id_2"] }`
 
 ---
 
