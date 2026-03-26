@@ -28,7 +28,10 @@ module Sortable
     if joined.key?(sort_by)
       cfg   = joined[sort_by]
       scope = scope.joins(cfg[:join]) unless scope.joins_values.include?(cfg[:join])
-      scope.order(Arel.sql("#{cfg[:column]} #{direction}"))
+      table_name, col_name = cfg[:column].split(".")
+      arel_col = Arel::Table.new(table_name)[col_name]
+      arel_node = direction == "asc" ? arel_col.asc : arel_col.desc
+      scope.order(arel_node)
     else
       column = permitted.include?(sort_by) ? sort_by : default_column
       scope.order(column => direction)

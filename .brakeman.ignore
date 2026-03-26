@@ -1,0 +1,8 @@
+{
+  "ignored_warnings": [
+    {
+      "fingerprint": "63addf375ec515b6108bbb14911e51efe27e156ae920dc63857d902c03120fec",
+      "note": "False positive: :role is the only permitted field on RestaurantUser#update. restaurant_id and user_id are resolved from route/DB context in #create, not from params."
+    }
+  ]
+}
