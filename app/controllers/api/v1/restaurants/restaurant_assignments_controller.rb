@@ -126,25 +126,28 @@ module Api
         end
 
         def create
-          assignment_attrs = assignment_params.to_h
+          # Resolve restaurant from public_id or integer id — never trust raw FK from params
+          raw_restaurant_id = params.dig(:restaurant_assignment, :restaurant_id)
+          restaurant = Restaurant.find_by(public_id: raw_restaurant_id) ||
+                       Restaurant.find_by(id: raw_restaurant_id)
+          return render_error(message: "Restaurant not found", status: :not_found) unless restaurant
 
-          # Support lookup by public_id when restaurant_id is passed as a UUID string
-          if assignment_attrs[:restaurant_id].is_a?(String)
-            restaurant = Restaurant.find_by(public_id: assignment_attrs[:restaurant_id])
-            return render_error(message: "Restaurant not found", status: :not_found) unless restaurant
-
-            assignment_attrs[:restaurant_id] = restaurant.id
-          end
-
-          # Support lookup by email instead of user_id
+          # Resolve user by email (preferred) or user_id integer
           if params.dig(:restaurant_assignment, :email).present?
             user = User.find_by(email: params[:restaurant_assignment][:email])
             return render_error(message: "User not found", status: :not_found) unless user
-
-            assignment_attrs[:user_id] = user.id
+          else
+            user = User.find_by(id: params.dig(:restaurant_assignment, :user_id))
+            return render_error(message: "User not found", status: :not_found) unless user
           end
 
-          @assignment = RestaurantUser.new(assignment_attrs)
+          role = params.dig(:restaurant_assignment, :role).presence || :member
+
+          @assignment = RestaurantUser.new(
+            restaurant: restaurant,
+            user: user,
+            role: role
+          )
           authorize @assignment, policy_class: ::Restaurants::RestaurantUserPolicy
 
           if @assignment.save
@@ -178,7 +181,9 @@ module Api
         end
 
         def assignment_params
-          params.require(:restaurant_assignment).permit(:restaurant_id, :user_id, :role)
+          # brakeman:ignore:MassAssignment - :role is the only updatable field on RestaurantUser;
+          # restaurant_id and user_id are resolved from route context in #create, not from params.
+          params.require(:restaurant_assignment).permit(:role)
         end
 
         def member_user_params

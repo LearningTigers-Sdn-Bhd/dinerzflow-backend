@@ -61,11 +61,11 @@ RSpec.describe Vouchers::DistributionService, type: :service do
       expect {
         result = subject.bulk_distribute_to_customer(
           phone: phone,
-          voucher_codes: [voucher.code],
-          voucher_ids: [voucher2.id]
+          voucher_codes: [ voucher.code ],
+          voucher_ids: [ voucher2.id ]
         )
         expect(result[:success]).to be true
-        expect(result[:distributed_count]).to eq(2)
+        expect(result[:public_ids].length).to eq(2)
       }.to change(Customer, :count).by(1)
        .and change(CustomerVoucher, :count).by(2)
     end
@@ -73,10 +73,10 @@ RSpec.describe Vouchers::DistributionService, type: :service do
     it 'skips duplicates and invalid vouchers' do
       result = subject.bulk_distribute_to_customer(
         phone: phone,
-        voucher_codes: [voucher.code, 'INVALID'],
-        voucher_ids: [voucher.id]
+        voucher_codes: [ voucher.code, 'INVALID' ],
+        voucher_ids: [ voucher.id ]
       )
-      expect(result[:distributed_count]).to eq(1)
+      expect(result[:public_ids].length).to eq(1)
     end
   end
 
@@ -88,8 +88,8 @@ RSpec.describe Vouchers::DistributionService, type: :service do
     it 'distributes multiple vouchers to all customers' do
       expect {
         result = subject.bulk_distribute_to_all_customers(
-          voucher_codes: [voucher.code],
-          voucher_ids: [voucher2.id]
+          voucher_codes: [ voucher.code ],
+          voucher_ids: [ voucher2.id ]
         )
         expect(result[:success]).to be true
         expect(result[:distributed_count]).to eq(4) # 2 vouchers * 2 customers
@@ -106,8 +106,8 @@ RSpec.describe Vouchers::DistributionService, type: :service do
     it 'distributes multiple vouchers to a specific set of customers' do
       expect {
         result = subject.system_distribution(
-          customer_ids: [customer1.id, customer2.id, other_customer.id],
-          voucher_codes: [voucher.code, voucher2.code]
+          customer_ids: [ customer1.id, customer2.id, other_customer.id ],
+          voucher_codes: [ voucher.code, voucher2.code ]
         )
         expect(result[:success]).to be true
         expect(result[:distributed_count]).to eq(4) # 2 vouchers * 2 valid customers
@@ -190,15 +190,15 @@ RSpec.describe Vouchers::DistributionService, type: :service do
     it 'returns active vouchers for the customer' do
       result = subject.get_customer_distributed_vouchers(phone: phone)
       expect(result[:success]).to be true
-      expect(result[:vouchers].first[:public_id]).to eq(cv.public_id)
+      expect(result[:public_ids].first).to eq(cv.public_id)
     end
 
     it 'supports identification by id or public_id' do
       result_by_id = subject.get_customer_distributed_vouchers(id: customer.id)
       result_by_pub = subject.get_customer_distributed_vouchers(public_id: customer.public_id)
 
-      expect(result_by_id[:vouchers].length).to eq(1)
-      expect(result_by_pub[:vouchers].length).to eq(1)
+      expect(result_by_id[:public_ids].length).to eq(1)
+      expect(result_by_pub[:public_ids].length).to eq(1)
     end
 
     it 'filters out vouchers that reached redemption limit' do
@@ -206,13 +206,13 @@ RSpec.describe Vouchers::DistributionService, type: :service do
       create(:customer_voucher_redemption, customer_voucher: cv)
 
       result = subject.get_customer_distributed_vouchers(phone: phone)
-      expect(result[:vouchers]).to be_empty
+      expect(result[:public_ids]).to be_empty
     end
 
     it 'filters out inactive vouchers' do
       voucher.update(active_status: false)
       result = subject.get_customer_distributed_vouchers(phone: phone)
-      expect(result[:vouchers]).to be_empty
+      expect(result[:public_ids]).to be_empty
     end
   end
 
