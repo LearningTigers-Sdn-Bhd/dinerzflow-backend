@@ -11,7 +11,7 @@ module Api
             authorize restaurant.vouchers.new, :index?, policy_class: ::Restaurants::VoucherPolicy
 
             service = ::Vouchers::DistributionService.new(restaurant_id: restaurant.id)
-            result = service.get_customer_distributed_vouchers(
+            result = service.system_get_customer_distributed_vouchers(
               id: params[:id],
               public_id: params[:public_id]
             )
