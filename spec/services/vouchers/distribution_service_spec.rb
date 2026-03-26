@@ -61,8 +61,8 @@ RSpec.describe Vouchers::DistributionService, type: :service do
       expect {
         result = subject.bulk_distribute_to_customer(
           phone: phone,
-          voucher_codes: [voucher.code],
-          voucher_ids: [voucher2.id]
+          voucher_codes: [ voucher.code ],
+          voucher_ids: [ voucher2.id ]
         )
         expect(result[:success]).to be true
         expect(result[:distributed_count]).to eq(2)
@@ -73,8 +73,8 @@ RSpec.describe Vouchers::DistributionService, type: :service do
     it 'skips duplicates and invalid vouchers' do
       result = subject.bulk_distribute_to_customer(
         phone: phone,
-        voucher_codes: [voucher.code, 'INVALID'],
-        voucher_ids: [voucher.id]
+        voucher_codes: [ voucher.code, 'INVALID' ],
+        voucher_ids: [ voucher.id ]
       )
       expect(result[:distributed_count]).to eq(1)
     end
@@ -88,8 +88,8 @@ RSpec.describe Vouchers::DistributionService, type: :service do
     it 'distributes multiple vouchers to all customers' do
       expect {
         result = subject.bulk_distribute_to_all_customers(
-          voucher_codes: [voucher.code],
-          voucher_ids: [voucher2.id]
+          voucher_codes: [ voucher.code ],
+          voucher_ids: [ voucher2.id ]
         )
         expect(result[:success]).to be true
         expect(result[:distributed_count]).to eq(4) # 2 vouchers * 2 customers
@@ -106,8 +106,8 @@ RSpec.describe Vouchers::DistributionService, type: :service do
     it 'distributes multiple vouchers to a specific set of customers' do
       expect {
         result = subject.system_distribution(
-          customer_ids: [customer1.id, customer2.id, other_customer.id],
-          voucher_codes: [voucher.code, voucher2.code]
+          customer_ids: [ customer1.id, customer2.id, other_customer.id ],
+          voucher_codes: [ voucher.code, voucher2.code ]
         )
         expect(result[:success]).to be true
         expect(result[:distributed_count]).to eq(4) # 2 vouchers * 2 valid customers

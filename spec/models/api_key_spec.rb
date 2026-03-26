@@ -19,11 +19,11 @@ RSpec.describe ApiKey, type: :model do
     it "encrypts the token in the database" do
       api_key = ApiKey.create(user: user, name: "Test Key")
       raw_token = api_key.raw_token
-      
+
       # Reload from DB to ensure it's encrypted
       db_record = ApiKey.find(api_key.id)
       expect(db_record.token_encrypted).to eq(raw_token)
-      
+
       # Verify it's encrypted in the database column
       # We check the raw column value directly
       raw_value = ApiKey.connection.select_value("SELECT token_encrypted FROM api_keys WHERE id = #{api_key.id}")

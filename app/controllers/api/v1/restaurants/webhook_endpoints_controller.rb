@@ -23,7 +23,7 @@ module Api
 
             render_success(data: endpoint)
           else
-            render_error(errors: ["Endpoint not found"], status: :not_found)
+            render_error(errors: [ "Endpoint not found" ], status: :not_found)
           end
         end
 

@@ -19,7 +19,7 @@ module Webhooks
             voucher_code: "string (either voucher_code or voucher_id is required)",
             voucher_id: "integer (optional)"
           },
-          optional_fields: ["name", "email", "voucher_id"],
+          optional_fields: [ "name", "email", "voucher_id" ],
           response_scenarios: [
             {
               label: "Success",
@@ -50,11 +50,11 @@ module Webhooks
             name: "string (optional)",
             email: "string (optional)"
           },
-          optional_fields: ["name", "email"],
+          optional_fields: [ "name", "email" ],
           response_scenarios: [
             {
               label: "Success",
-              body: { success: true, public_ids: ["vouch_1", "vouch_2"], message: "All vouchers distributed" }
+              body: { success: true, public_ids: [ "vouch_1", "vouch_2" ], message: "All vouchers distributed" }
             },
             {
               label: "Unauthorized",
@@ -76,14 +76,14 @@ module Webhooks
             phone: "string",
             name: "string (optional)",
             email: "string (optional)",
-            voucher_codes: ["string"],
-            voucher_ids: ["integer"]
+            voucher_codes: [ "string" ],
+            voucher_ids: [ "integer" ]
           },
-          optional_fields: ["name", "email", "voucher_ids"],
+          optional_fields: [ "name", "email", "voucher_ids" ],
           response_scenarios: [
             {
               label: "Success",
-              body: { success: true, message: "Vouchers distributed successfully", public_ids: ["vouch_1", "vouch_2"], customer_phone: "+1234567890" }
+              body: { success: true, message: "Vouchers distributed successfully", public_ids: [ "vouch_1", "vouch_2" ], customer_phone: "+1234567890" }
             },
             {
               label: "Unauthorized",
@@ -108,7 +108,7 @@ module Webhooks
           response_scenarios: [
             {
               label: "Success",
-              body: { success: true, message: "Fetched 2 redeemable vouchers", public_ids: ["vouch_1", "vouch_2"] }
+              body: { success: true, message: "Fetched 2 redeemable vouchers", public_ids: [ "vouch_1", "vouch_2" ] }
             },
             {
               label: "Unauthorized",

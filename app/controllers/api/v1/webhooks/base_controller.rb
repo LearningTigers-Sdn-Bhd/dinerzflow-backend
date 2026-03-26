@@ -20,14 +20,14 @@ module Api
 
           @current_api_user = @api_key.user
           @api_key.update_columns(last_used_at: Time.current)
-          
+
           # Optional: Verify if the user has access to the restaurant if restaurant_public_id is present
           authorize_restaurant_access if params[:restaurant_public_id].present?
         end
 
         def authorize_restaurant_access
           @restaurant = @current_api_user.restaurants.find_by(public_id: params[:restaurant_public_id])
-          
+
           unless @restaurant
             render json: { error: "You do not have access to this restaurant" }, status: :forbidden
           end

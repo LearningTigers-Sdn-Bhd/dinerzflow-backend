@@ -101,8 +101,8 @@ module Webhooks
               body: {
                 success: true,
                 message: "Fetched 1 active booking",
-                public_ids: ["res_123"],
-                data: [{ id: "res_123", label: "March 26, 2026 : 19:00" }]
+                public_ids: [ "res_123" ],
+                data: [ { id: "res_123", label: "March 26, 2026 : 19:00" } ]
               }
             },
             {

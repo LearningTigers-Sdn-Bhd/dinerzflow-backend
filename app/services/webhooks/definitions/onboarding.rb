@@ -47,7 +47,7 @@ module Webhooks
             name: "string (optional, defaults to 'New Guest')",
             email: "string (optional)"
           },
-          optional_fields: ["name", "email"],
+          optional_fields: [ "name", "email" ],
           response_scenarios: [
             {
               label: "Success (Registered)",
