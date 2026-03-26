@@ -90,8 +90,8 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json['success']).to be true
-        expect(json['vouchers']).to be_an(Array)
-        expect(json['vouchers'].first).to be_a(String)
+        expect(json['public_ids']).to be_an(Array)
+        expect(json['public_ids'].first).to be_a(String)
       end
     end
 
@@ -103,8 +103,8 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
             params: { restaurant_public_id: restaurant_public_id, phone: phone }
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
-        expect(json['vouchers']).not_to be_empty
-        expect(json['vouchers'].first['voucher']['code']).to eq(voucher.code)
+        expect(json['public_ids']).not_to be_empty
+        expect(json['public_ids'].first).to be_a(String)
       end
     end
   end

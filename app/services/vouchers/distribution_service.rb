@@ -49,8 +49,8 @@ module Vouchers
       
       { 
         success: true, 
-        message: "#{public_ids.count} vouchers available for #{customer.phone}.",
-        vouchers: public_ids,
+        message: "#{public_ids.count} vouchers distributed to #{customer.phone}.",
+        public_ids: public_ids,
         customer_phone: customer.phone
       }
     end
@@ -191,7 +191,7 @@ module Vouchers
 
       unless customer
         id_info = public_id ? "Public ID: #{public_id}" : "Phone: #{phone}"
-        return { success: false, message: "Customer not found (#{id_info}).", vouchers: [] }
+        return { success: false, message: "Customer not found (#{id_info}).", public_ids: [] }
       end
 
       # Get all customer vouchers for this restaurant's active and unkept vouchers
@@ -201,29 +201,12 @@ module Vouchers
 
       # Filter out vouchers that have reached their redemption limit
       redeemable = customer_vouchers.select(&:can_redeem?)
+      public_ids = redeemable.map(&:public_id)
 
-      { success: true, vouchers: format_customer_vouchers(redeemable), message: "Found #{redeemable.count} redeemable vouchers for this customer." }
+      { success: true, public_ids: public_ids, message: "Found #{redeemable.count} redeemable vouchers for this customer." }
     end
 
     private
-
-    def format_customer_vouchers(customer_vouchers)
-      customer_vouchers.map do |cv|
-        {
-          public_id: cv.public_id,
-          distributed_at: cv.distributed_at,
-          voucher: {
-            name: cv.voucher.name,
-            code: cv.voucher.code,
-            voucher_type: cv.voucher.voucher_type,
-            value: cv.voucher.value,
-            description: cv.voucher.description,
-            valid_until: cv.voucher.valid_until
-          },
-          available_redemptions: cv.available_redemptions
-        }
-      end
-    end
 
     def resolve_vouchers(codes: [], ids: [])
       vouchers_by_code = @restaurant.vouchers.active.where(code: Array(codes).map(&:presence).compact.map(&:upcase))
