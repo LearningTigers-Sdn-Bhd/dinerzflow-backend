@@ -49,7 +49,7 @@ module Api
 
         def show
           authorize @restaurant, policy_class: ::Restaurants::RestaurantPolicy
-          render_success(data: restaurant_payload(@restaurant, include_labels: true))
+          render_success(data: restaurant_payload(@restaurant, include_labels: true, include_overview: true))
         end
 
         def create
@@ -59,7 +59,7 @@ module Api
           if @restaurant.save
             # Automatically assign the creator as owner
             @restaurant.restaurant_users.create(user: current_user, role: :owner)
-            render_success(data: restaurant_payload(@restaurant, include_labels: true), status: :created)
+            render_success(data: restaurant_payload(@restaurant, include_labels: true, include_overview: true), status: :created)
           else
             render_error(errors: @restaurant.errors.full_messages)
           end
@@ -68,7 +68,7 @@ module Api
         def update
           authorize @restaurant, policy_class: ::Restaurants::RestaurantPolicy
           if @restaurant.update(restaurant_params)
-            render_success(data: restaurant_payload(@restaurant, include_labels: true))
+            render_success(data: restaurant_payload(@restaurant, include_labels: true, include_overview: true))
           else
             render_error(errors: @restaurant.errors.full_messages)
           end
@@ -174,7 +174,7 @@ module Api
           )
         end
 
-        def restaurant_payload(restaurant, include_labels: true)
+        def restaurant_payload(restaurant, include_labels: true, include_overview: false)
           # Determine the user's role in the context of this restaurant
           role = if current_user.super_admin?
                    "super_admin"
@@ -212,6 +212,10 @@ module Api
                 updated_at: cl.updated_at
               }
             end
+          end
+
+          if include_overview
+            payload[:overview] = ::Restaurants::OverviewService.new(restaurant).call
           end
 
           payload
