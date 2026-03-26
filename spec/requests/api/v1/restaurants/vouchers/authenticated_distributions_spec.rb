@@ -44,7 +44,7 @@ RSpec.describe "Api::V1::Restaurants::Vouchers::AuthenticatedDistributions", typ
           params: { public_id: customer.public_id }
 
       expect(response).to have_http_status(:ok)
-      expect(json_response['vouchers'].length).to eq(1)
+      expect(json_response['public_ids'].length).to eq(1)
     end
   end
 
