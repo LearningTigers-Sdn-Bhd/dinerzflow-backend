@@ -14,8 +14,8 @@ module Customers
 
     def register_customer(phone:, name: nil, email: nil)
       customer = find_or_create_customer(phone: phone, name: name, email: email)
-      { 
-        success: true, 
+      {
+        success: true,
         message: "Customer registered or found successfully.",
         customer: {
           public_id: customer.public_id,

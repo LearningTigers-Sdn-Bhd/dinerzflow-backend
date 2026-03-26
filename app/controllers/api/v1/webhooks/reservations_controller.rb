@@ -5,9 +5,7 @@ require Rails.root.join("app/services/auto_reservation_service.rb")
 module Api
   module V1
     module Webhooks
-      class ReservationsController < Api::V1::BaseController
-        skip_before_action :authenticate_user!
-
+      class ReservationsController < Api::V1::Webhooks::BaseController
         def book_init
           service = ::AutoReservationService.new(restaurant_id: params[:restaurant_public_id])
           result = service.book_init(phone: params[:phone])

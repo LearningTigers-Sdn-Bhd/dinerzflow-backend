@@ -8,7 +8,7 @@ module Vouchers
     end
 
     def distribute_to_customer(phone:, name: nil, email: nil, voucher_code: nil, voucher_id: nil)
-      vouchers = resolve_vouchers(codes: [voucher_code], ids: [voucher_id])
+      vouchers = resolve_vouchers(codes: [ voucher_code ], ids: [ voucher_id ])
       voucher = vouchers.first
 
       unless voucher
@@ -36,14 +36,14 @@ module Vouchers
       end
 
       customer = find_or_create_customer(phone: phone, name: name, email: email)
-      
-      perform_bulk_distribution(vouchers, customer_ids: [customer.id])
-      
+
+      perform_bulk_distribution(vouchers, customer_ids: [ customer.id ])
+
       # Fetch only public_ids for the distributed vouchers
       public_ids = CustomerVoucher.where(customer: customer, voucher: vouchers).pluck(:public_id)
-      
-      { 
-        success: true, 
+
+      {
+        success: true,
         message: "#{public_ids.count} vouchers distributed to #{customer.phone}.",
         public_ids: public_ids,
         customer_phone: customer.phone
@@ -52,7 +52,7 @@ module Vouchers
 
     def bulk_distribute_to_all_customers(voucher_codes: [], voucher_ids: [])
       vouchers = resolve_vouchers(codes: voucher_codes, ids: voucher_ids)
-      
+
       if vouchers.empty?
         return { success: false, message: "No active vouchers found for distribution." }
       end
@@ -62,7 +62,7 @@ module Vouchers
 
     def system_distribution(customer_ids: [], voucher_codes: [], voucher_ids: [])
       vouchers = resolve_vouchers(codes: voucher_codes, ids: voucher_ids)
-      
+
       # Ensure customer_ids belong to this restaurant
       valid_customer_ids = @restaurant.customers.where(id: customer_ids).pluck(:id)
 
@@ -83,7 +83,7 @@ module Vouchers
       customer = find_or_create_customer(phone: phone, name: name, email: email)
 
       # Using insert_all via the helper for consistency
-      perform_bulk_distribution(vouchers, customer_ids: [customer.id])
+      perform_bulk_distribution(vouchers, customer_ids: [ customer.id ])
 
       # Return all public_ids for this customer's active vouchers at this restaurant.
       public_ids = CustomerVoucher.where(customer: customer, voucher: vouchers).pluck(:public_id)
@@ -92,12 +92,12 @@ module Vouchers
     end
 
     def distribute_to_all_customers(voucher_code:)
-      vouchers = resolve_vouchers(codes: [voucher_code])
+      vouchers = resolve_vouchers(codes: [ voucher_code ])
       voucher = vouchers.first
 
       return { success: false, message: "Voucher not found or inactive." } unless voucher
 
-      result = perform_bulk_distribution([voucher])
+      result = perform_bulk_distribution([ voucher ])
 
       {
         success: true,
@@ -108,7 +108,7 @@ module Vouchers
 
     def distribute_all_to_all_customers
       vouchers = @restaurant.vouchers.active
-      
+
       if vouchers.empty?
         return { success: false, message: "No active vouchers found." }
       end
@@ -206,13 +206,13 @@ module Vouchers
     def resolve_vouchers(codes: [], ids: [])
       vouchers_by_code = @restaurant.vouchers.active.where(code: Array(codes).map(&:presence).compact.map(&:upcase))
       vouchers_by_id = @restaurant.vouchers.active.where(id: Array(ids).map(&:presence).compact)
-      
+
       (vouchers_by_code + vouchers_by_id).uniq
     end
 
     def perform_bulk_distribution(vouchers, customer_ids: nil)
       target_customer_ids = customer_ids || @restaurant.customers.pluck(:id)
-      
+
       if target_customer_ids.empty?
         return { success: true, message: "No customers found for distribution.", distributed_count: 0, customer_count: 0 }
       end
@@ -235,7 +235,7 @@ module Vouchers
       total_inserted = 0
       attributes.each_slice(1000) do |batch|
         # insert_all automatically skips records that violate the unique constraint (customer_id, voucher_id)
-        result = CustomerVoucher.insert_all(batch, unique_by: [:customer_id, :voucher_id])
+        result = CustomerVoucher.insert_all(batch, unique_by: [ :customer_id, :voucher_id ])
         total_inserted += result.rows.length
       end
 
