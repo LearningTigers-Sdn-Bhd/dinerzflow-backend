@@ -180,30 +180,37 @@ module Vouchers
       end
     end
 
-    def get_customer_distributed_vouchers(phone: nil, id: nil, public_id: nil)
-      customer = if id
-                   @restaurant.customers.find_by(id: id)
-      elsif public_id
-                   @restaurant.customers.find_by(public_id: public_id)
-      else
-                   @restaurant.customers.find_by(phone: phone)
+    def system_get_customer_distributed_vouchers(phone: nil, id: nil, public_id: nil)
+      customer = resolve_customer(phone: phone, id: id, public_id: public_id)
+
+      unless customer
+        id_info = public_id ? "Public ID: #{public_id}" : "Phone: #{phone}"
+        return { success: false, message: "Customer not found (#{id_info}).", vouchers: [] }
       end
+
+      vouchers = fetch_redeemable_vouchers_for_customer(customer)
+      {
+        success: true,
+        vouchers: vouchers,
+        customer: { id: customer.id, public_id: customer.public_id, phone: customer.phone },
+        message: "Found #{vouchers.count} redeemable vouchers for this customer."
+      }
+    end
+
+    def webhook_get_customer_distributed_vouchers(phone: nil, id: nil, public_id: nil)
+      customer = resolve_customer(phone: phone, id: id, public_id: public_id)
 
       unless customer
         id_info = public_id ? "Public ID: #{public_id}" : "Phone: #{phone}"
         return { success: false, message: "Customer not found (#{id_info}).", public_ids: [] }
       end
 
-      # Get all customer vouchers for this restaurant's active and unkept vouchers
-      customer_vouchers = CustomerVoucher.joins(:voucher)
-                              .where(customer: customer)
-                              .where(vouchers: { restaurant_id: @restaurant.id, active_status: true, deleted_at: nil })
-
-      # Filter out vouchers that have reached their redemption limit
-      redeemable = customer_vouchers.select(&:can_redeem?)
-      public_ids = redeemable.map(&:public_id)
-
-      { success: true, public_ids: public_ids, message: "Found #{redeemable.count} redeemable vouchers for this customer." }
+      vouchers = fetch_redeemable_vouchers_for_customer(customer)
+      {
+        success: true,
+        public_ids: vouchers.map { |v| v[:public_id] },
+        message: "Found #{vouchers.count} redeemable vouchers for this customer."
+      }
     end
 
     private
@@ -261,6 +268,40 @@ module Vouchers
 
     def find_or_create_customer(phone:, name: nil, email: nil)
       @onboarding_service.find_or_create_customer(phone: phone, name: name, email: email)
+    end
+
+    def resolve_customer(phone: nil, id: nil, public_id: nil)
+      if id
+        @restaurant.customers.find_by(id: id)
+      elsif public_id
+        @restaurant.customers.find_by(public_id: public_id)
+      else
+        @restaurant.customers.find_by(phone: phone)
+      end
+    end
+
+    def fetch_redeemable_vouchers_for_customer(customer)
+      customer_vouchers = CustomerVoucher.joins(:voucher)
+                              .where(customer: customer)
+                              .where(vouchers: { restaurant_id: @restaurant.id, active_status: true, deleted_at: nil })
+
+      redeemable = customer_vouchers.includes(:redemptions, :voucher).select(&:can_redeem?)
+
+      redeemable.map do |cv|
+        {
+          public_id: cv.public_id,
+          distributed_at: cv.distributed_at || cv.created_at,
+          available_redemptions: cv.available_redemptions,
+          voucher: {
+            name: cv.voucher.name,
+            code: cv.voucher.code,
+            voucher_type: cv.voucher.voucher_type,
+            value: cv.voucher.value,
+            description: cv.voucher.description,
+            valid_until: cv.voucher.valid_until
+          }
+        }
+      end
     end
   end
 end

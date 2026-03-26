@@ -43,7 +43,7 @@ module Api
 
         def fetch_customer_vouchers
           service = ::Vouchers::DistributionService.new(restaurant_id: params[:restaurant_public_id])
-          result = service.get_customer_distributed_vouchers(
+          result = service.webhook_get_customer_distributed_vouchers(
             phone: params[:phone],
             id: params[:id],
             public_id: params[:public_id]
