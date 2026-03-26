@@ -10,9 +10,23 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_25_001837) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_26_053735) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "api_keys", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.datetime "expired_at"
+    t.string "key_prefix", null: false
+    t.datetime "last_used_at"
+    t.string "name", null: false
+    t.string "token_digest", null: false
+    t.text "token_encrypted", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["token_digest"], name: "index_api_keys_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_api_keys_on_user_id"
+  end
 
   create_table "custom_labels", force: :cascade do |t|
     t.datetime "created_at", null: false
@@ -232,6 +246,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_25_001837) do
     t.index ["restaurant_id"], name: "index_vouchers_on_restaurant_id"
   end
 
+  add_foreign_key "api_keys", "users"
   add_foreign_key "custom_labels", "restaurants"
   add_foreign_key "customer_labels", "custom_labels"
   add_foreign_key "customer_labels", "customers"

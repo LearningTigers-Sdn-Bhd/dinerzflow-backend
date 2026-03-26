@@ -3,9 +3,7 @@
 module Api
   module V1
     module Webhooks
-      class OnboardingController < Api::V1::BaseController
-        skip_before_action :authenticate_user!
-
+      class OnboardingController < Api::V1::Webhooks::BaseController
         def validate_customer
           service = ::Customers::OnboardingService.new(restaurant_id: params[:restaurant_public_id])
           result = service.validate_customer(phone: params[:phone])

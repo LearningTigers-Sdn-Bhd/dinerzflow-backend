@@ -5,6 +5,7 @@ class User < ApplicationRecord
   has_many :user_sessions, dependent: :destroy
   has_many :restaurant_users, dependent: :destroy
   has_many :restaurants, through: :restaurant_users
+  has_many :api_keys, dependent: :destroy
   has_many :voucher_redemptions, class_name: "CustomerVoucherRedemption", foreign_key: "redeemer_id", dependent: :nullify
 
   # Include default devise modules. Others available are:

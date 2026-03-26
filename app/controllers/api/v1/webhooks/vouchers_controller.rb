@@ -3,9 +3,7 @@
 module Api
   module V1
     module Webhooks
-      class VouchersController < Api::V1::BaseController
-        skip_before_action :authenticate_user!
-
+      class VouchersController < Api::V1::Webhooks::BaseController
         def auto_distribute
           service = ::Vouchers::DistributionService.new(restaurant_id: params[:restaurant_public_id])
           result = service.distribute_to_customer(

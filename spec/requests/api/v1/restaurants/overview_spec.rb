@@ -32,7 +32,7 @@ RSpec.describe "Api::V1::Restaurants::Overview", type: :request do
           expect(json["data"]).to have_key("overview")
           expect(json["data"]["overview"]).to have_key("metrics")
           expect(json["data"]["overview"]).to have_key("recent_activity")
-          
+
           metrics = json["data"]["overview"]["metrics"]
           expect(metrics["active_vouchers"]).to eq(1)
           expect(metrics["new_customers"]).to eq(1)

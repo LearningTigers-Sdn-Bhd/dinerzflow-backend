@@ -16,6 +16,7 @@ Rails.application.routes.draw do
             delete :bulk_force_delete
           end
           resources :restaurant_features, path: :features, only: [ :index, :show, :update, :destroy ]
+          resources :webhook_endpoints, only: [ :index, :show ], param: :slug
           resources :vouchers, module: :vouchers do
             collection do
               post :bulk_archive
@@ -103,6 +104,11 @@ Rails.application.routes.draw do
       end
 
       resources :user_sessions, only: [ :index, :destroy ], controller: "users/user_sessions"
+      resources :api_keys, only: [ :index, :create, :destroy ] do
+        member do
+          post :reveal
+        end
+      end
 
       # Public Endpoints
       scope module: :public do
