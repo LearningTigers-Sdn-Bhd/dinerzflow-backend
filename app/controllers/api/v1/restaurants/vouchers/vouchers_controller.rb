@@ -5,6 +5,7 @@ module Api
     module Restaurants
       module Vouchers
         class VouchersController < BaseController
+          auth_mode :jwt_or_api_key
           before_action :set_restaurant
           before_action :set_voucher, only: [ :show, :update, :destroy, :restore, :force_delete ]
           before_action :set_vouchers_by_ids, only: [ :bulk_archive, :bulk_restore, :bulk_force_delete, :bulk_toggle_public ]
@@ -97,6 +98,27 @@ module Api
             render_success(message: "Voucher permanently deleted")
           end
 
+          def ownership
+            authorize @restaurant.vouchers.new, :ownership?, policy_class: ::Restaurants::VoucherPolicy
+
+            voucher_ids = Array(params[:voucher_ids])
+            vouchers = @restaurant.vouchers.where(public_id: voucher_ids)
+
+            # Build a map: customer.public_id => [voucher.code, ...]
+            # Only include rows where the customer already owns one of the requested vouchers
+            rows = CustomerVoucher
+              .joins(:customer, :voucher)
+              .where(voucher: vouchers)
+              .pluck("customers.public_id", "vouchers.code")
+
+            ownership = rows.each_with_object({}) do |(customer_public_id, voucher_code), hash|
+              hash[customer_public_id] ||= []
+              hash[customer_public_id] << voucher_code
+            end
+
+            render_success(data: { ownership: ownership })
+          end
+
           def bulk_archive
             @vouchers.each { |v| authorize v, policy_class: ::Restaurants::VoucherPolicy }
             Voucher.transaction do
@@ -176,6 +198,11 @@ module Api
           end
 
           def voucher_payload(voucher)
+            distributed = CustomerVoucher.where(voucher_id: voucher.id).count
+            available   = if voucher.is_limited? && voucher.count_limit
+                            [ voucher.count_limit - distributed, 0 ].max
+            end
+
             {
               id: voucher.id,
               public_id: voucher.public_id,
@@ -189,6 +216,8 @@ module Api
               valid_until: voucher.valid_until,
               is_limited: voucher.is_limited,
               count_limit: voucher.count_limit,
+              distributed_count: distributed,
+              available_count: available,
               max_redemption: voucher.max_redemption,
               is_public: voucher.is_public,
               deleted_at: voucher.deleted_at,

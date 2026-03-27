@@ -10,6 +10,10 @@ module Restaurants
       index?
     end
 
+    def ownership?
+      index?
+    end
+
     def redeem?
       index?
     end
@@ -44,6 +48,10 @@ module Restaurants
 
     def bulk_restore?
       destroy?
+    end
+
+    def distribute?
+      update?
     end
 
     def bulk_toggle_public?

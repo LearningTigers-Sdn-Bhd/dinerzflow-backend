@@ -5,6 +5,10 @@ require "rails_helper"
 RSpec.describe "Webhooks Authentication", type: :request do
   let(:user) { create(:user) }
   let(:api_key) { create(:api_key, user: user) }
+  let(:jwt_token) do
+    token, _payload = Warden::JWTAuth::UserEncoder.new.call(user, :user, nil)
+    token
+  end
   let(:restaurant) { create(:restaurant) }
   let!(:restaurant_user) { create(:restaurant_user, restaurant: restaurant, user: user, role: :owner) }
 
@@ -37,6 +41,15 @@ RSpec.describe "Webhooks Authentication", type: :request do
            headers: { "Authorization" => "Bearer #{api_key.raw_token}" }
 
       expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "rejects JWT tokens because webhooks are API-key-only" do
+      post "/api/v1/webhooks/reservations/book_init",
+           params: { restaurant_public_id: restaurant.public_id, phone: "123456" },
+           headers: { "Authorization" => "Bearer #{jwt_token}" }
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(JSON.parse(response.body)["error"]).to eq("Invalid or expired API key")
     end
   end
 

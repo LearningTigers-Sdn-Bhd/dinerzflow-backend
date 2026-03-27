@@ -4,10 +4,11 @@ require 'rails_helper'
 
 RSpec.describe "Api::V1::Restaurants::Vouchers::Analytics", type: :request do
   let(:user) { create(:user, role: :super_admin) }
-  let(:auth_header) do
+  let(:jwt_token) do
     token, _payload = Warden::JWTAuth::UserEncoder.new.call(user, :user, nil)
-    "Bearer #{token}"
+    token
   end
+  let(:api_key) { create(:api_key, user: user) }
   let(:restaurant) { create(:restaurant) }
   let(:restaurant_id) { restaurant.public_id }
   let!(:vouchers) { create_list(:voucher, 3, restaurant: restaurant) }
@@ -25,7 +26,7 @@ RSpec.describe "Api::V1::Restaurants::Vouchers::Analytics", type: :request do
     let(:path) { "/api/v1/restaurants/#{restaurant_id}/vouchers/analytics" }
 
     it "returns voucher analytics" do
-      get path, headers: { "Authorization" => auth_header }
+      get path, headers: { "Authorization" => "Bearer #{jwt_token}" }
 
       expect(response).to have_http_status(:ok)
       json = JSON.parse(response.body)
@@ -38,6 +39,15 @@ RSpec.describe "Api::V1::Restaurants::Vouchers::Analytics", type: :request do
       expect(json['data']['summary']['total_vouchers']).to eq(3)
       expect(json['data']['summary']['total_distributed']).to eq(3)
       expect(json['data']['summary']['total_redeemed']).to eq(3)
+    end
+
+    it "returns voucher analytics with API key auth" do
+      get path, headers: { "Authorization" => "Bearer #{api_key.raw_token}" }
+
+      expect(response).to have_http_status(:ok)
+      json = JSON.parse(response.body)
+      expect(json['success']).to be true
+      expect(json['data']['summary']['total_vouchers']).to eq(3)
     end
 
     it "requires authentication" do
