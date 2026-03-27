@@ -4,7 +4,7 @@ module Api
   module V1
     class BaseController < ApplicationController
       include ApiResponders
-      before_action :authenticate_user!
+      include RequestAuthenticator
 
       private
 

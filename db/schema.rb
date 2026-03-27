@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_26_053735) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_27_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -66,6 +66,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_26_053735) do
     t.bigint "redeemer_id"
     t.datetime "updated_at", null: false
     t.index ["customer_voucher_id"], name: "index_customer_voucher_redemptions_on_customer_voucher_id"
+    t.index ["redeemed_at"], name: "index_customer_voucher_redemptions_on_redeemed_at"
     t.index ["redeemer_id"], name: "index_customer_voucher_redemptions_on_redeemer_id"
   end
 
@@ -242,6 +243,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_26_053735) do
     t.integer "voucher_type", default: 0, null: false
     t.index ["deleted_at"], name: "index_vouchers_on_deleted_at"
     t.index ["public_id"], name: "index_vouchers_on_public_id", unique: true
+    t.index ["restaurant_id", "active_status", "deleted_at"], name: "index_vouchers_on_active_status_scope"
     t.index ["restaurant_id", "code"], name: "index_vouchers_on_restaurant_id_and_code", unique: true
     t.index ["restaurant_id"], name: "index_vouchers_on_restaurant_id"
   end

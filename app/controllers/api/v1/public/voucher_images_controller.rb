@@ -4,7 +4,7 @@ module Api
   module V1
     module Public
       class VoucherImagesController < BaseController
-        skip_before_action :authenticate_user! # Publicly accessible for image generation
+        skip_before_action :authenticate_request! # Publicly accessible for image generation
 
         def show
           cv = CustomerVoucher.find_by!(public_id: params[:id])

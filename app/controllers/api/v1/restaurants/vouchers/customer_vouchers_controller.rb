@@ -5,6 +5,7 @@ module Api
     module Restaurants
       module Vouchers
         class CustomerVouchersController < Api::V1::BaseController
+          auth_mode :jwt_or_api_key
           def index
             # Authorize based on the restaurant's vouchers
             restaurant = Restaurant.find_by(public_id: params[:restaurant_id]) || Restaurant.find(params[:restaurant_id])
