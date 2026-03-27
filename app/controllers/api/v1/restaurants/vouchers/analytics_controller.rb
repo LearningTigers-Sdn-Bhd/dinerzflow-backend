@@ -5,6 +5,7 @@ module Api
     module Restaurants
       module Vouchers
         class AnalyticsController < BaseController
+          auth_mode :jwt_or_api_key
           before_action :set_restaurant
 
           def index

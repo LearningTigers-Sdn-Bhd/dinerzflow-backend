@@ -59,3 +59,7 @@ parameter name: :user, in: :body, schema: { '$ref' => '#/components/schemas/logi
 - [ ] Specs pass (`bundle exec rspec`)
 - [ ] Swagger regenerated (`bundle exec rake rswag:specs:swaggerize`)
 - [ ] Updated `swagger/v1/swagger.yaml` committed
+
+## Authentication
+
+Authentication mode documentation has moved to `docs/authentication_modes.md`.
