@@ -10,6 +10,10 @@ module Restaurants
       index?
     end
 
+    def ownership?
+      index?
+    end
+
     def redeem?
       index?
     end

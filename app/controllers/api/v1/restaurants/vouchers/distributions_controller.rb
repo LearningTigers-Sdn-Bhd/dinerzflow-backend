@@ -5,6 +5,7 @@ module Api
     module Restaurants
       module Vouchers
         class DistributionsController < Api::V1::BaseController
+          auth_mode :jwt_or_api_key
           before_action :set_voucher, only: [ :to_all ]
 
           def distribute

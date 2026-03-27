@@ -18,6 +18,17 @@ module Vouchers
 
       customer = find_or_create_customer(phone: phone, name: name, email: email)
 
+      # Check count_limit before creating a new CustomerVoucher
+      if voucher.is_limited?
+        already_distributed = CustomerVoucher.where(voucher_id: voucher.id).count
+        if already_distributed >= voucher.count_limit
+          return {
+            success: false,
+            message: "Voucher \"#{voucher.name}\" has reached its distribution limit of #{voucher.count_limit}."
+          }
+        end
+      end
+
       # Returns existing if found, or creates new one.
       cv = CustomerVoucher.find_or_create_by(customer: customer, voucher: voucher)
 
@@ -88,7 +99,7 @@ module Vouchers
       # Return all public_ids for this customer's active vouchers at this restaurant.
       public_ids = CustomerVoucher.where(customer: customer, voucher: vouchers).pluck(:public_id)
 
-      { success: true, public_ids: public_ids, message: "All #{vouchers.count} active vouchers distributed to #{customer.phone}." }
+      { success: true, public_ids: public_ids, message: "All #{vouchers.count} active vouchers processed for #{customer.phone}." }
     end
 
     def distribute_to_all_customers(voucher_code:)
@@ -101,8 +112,10 @@ module Vouchers
 
       {
         success: true,
-        message: "Voucher #{voucher.code} distributed to all #{result[:customer_count]} customers.",
-        inserted_count: result[:distributed_count]
+        message: "Voucher #{voucher.code} distributed to #{result[:distributed_count]} customer(s) (#{result[:skipped_count]} skipped due to limit).",
+        inserted_count: result[:distributed_count],
+        skipped_count: result[:skipped_count],
+        skipped_customers: result[:skipped_customers]
       }
     end
 
@@ -121,8 +134,10 @@ module Vouchers
       result = perform_bulk_distribution(vouchers, customer_ids: customers.pluck(:id))
       {
         success: true,
-        message: "Distributed #{vouchers.count} voucher(s) to #{customers.count} customer(s).",
-        distributed_count: result[:distributed_count]
+        message: "Distributed #{result[:distributed_count]} assignment(s) across #{vouchers.count} voucher(s) to #{customers.count} customer(s).",
+        distributed_count: result[:distributed_count],
+        skipped_count: result[:skipped_count],
+        skipped_customers: result[:skipped_customers]
       }
     end
 
@@ -137,8 +152,10 @@ module Vouchers
 
       {
         success: true,
-        message: "Distributed #{vouchers.count} vouchers to #{result[:customer_count]} customers.",
-        total_inserted: result[:distributed_count]
+        message: "Distributed #{result[:distributed_count]} assignment(s) across #{vouchers.count} vouchers to #{result[:customer_count]} customers.",
+        total_inserted: result[:distributed_count],
+        skipped_count: result[:skipped_count],
+        skipped_customers: result[:skipped_customers]
       }
     end
 
@@ -241,14 +258,50 @@ module Vouchers
       target_customer_ids = customer_ids || @restaurant.customers.pluck(:id)
 
       if target_customer_ids.empty?
-        return { success: true, message: "No customers found for distribution.", distributed_count: 0, customer_count: 0 }
+        return { success: true, message: "No customers found for distribution.", distributed_count: 0, skipped_count: 0, skipped_customers: [], customer_count: 0 }
       end
 
       now = Time.current
       attributes = []
 
+      # Track customers skipped due to count_limit per voucher.
+      # skipped_customers is an array of { voucher_name, voucher_code, customers: [...] }
+      skipped_per_voucher = []
+
       vouchers.each do |voucher|
-        target_customer_ids.each do |customer_id|
+        capacity = remaining_capacity(voucher)
+
+        if capacity == 0
+          # All target customers are skipped for this voucher
+          skipped_customers_for_voucher = Customer.where(id: target_customer_ids).map do |c|
+            { public_id: c.public_id, name: c.name, phone: c.phone, email: c.email }
+          end
+          skipped_per_voucher << {
+            voucher_name: voucher.name,
+            voucher_code: voucher.code,
+            customers: skipped_customers_for_voucher
+          }
+          next
+        end
+
+        # Determine which customers to actually distribute to vs skip
+        if capacity < target_customer_ids.size
+          distribute_to_ids = target_customer_ids.first(capacity)
+          overflow_ids      = target_customer_ids.drop(capacity)
+
+          skipped_customers_for_voucher = Customer.where(id: overflow_ids).map do |c|
+            { public_id: c.public_id, name: c.name, phone: c.phone, email: c.email }
+          end
+          skipped_per_voucher << {
+            voucher_name: voucher.name,
+            voucher_code: voucher.code,
+            customers: skipped_customers_for_voucher
+          }
+        else
+          distribute_to_ids = target_customer_ids
+        end
+
+        distribute_to_ids.each do |customer_id|
           attributes << {
             customer_id: customer_id,
             voucher_id: voucher.id,
@@ -266,12 +319,24 @@ module Vouchers
         total_inserted += result.rows.length
       end
 
+      total_skipped = skipped_per_voucher.sum { |entry| entry[:customers].size }
+
       {
         success: true,
-        message: "Distributed #{vouchers.count} vouchers to #{target_customer_ids.count} customers.",
+        message: "Distributed #{total_inserted} assignments, #{total_skipped} skipped due to count limit.",
         distributed_count: total_inserted,
+        skipped_count: total_skipped,
+        skipped_customers: skipped_per_voucher,
         customer_count: target_customer_ids.count
       }
+    end
+
+    # Returns how many more CustomerVoucher rows can be created for this voucher.
+    # Returns Float::INFINITY for unlimited vouchers.
+    def remaining_capacity(voucher)
+      return Float::INFINITY unless voucher.is_limited?
+      distributed = CustomerVoucher.where(voucher_id: voucher.id).count
+      [ voucher.count_limit - distributed, 0 ].max
     end
 
     def find_restaurant(id)

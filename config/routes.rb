@@ -19,6 +19,8 @@ Rails.application.routes.draw do
           resources :webhook_endpoints, only: [ :index, :show ], param: :slug
           resources :vouchers, module: :vouchers do
             collection do
+              get "endpoints", to: "endpoints#index"
+              get "endpoints/:slug", to: "endpoints#show", as: :endpoint
               post :bulk_archive
               post :bulk_restore
               post :bulk_toggle_public
@@ -35,6 +37,7 @@ Rails.application.routes.draw do
               post :distribute, to: "distributions#distribute"
               post :distribute_all_to_all, to: "distributions#all_to_all"
               get :customer_vouchers, to: "customer_vouchers#index"
+              get :ownership
             end
 
             member do

@@ -257,19 +257,19 @@ RSpec.describe Vouchers::DistributionService, type: :service do
     end
   end
 
-  describe '#get_customer_distributed_vouchers' do
+  describe '#webhook_get_customer_distributed_vouchers' do
     let(:customer) { create(:customer, restaurant: restaurant, phone: phone) }
     let!(:cv) { create(:customer_voucher, customer: customer, voucher: voucher) }
 
     it 'returns active vouchers for the customer' do
-      result = subject.get_customer_distributed_vouchers(phone: phone)
+      result = subject.webhook_get_customer_distributed_vouchers(phone: phone)
       expect(result[:success]).to be true
       expect(result[:public_ids].first).to eq(cv.public_id)
     end
 
     it 'supports identification by id or public_id' do
-      result_by_id = subject.get_customer_distributed_vouchers(id: customer.id)
-      result_by_pub = subject.get_customer_distributed_vouchers(public_id: customer.public_id)
+      result_by_id = subject.webhook_get_customer_distributed_vouchers(id: customer.id)
+      result_by_pub = subject.webhook_get_customer_distributed_vouchers(public_id: customer.public_id)
 
       expect(result_by_id[:public_ids].length).to eq(1)
       expect(result_by_pub[:public_ids].length).to eq(1)
@@ -279,13 +279,13 @@ RSpec.describe Vouchers::DistributionService, type: :service do
       voucher.update(max_redemption: 1)
       create(:customer_voucher_redemption, customer_voucher: cv)
 
-      result = subject.get_customer_distributed_vouchers(phone: phone)
+      result = subject.webhook_get_customer_distributed_vouchers(phone: phone)
       expect(result[:public_ids]).to be_empty
     end
 
     it 'filters out inactive vouchers' do
       voucher.update(active_status: false)
-      result = subject.get_customer_distributed_vouchers(phone: phone)
+      result = subject.webhook_get_customer_distributed_vouchers(phone: phone)
       expect(result[:public_ids]).to be_empty
     end
   end
