@@ -46,6 +46,10 @@ module Restaurants
       destroy?
     end
 
+    def distribute?
+      update?
+    end
+
     def bulk_toggle_public?
       update?
     end

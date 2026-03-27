@@ -32,6 +32,7 @@ Rails.application.routes.draw do
               end
 
               # Authenticated Distribution (for system/staff use)
+              post :distribute, to: "distributions#distribute"
               post :distribute_all_to_all, to: "distributions#all_to_all"
               get :customer_vouchers, to: "customer_vouchers#index"
             end

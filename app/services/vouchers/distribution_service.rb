@@ -106,6 +106,26 @@ module Vouchers
       }
     end
 
+    def distribute_to_selected_customers(voucher_public_ids:, customer_public_ids:)
+      vouchers  = @restaurant.vouchers.where(public_id: voucher_public_ids)
+      customers = @restaurant.customers.where(public_id: customer_public_ids)
+
+      if vouchers.empty?
+        return { success: false, message: "No valid vouchers found for this restaurant." }
+      end
+
+      if customers.empty?
+        return { success: false, message: "No valid customers found for this restaurant." }
+      end
+
+      result = perform_bulk_distribution(vouchers, customer_ids: customers.pluck(:id))
+      {
+        success: true,
+        message: "Distributed #{vouchers.count} voucher(s) to #{customers.count} customer(s).",
+        distributed_count: result[:distributed_count]
+      }
+    end
+
     def distribute_all_to_all_customers
       vouchers = @restaurant.vouchers.active
 

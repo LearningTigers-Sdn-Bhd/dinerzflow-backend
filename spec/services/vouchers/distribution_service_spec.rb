@@ -169,6 +169,80 @@ RSpec.describe Vouchers::DistributionService, type: :service do
     end
   end
 
+  describe '#distribute_to_selected_customers' do
+    let!(:voucher2) { create(:voucher, restaurant: restaurant, active_status: true) }
+    let!(:customer1) { create(:customer, restaurant: restaurant) }
+    let!(:customer2) { create(:customer, restaurant: restaurant) }
+
+    it 'happy path: 2 vouchers × 2 customers = 4 inserts' do
+      expect {
+        result = subject.distribute_to_selected_customers(
+          voucher_public_ids: [ voucher.public_id, voucher2.public_id ],
+          customer_public_ids: [ customer1.public_id, customer2.public_id ]
+        )
+        expect(result[:success]).to be true
+        expect(result[:distributed_count]).to eq(4)
+      }.to change(CustomerVoucher, :count).by(4)
+    end
+
+    it 'is idempotent — calling twice does not duplicate records' do
+      args = {
+        voucher_public_ids: [ voucher.public_id ],
+        customer_public_ids: [ customer1.public_id ]
+      }
+
+      subject.distribute_to_selected_customers(**args)
+
+      expect {
+        result = subject.distribute_to_selected_customers(**args)
+        expect(result[:success]).to be true
+        expect(result[:distributed_count]).to eq(0)
+      }.not_to change(CustomerVoucher, :count)
+    end
+
+    it 'returns success: false when voucher public_ids do not belong to restaurant' do
+      other_voucher = create(:voucher)
+
+      result = subject.distribute_to_selected_customers(
+        voucher_public_ids: [ other_voucher.public_id ],
+        customer_public_ids: [ customer1.public_id ]
+      )
+
+      expect(result[:success]).to be false
+      expect(result[:message]).to include("No valid vouchers")
+    end
+
+    it 'returns success: false when customer public_ids do not belong to restaurant' do
+      other_customer = create(:customer)
+
+      result = subject.distribute_to_selected_customers(
+        voucher_public_ids: [ voucher.public_id ],
+        customer_public_ids: [ other_customer.public_id ]
+      )
+
+      expect(result[:success]).to be false
+      expect(result[:message]).to include("No valid customers")
+    end
+
+    it 'returns success: false when resolved vouchers list is empty' do
+      result = subject.distribute_to_selected_customers(
+        voucher_public_ids: [ "nonexistent-public-id" ],
+        customer_public_ids: [ customer1.public_id ]
+      )
+
+      expect(result[:success]).to be false
+    end
+
+    it 'returns success: false when resolved customers list is empty' do
+      result = subject.distribute_to_selected_customers(
+        voucher_public_ids: [ voucher.public_id ],
+        customer_public_ids: [ "nonexistent-public-id" ]
+      )
+
+      expect(result[:success]).to be false
+    end
+  end
+
   describe '#distribute_all_to_all_customers' do
     let!(:voucher2) { create(:voucher, restaurant: restaurant, active_status: true) }
     let!(:customer1) { create(:customer, restaurant: restaurant) }
