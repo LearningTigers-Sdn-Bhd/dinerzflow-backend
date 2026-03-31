@@ -6,7 +6,7 @@ RSpec.describe Vouchers::DistributionService do
   let(:restaurant) { create(:restaurant) }
   let(:service) { described_class.new(restaurant_id: restaurant.id) }
   let(:voucher) { create(:voucher, restaurant: restaurant) }
-  let(:customer) { create(:customer, restaurant: restaurant) }
+  let(:customer) { create(:customer, restaurant: restaurant, name: "John Doe", phone: "123456789") }
   let(:webhook_url) { "https://example.com/voucher-webhook" }
 
   before do
@@ -30,8 +30,9 @@ RSpec.describe Vouchers::DistributionService do
           webhook_url,
           "send_voucher",
           hash_including(
-            receiver_phones: [customer.phone],
-            voucher_public_ids: [voucher.public_id]
+            receivers: [{ name: "John Doe", phone: "123456789" }],
+            voucher_public_ids: [voucher.public_id],
+            event_message: "festives"
           )
         )
       end
@@ -47,8 +48,9 @@ RSpec.describe Vouchers::DistributionService do
           webhook_url,
           "send_voucher",
           hash_including(
-            receiver_phones: [customer.phone],
-            voucher_public_ids: [voucher.public_id]
+            receivers: [{ name: "John Doe", phone: "123456789" }],
+            voucher_public_ids: [voucher.public_id],
+            event_message: "festives"
           )
         )
       end
@@ -65,8 +67,9 @@ RSpec.describe Vouchers::DistributionService do
           webhook_url,
           "send_voucher",
           hash_including(
-            receiver_phones: [customer.phone],
-            voucher_public_ids: [voucher.public_id]
+            receivers: [{ name: "John Doe", phone: "123456789" }],
+            voucher_public_ids: [voucher.public_id],
+            event_message: "festives"
           )
         )
       end
