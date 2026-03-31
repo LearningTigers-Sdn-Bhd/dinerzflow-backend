@@ -17,11 +17,15 @@ module Webhooks
           response_scenarios: [
             {
               label: "Success",
-              body: { exists: true, success: true, message: "Customer is valid for booking" }
+              body: { exists: true, name: "John Doe", success: true, message: "Customer is valid for booking" }
             },
             {
               label: "Unauthorized",
               body: { error: "Invalid or expired API key" }
+            },
+            {
+              label: "Forbidden",
+              body: { message: "You do not have access to this restaurant", success: false }
             }
           ]
         },

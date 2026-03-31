@@ -16,7 +16,9 @@ module Api
           result = service.register_customer(
             phone: params[:phone],
             name: params[:name],
-            email: params[:email]
+            email: params[:email],
+            age: params[:age],
+            gender: params[:gender]
           )
 
           render json: result, status: :ok
