@@ -11,7 +11,7 @@ module Api
           def create
             authorize Voucher, :redeem?, policy_class: ::Restaurants::VoucherPolicy
 
-            service = ::Vouchers::DistributionService.new(restaurant_id: @restaurant.id)
+            service = ::Vouchers::RedemptionService.new(restaurant_id: @restaurant.id)
             result = service.redeem(
               public_id: params[:public_id],
               redeemer_id: current_user.id,
@@ -30,7 +30,7 @@ module Api
           def verify
             authorize Voucher, :redeem?, policy_class: ::Restaurants::VoucherPolicy
 
-            service = ::Vouchers::DistributionService.new(restaurant_id: @restaurant.id)
+            service = ::Vouchers::RedemptionService.new(restaurant_id: @restaurant.id)
             result = service.verify(public_id: params[:id])
 
             if result[:success]

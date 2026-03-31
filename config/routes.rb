@@ -17,6 +17,9 @@ Rails.application.routes.draw do
           end
           resources :restaurant_features, path: :features, only: [ :index, :show, :update, :destroy ]
           resources :webhook_endpoints, only: [ :index, :show ], param: :slug
+          resources :outbound_endpoints, only: [ :index ] do
+            patch :update, on: :collection
+          end
           resources :vouchers, module: :vouchers do
             collection do
               get "endpoints", to: "endpoints#index"

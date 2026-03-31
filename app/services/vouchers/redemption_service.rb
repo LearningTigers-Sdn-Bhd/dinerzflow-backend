@@ -1,0 +1,74 @@
+# frozen_string_literal: true
+
+module Vouchers
+  class RedemptionService
+    def initialize(restaurant_id:)
+      @restaurant = find_restaurant(restaurant_id)
+    end
+
+    def verify(public_id:)
+      cv = CustomerVoucher.joins(:voucher)
+                          .where(vouchers: { restaurant_id: @restaurant.id })
+                          .find_by(public_id: public_id)
+
+      return { success: false, message: "Voucher not found." } unless cv
+      return { success: false, message: "Voucher is expired or inactive." } unless cv.voucher.active_status && cv.voucher.kept?
+
+      if cv.can_redeem?
+        {
+          success: true,
+          data: {
+            public_id: cv.public_id,
+            customer: {
+              name: cv.customer.name,
+              email: cv.customer.email,
+              phone: cv.customer.phone
+            },
+            voucher: {
+              name: cv.voucher.name,
+              code: cv.voucher.code,
+              voucher_type: cv.voucher.voucher_type,
+              value: cv.voucher.value,
+              description: cv.voucher.description
+            },
+            available_redemptions: cv.available_redemptions
+          }
+        }
+      else
+        { success: false, message: "Maximum redemptions reached." }
+      end
+    end
+
+    def redeem(public_id:, redeemer_id: nil, original_amount: nil, final_amount: nil, discounted_amount: nil)
+      cv = CustomerVoucher.find_by(public_id: public_id)
+      return { success: false, message: "Voucher not found." } unless cv
+      return { success: false, message: "Voucher is expired or inactive." } unless cv.voucher.active_status && cv.voucher.kept?
+
+      if cv.can_redeem?
+        redemption = cv.redemptions.new(
+          redeemer_id: redeemer_id,
+          original_transaction_amount: original_amount,
+          final_transaction_amount: final_amount,
+          discounted_transaction_amount: discounted_amount
+        )
+
+        if redemption.save
+          { success: true, message: "Redemption successful. Remaining: #{cv.available_redemptions}" }
+        else
+          { success: false, message: redemption.errors.full_messages.to_sentence }
+        end
+      else
+        { success: false, message: "Maximum redemptions reached." }
+      end
+    end
+
+    private
+
+    def find_restaurant(id)
+      Restaurant.find_by(public_id: id) ||
+        Restaurant.find_by(slug: id) ||
+        Restaurant.find_by(id: id) ||
+        raise(ActiveRecord::RecordNotFound, "Restaurant not found with id: #{id}")
+    end
+  end
+end

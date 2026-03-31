@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_27_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_31_033915) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -111,6 +111,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_27_000001) do
     t.index ["imageable_type", "imageable_id"], name: "index_images_on_imageable"
   end
 
+  create_table "outbound_webhooks", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "feature"
+    t.bigint "restaurant_id", null: false
+    t.datetime "updated_at", null: false
+    t.string "webhook_url"
+    t.index ["restaurant_id"], name: "index_outbound_webhooks_on_restaurant_id"
+  end
+
   create_table "reservation_tables", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "reservation_id", null: false
@@ -163,7 +172,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_27_000001) do
     t.uuid "public_id", default: -> { "gen_random_uuid()" }, null: false
     t.string "slug", null: false
     t.datetime "updated_at", null: false
-    t.string "webhook_url"
     t.index ["deleted_at"], name: "index_restaurants_on_deleted_at"
     t.index ["public_id"], name: "index_restaurants_on_public_id", unique: true
     t.index ["slug"], name: "index_restaurants_on_slug", unique: true
@@ -258,6 +266,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_27_000001) do
   add_foreign_key "customer_vouchers", "customers"
   add_foreign_key "customer_vouchers", "vouchers"
   add_foreign_key "customers", "restaurants"
+  add_foreign_key "outbound_webhooks", "restaurants"
   add_foreign_key "reservation_tables", "reservations"
   add_foreign_key "reservation_tables", "tables"
   add_foreign_key "reservations", "customers"

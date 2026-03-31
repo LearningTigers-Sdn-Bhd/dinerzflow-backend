@@ -14,7 +14,7 @@ module Api
         if @api_key.save
           render json: format_api_key(@api_key, include_raw: true), status: :created
         else
-          render json: { errors: @api_key.errors.full_messages }, status: :unprocessable_entity
+          render json: { errors: @api_key.errors.full_messages }, status: :unprocessable_content
         end
       end
 
