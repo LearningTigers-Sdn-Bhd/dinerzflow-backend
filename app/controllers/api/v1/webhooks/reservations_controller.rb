@@ -44,7 +44,7 @@ module Api
         private
 
         def customer_params
-          params.fetch(:customer, {}).permit(:name, :email, :phone)
+          params.fetch(:customer, {}).permit(:name, :email, :phone, :age, :gender)
         end
 
         def reservation_params

@@ -41,8 +41,10 @@ module Webhooks
             restaurant_public_id: "string",
             customer: {
               phone: "string",
-              name: "string",
-              email: "string (optional)"
+              name: "string (optional, defaults to 'New Guest')",
+              email: "string (optional)",
+              age: "integer (optional, 1-99)",
+              gender: "string (optional, male|female|other)"
             },
             reservation: {
               party_size: 2,
@@ -56,7 +58,10 @@ module Webhooks
             }
           },
           optional_fields: [
+            "customer.name",
             "customer.email",
+            "customer.age",
+            "customer.gender",
             "reservation.preferred_time",
             "reservation.breakfast_preferred_time",
             "reservation.lunch_preferred_time",
