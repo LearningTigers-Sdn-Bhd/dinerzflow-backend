@@ -15,13 +15,14 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
   describe "Onboarding Webhooks" do
     describe "POST /api/v1/webhooks/onboarding/validate_customer" do
       it "returns exists true and success info if customer exists" do
-        create(:customer, restaurant: restaurant, phone: phone)
+        create(:customer, restaurant: restaurant, phone: phone, name: "John Doe")
         post "/api/v1/webhooks/onboarding/validate_customer",
              params: { restaurant_public_id: restaurant_public_id, phone: phone },
              headers: headers
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json['exists']).to eq(true)
+        expect(json['name']).to eq("John Doe")
         expect(json['success']).to eq(true)
         expect(json['message']).to eq("Customer found.")
       end
@@ -33,12 +34,32 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json['exists']).to eq(false)
+        expect(json['name']).to be_nil
         expect(json['success']).to eq(true)
         expect(json['message']).to eq("Customer not found.")
       end
     end
 
     describe "POST /api/v1/webhooks/onboarding/register" do
+      it "registers a new customer with age and gender" do
+        new_phone = '5555551234'
+        post "/api/v1/webhooks/onboarding/register",
+             params: {
+               restaurant_public_id: restaurant_public_id,
+               phone: new_phone,
+               name: 'Profile User',
+               age: 30,
+               gender: 'MALE'
+             },
+             headers: headers
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+        expect(json['success']).to eq(true)
+        expect(json['customer']['phone']).to eq(new_phone)
+        expect(json['customer']['age']).to eq(30)
+        expect(json['customer']['gender']).to eq('male') # Should be lowercased
+      end
+
       it "registers a new customer" do
         new_phone = '5555555555'
         post "/api/v1/webhooks/onboarding/register",

@@ -17,11 +17,11 @@ module Webhooks
           response_scenarios: [
             {
               label: "Success (Customer Found)",
-              body: { exists: true, success: true, message: "Customer found" }
+              body: { exists: true, name: "John Doe", success: true, message: "Customer found" }
             },
             {
               label: "Success (Not Found)",
-              body: { exists: false, success: true, message: "Customer not found" }
+              body: { exists: false, name: nil, success: true, message: "Customer not found" }
             },
             {
               label: "Unauthorized",
@@ -29,7 +29,7 @@ module Webhooks
             },
             {
               label: "Forbidden",
-              body: { error: "You do not have access to this restaurant" }
+              body: { message: "You do not have access to this restaurant", success: false }
             }
           ]
         },
@@ -45,9 +45,11 @@ module Webhooks
             restaurant_public_id: "string",
             phone: "string",
             name: "string (optional, defaults to 'New Guest')",
-            email: "string (optional)"
+            email: "string (optional)",
+            age: "integer (optional, 1-99)",
+            gender: "string (optional, male|female|other)"
           },
-          optional_fields: [ "name", "email" ],
+          optional_fields: [ "name", "email", "age", "gender" ],
           response_scenarios: [
             {
               label: "Success (Registered)",
@@ -58,7 +60,9 @@ module Webhooks
                   public_id: "cust_123",
                   name: "John Doe",
                   phone: "+1234567890",
-                  email: "john@example.com"
+                  email: "john@example.com",
+                  age: 25,
+                  gender: "male"
                 }
               }
             },
