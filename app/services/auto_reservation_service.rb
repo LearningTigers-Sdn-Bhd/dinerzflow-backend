@@ -252,7 +252,9 @@ class AutoReservationService
     @onboarding_service.find_or_create_customer(
       phone: params[:phone],
       name: params[:name],
-      email: params[:email]
+      email: params[:email],
+      age: params[:age],
+      gender: params[:gender]
     )
   end
 
