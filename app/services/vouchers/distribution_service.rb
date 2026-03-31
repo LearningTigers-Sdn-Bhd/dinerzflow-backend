@@ -85,7 +85,7 @@ module Vouchers
 
       if result[:distributed_count].positive?
         dispatch_send_voucher(
-          receiver_phones: customers.pluck(:phone),
+          customers: customers,
           voucher_public_ids: [ voucher.public_id ]
         )
       end
@@ -116,7 +116,7 @@ module Vouchers
 
       if result[:distributed_count].positive?
         dispatch_send_voucher(
-          receiver_phones: customers.pluck(:phone),
+          customers: customers,
           voucher_public_ids: vouchers.pluck(:public_id)
         )
       end
@@ -143,7 +143,7 @@ module Vouchers
 
       if result[:distributed_count].positive?
         dispatch_send_voucher(
-          receiver_phones: customers.pluck(:phone),
+          customers: customers,
           voucher_public_ids: vouchers.pluck(:public_id)
         )
       end
@@ -185,16 +185,19 @@ module Vouchers
 
     private
 
-    def dispatch_send_voucher(receiver_phones:, voucher_public_ids:)
+    def dispatch_send_voucher(customers:, voucher_public_ids:)
       webhook = @restaurant.outbound_webhooks.find_by(feature: :voucher)
       return unless webhook&.webhook_url.present?
+
+      receivers = customers.map { |c| { name: c.name, phone: c.phone } }
 
       Webhooks::DispatchJob.perform_later(
         webhook.webhook_url,
         "send_voucher",
         {
-          receiver_phones: receiver_phones,
-          voucher_public_ids: voucher_public_ids
+          receivers: receivers,
+          voucher_public_ids: voucher_public_ids,
+          event_message: "festives"
         }
       )
     end
