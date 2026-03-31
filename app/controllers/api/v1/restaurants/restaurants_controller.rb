@@ -168,7 +168,7 @@ module Api
 
         def restaurant_params
           params.require(:restaurant).permit(
-            :name, :slug, :description, :active_status, :webhook_url,
+            :name, :slug, :description, :active_status,
             custom_labels_attributes: [ :id, :label, :_destroy ],
             restaurant_features_attributes: [ :id, :feature, :_destroy, config: {} ]
           )
@@ -194,7 +194,6 @@ module Api
             description: restaurant.description,
             active_status: restaurant.active_status,
             payment_status: restaurant.payment_status,
-            webhook_url: restaurant.webhook_url,
             deleted_at: restaurant.deleted_at,
             created_at: restaurant.created_at,
             updated_at: restaurant.updated_at,

@@ -1,0 +1,57 @@
+# frozen_string_literal: true
+
+require 'rails_helper'
+
+RSpec.describe Vouchers::RedemptionService, type: :service do
+  let(:restaurant) { create(:restaurant) }
+  let!(:voucher) { create(:voucher, restaurant: restaurant, code: 'WELCOME10', active_status: true, max_redemption: 1) }
+  let(:customer) { create(:customer, restaurant: restaurant) }
+  let(:cv) { create(:customer_voucher, customer: customer, voucher: voucher) }
+
+  subject { described_class.new(restaurant_id: restaurant.id) }
+
+  describe '#verify' do
+    it 'returns voucher data if valid' do
+      result = subject.verify(public_id: cv.public_id)
+      expect(result[:success]).to be true
+      expect(result[:data][:public_id]).to eq(cv.public_id)
+      expect(result[:data][:voucher][:code]).to eq(voucher.code)
+    end
+
+    it 'returns success false if voucher not found' do
+      result = subject.verify(public_id: 'invalid')
+      expect(result[:success]).to be false
+      expect(result[:message]).to eq("Voucher not found.")
+    end
+
+    it 'returns success false if maximum redemptions reached' do
+      create(:customer_voucher_redemption, customer_voucher: cv)
+      result = subject.verify(public_id: cv.public_id)
+      expect(result[:success]).to be false
+      expect(result[:message]).to eq("Maximum redemptions reached.")
+    end
+  end
+
+  describe '#redeem' do
+    context 'when redemption is valid' do
+      it 'creates a redemption record' do
+        expect {
+          result = subject.redeem(public_id: cv.public_id)
+          expect(result[:success]).to be true
+        }.to change(CustomerVoucherRedemption, :count).by(1)
+      end
+    end
+
+    context 'when maximum redemptions reached' do
+      before do
+        create(:customer_voucher_redemption, customer_voucher: cv)
+      end
+
+      it 'fails to redeem' do
+        result = subject.redeem(public_id: cv.public_id)
+        expect(result[:success]).to be false
+        expect(result[:message]).to eq("Maximum redemptions reached.")
+      end
+    end
+  end
+end

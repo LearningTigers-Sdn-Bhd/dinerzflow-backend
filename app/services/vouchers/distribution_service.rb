@@ -7,6 +7,7 @@ module Vouchers
       @onboarding_service = Customers::OnboardingService.new(restaurant_id: restaurant_id)
     end
 
+    # Webhook: Distribute a single voucher to a specific customer.
     def distribute_to_customer(phone:, name: nil, email: nil, voucher_code: nil, voucher_id: nil)
       vouchers = resolve_vouchers(codes: [ voucher_code ], ids: [ voucher_id ])
       voucher = vouchers.first
@@ -17,28 +18,20 @@ module Vouchers
       end
 
       customer = find_or_create_customer(phone: phone, name: name, email: email)
+      result = perform_bulk_distribution([ voucher ], customer_ids: [ customer.id ])
 
-      # Check count_limit before creating a new CustomerVoucher
-      if voucher.is_limited?
-        already_distributed = CustomerVoucher.where(voucher_id: voucher.id).count
-        if already_distributed >= voucher.count_limit
-          return {
-            success: false,
-            message: "Voucher \"#{voucher.name}\" has reached its distribution limit of #{voucher.count_limit}."
-          }
-        end
-      end
-
-      # Returns existing if found, or creates new one.
-      cv = CustomerVoucher.find_or_create_by(customer: customer, voucher: voucher)
-
-      if cv.persisted?
+      if result[:distributed_count].positive?
+        # Fetch the newly created (or existing) CustomerVoucher to get its public_id
+        cv = CustomerVoucher.find_by(customer: customer, voucher: voucher)
         { success: true, public_id: cv.public_id, message: "Voucher successfully distributed to #{customer.phone}." }
+      elsif result[:skipped_count].positive?
+        { success: false, message: "Voucher \"#{voucher.name}\" has reached its distribution limit." }
       else
-        { success: false, message: cv.errors.full_messages.to_sentence }
+        { success: false, message: "Distribution failed." }
       end
     end
 
+    # Webhook: Distribute multiple vouchers to a specific customer.
     def bulk_distribute_to_customer(phone:, name: nil, email: nil, voucher_codes: [], voucher_ids: [])
       vouchers = resolve_vouchers(codes: voucher_codes, ids: voucher_ids)
 
@@ -47,68 +40,55 @@ module Vouchers
       end
 
       customer = find_or_create_customer(phone: phone, name: name, email: email)
-
       perform_bulk_distribution(vouchers, customer_ids: [ customer.id ])
 
-      # Fetch only public_ids for the distributed vouchers
+      # Fetch public_ids for all target vouchers for this customer
       public_ids = CustomerVoucher.where(customer: customer, voucher: vouchers).pluck(:public_id)
 
       {
         success: true,
-        message: "#{public_ids.count} vouchers distributed to #{customer.phone}.",
+        message: "#{public_ids.count} vouchers processed for #{customer.phone}.",
         public_ids: public_ids,
         customer_phone: customer.phone
       }
     end
 
-    def bulk_distribute_to_all_customers(voucher_codes: [], voucher_ids: [])
-      vouchers = resolve_vouchers(codes: voucher_codes, ids: voucher_ids)
-
-      if vouchers.empty?
-        return { success: false, message: "No active vouchers found for distribution." }
-      end
-
-      perform_bulk_distribution(vouchers) # customer_ids: nil handles "all customers"
-    end
-
-    def system_distribution(customer_ids: [], voucher_codes: [], voucher_ids: [])
-      vouchers = resolve_vouchers(codes: voucher_codes, ids: voucher_ids)
-
-      # Ensure customer_ids belong to this restaurant
-      valid_customer_ids = @restaurant.customers.where(id: customer_ids).pluck(:id)
-
-      if vouchers.empty? || valid_customer_ids.empty?
-        return { success: false, message: "No valid vouchers or customers found for distribution." }
-      end
-
-      perform_bulk_distribution(vouchers, customer_ids: valid_customer_ids)
-    end
-
+    # Webhook: Distribute all active vouchers to a specific customer.
     def distribute_all_to_customer(phone:, name: nil, email: nil)
       vouchers = @restaurant.vouchers.active
 
       if vouchers.empty?
-        return { success: false, message: "No active vouchers available for distribution at this restaurant." }
+        return { success: false, message: "No active vouchers available for distribution." }
       end
 
       customer = find_or_create_customer(phone: phone, name: name, email: email)
-
-      # Using insert_all via the helper for consistency
       perform_bulk_distribution(vouchers, customer_ids: [ customer.id ])
 
-      # Return all public_ids for this customer's active vouchers at this restaurant.
       public_ids = CustomerVoucher.where(customer: customer, voucher: vouchers).pluck(:public_id)
 
-      { success: true, public_ids: public_ids, message: "All #{vouchers.count} active vouchers processed for #{customer.phone}." }
+      {
+        success: true,
+        public_ids: public_ids,
+        message: "All #{vouchers.count} active vouchers processed for #{customer.phone}."
+      }
     end
 
+    # System: Distribute a single voucher to all customers of the restaurant.
     def distribute_to_all_customers(voucher_code:)
       vouchers = resolve_vouchers(codes: [ voucher_code ])
       voucher = vouchers.first
 
       return { success: false, message: "Voucher not found or inactive." } unless voucher
 
-      result = perform_bulk_distribution([ voucher ])
+      customers = @restaurant.customers
+      result = perform_bulk_distribution([ voucher ], customer_ids: customers.pluck(:id))
+
+      if result[:distributed_count].positive?
+        dispatch_send_voucher(
+          receiver_phones: customers.pluck(:phone),
+          voucher_public_ids: [ voucher.public_id ]
+        )
+      end
 
       {
         success: true,
@@ -119,133 +99,105 @@ module Vouchers
       }
     end
 
+    # System: Distribute specific vouchers to a specific list of customers.
     def distribute_to_selected_customers(voucher_public_ids:, customer_public_ids:)
-      vouchers  = @restaurant.vouchers.where(public_id: voucher_public_ids)
+      vouchers  = @restaurant.vouchers.active.where(public_id: voucher_public_ids)
       customers = @restaurant.customers.where(public_id: customer_public_ids)
 
       if vouchers.empty?
-        return { success: false, message: "No valid vouchers found for this restaurant." }
+        return { success: false, message: "No valid vouchers found." }
       end
 
       if customers.empty?
-        return { success: false, message: "No valid customers found for this restaurant." }
+        return { success: false, message: "No valid customers found." }
       end
 
       result = perform_bulk_distribution(vouchers, customer_ids: customers.pluck(:id))
+
+      if result[:distributed_count].positive?
+        dispatch_send_voucher(
+          receiver_phones: customers.pluck(:phone),
+          voucher_public_ids: vouchers.pluck(:public_id)
+        )
+      end
+
       {
         success: true,
-        message: "Distributed #{result[:distributed_count]} assignment(s) across #{vouchers.count} voucher(s) to #{customers.count} customer(s).",
+        message: "Processed #{vouchers.count} voucher(s) for #{customers.count} customer(s).",
         distributed_count: result[:distributed_count],
         skipped_count: result[:skipped_count],
         skipped_customers: result[:skipped_customers]
       }
     end
 
+    # System: Distribute all active vouchers to all customers.
     def distribute_all_to_all_customers
       vouchers = @restaurant.vouchers.active
+      customers = @restaurant.customers
 
       if vouchers.empty?
         return { success: false, message: "No active vouchers found." }
       end
 
-      result = perform_bulk_distribution(vouchers)
+      result = perform_bulk_distribution(vouchers, customer_ids: customers.pluck(:id))
+
+      if result[:distributed_count].positive?
+        dispatch_send_voucher(
+          receiver_phones: customers.pluck(:phone),
+          voucher_public_ids: vouchers.pluck(:public_id)
+        )
+      end
 
       {
         success: true,
-        message: "Distributed #{result[:distributed_count]} assignment(s) across #{vouchers.count} vouchers to #{result[:customer_count]} customers.",
+        message: "Distributed #{result[:distributed_count]} assignment(s) across #{vouchers.count} vouchers.",
         total_inserted: result[:distributed_count],
         skipped_count: result[:skipped_count],
         skipped_customers: result[:skipped_customers]
       }
     end
 
-    def verify(public_id:)
-      cv = CustomerVoucher.joins(:voucher).where(vouchers: { restaurant_id: @restaurant.id }).find_by(public_id: public_id)
-      return { success: false, message: "Voucher not found." } unless cv
-      return { success: false, message: "Voucher is expired or inactive." } unless cv.voucher.active_status && cv.voucher.kept?
-
-      if cv.can_redeem?
-        {
-          success: true,
-          data: {
-            public_id: cv.public_id,
-            customer: {
-              name: cv.customer.name,
-              email: cv.customer.email,
-              phone: cv.customer.phone
-            },
-            voucher: {
-              name: cv.voucher.name,
-              code: cv.voucher.code,
-              voucher_type: cv.voucher.voucher_type,
-              value: cv.voucher.value,
-              description: cv.voucher.description
-            },
-            available_redemptions: cv.available_redemptions
-          }
-        }
-      else
-        { success: false, message: "Maximum redemptions reached." }
-      end
-    end
-
-    def redeem(public_id:, redeemer_id: nil, original_amount: nil, final_amount: nil, discounted_amount: nil)
-      cv = CustomerVoucher.find_by(public_id: public_id)
-      return { success: false, message: "Voucher not found." } unless cv
-      return { success: false, message: "Voucher is expired or inactive." } unless cv.voucher.active_status && cv.voucher.kept?
-
-      if cv.can_redeem?
-        redemption = cv.redemptions.new(
-          redeemer_id: redeemer_id,
-          original_transaction_amount: original_amount,
-          final_transaction_amount: final_amount,
-          discounted_transaction_amount: discounted_amount
-        )
-
-        if redemption.save
-          { success: true, message: "Redemption successful. Remaining: #{cv.available_redemptions}" }
-        else
-          { success: false, message: redemption.errors.full_messages.to_sentence }
-        end
-      else
-        { success: false, message: "Maximum redemptions reached." }
-      end
-    end
-
-    def system_get_customer_distributed_vouchers(phone: nil, id: nil, public_id: nil)
+    # System & Webhook: Fetch all redeemable vouchers for a customer.
+    def get_customer_vouchers(phone: nil, id: nil, public_id: nil, full_details: false)
       customer = resolve_customer(phone: phone, id: id, public_id: public_id)
 
       unless customer
         id_info = public_id ? "Public ID: #{public_id}" : "Phone: #{phone}"
-        return { success: false, message: "Customer not found (#{id_info}).", vouchers: [] }
+        return { success: false, message: "Customer not found (#{id_info}).", vouchers: [], public_ids: [] }
       end
 
-      vouchers = fetch_redeemable_vouchers_for_customer(customer)
-      {
+      vouchers_data = fetch_redeemable_vouchers_for_customer(customer)
+
+      result = {
         success: true,
-        vouchers: vouchers,
         customer: { id: customer.id, public_id: customer.public_id, phone: customer.phone },
-        message: "Found #{vouchers.count} redeemable vouchers for this customer."
+        message: "Found #{vouchers_data.count} redeemable vouchers."
       }
-    end
 
-    def webhook_get_customer_distributed_vouchers(phone: nil, id: nil, public_id: nil)
-      customer = resolve_customer(phone: phone, id: id, public_id: public_id)
-
-      unless customer
-        id_info = public_id ? "Public ID: #{public_id}" : "Phone: #{phone}"
-        return { success: false, message: "Customer not found (#{id_info}).", public_ids: [] }
+      if full_details
+        result[:vouchers] = vouchers_data
+      else
+        result[:public_ids] = vouchers_data.map { |v| v[:public_id] }
       end
 
-      vouchers = fetch_redeemable_vouchers_for_customer(customer)
-      {
-        success: true,
-        public_ids: vouchers.map { |v| v[:public_id] },
-        message: "Found #{vouchers.count} redeemable vouchers for this customer."
-      }
+      result
     end
 
     private
+
+    def dispatch_send_voucher(receiver_phones:, voucher_public_ids:)
+      webhook = @restaurant.outbound_webhooks.find_by(feature: :voucher)
+      return unless webhook&.webhook_url.present?
+
+      Webhooks::DispatchJob.perform_later(
+        webhook.webhook_url,
+        "send_voucher",
+        {
+          receiver_phones: receiver_phones,
+          voucher_public_ids: voucher_public_ids
+        }
+      )
+    end
 
     def resolve_vouchers(codes: [], ids: [])
       vouchers_by_code = @restaurant.vouchers.active.where(code: Array(codes).map(&:presence).compact.map(&:upcase))
@@ -256,52 +208,51 @@ module Vouchers
 
     def perform_bulk_distribution(vouchers, customer_ids: nil)
       target_customer_ids = customer_ids || @restaurant.customers.pluck(:id)
+      return empty_distribution_result if target_customer_ids.empty?
 
-      if target_customer_ids.empty?
-        return { success: true, message: "No customers found for distribution.", distributed_count: 0, skipped_count: 0, skipped_customers: [], customer_count: 0 }
-      end
+      distribution_data = build_distribution_data(vouchers, target_customer_ids)
+      total_inserted = execute_batch_insert(distribution_data[:attributes])
 
+      {
+        success: true,
+        distributed_count: total_inserted,
+        skipped_count: distribution_data[:total_skipped],
+        skipped_customers: distribution_data[:skipped_per_voucher],
+        customer_count: target_customer_ids.count
+      }
+    end
+
+    def build_distribution_data(vouchers, target_customer_ids)
       now = Time.current
       attributes = []
-
-      # Track customers skipped due to count_limit per voucher.
-      # skipped_customers is an array of { voucher_name, voucher_code, customers: [...] }
       skipped_per_voucher = []
+      total_skipped = 0
 
       vouchers.each do |voucher|
         capacity = remaining_capacity(voucher)
 
-        if capacity == 0
-          # All target customers are skipped for this voucher
-          skipped_customers_for_voucher = Customer.where(id: target_customer_ids).map do |c|
-            { public_id: c.public_id, name: c.name, phone: c.phone, email: c.email }
-          end
-          skipped_per_voucher << {
-            voucher_name: voucher.name,
-            voucher_code: voucher.code,
-            customers: skipped_customers_for_voucher
-          }
+        if capacity <= 0
+          skipped = capture_skipped_customers(voucher, target_customer_ids)
+          skipped_per_voucher << skipped
+          total_skipped += skipped[:customers].size
           next
         end
 
-        # Determine which customers to actually distribute to vs skip
-        if capacity < target_customer_ids.size
-          distribute_to_ids = target_customer_ids.first(capacity)
-          overflow_ids      = target_customer_ids.drop(capacity)
-
-          skipped_customers_for_voucher = Customer.where(id: overflow_ids).map do |c|
-            { public_id: c.public_id, name: c.name, phone: c.phone, email: c.email }
-          end
-          skipped_per_voucher << {
-            voucher_name: voucher.name,
-            voucher_code: voucher.code,
-            customers: skipped_customers_for_voucher
-          }
+        if capacity >= target_customer_ids.size
+          to_distribute_ids = target_customer_ids
+          overflow_ids = []
         else
-          distribute_to_ids = target_customer_ids
+          to_distribute_ids = target_customer_ids.first(capacity)
+          overflow_ids = target_customer_ids.drop(capacity)
         end
 
-        distribute_to_ids.each do |customer_id|
+        if overflow_ids.any?
+          skipped = capture_skipped_customers(voucher, overflow_ids)
+          skipped_per_voucher << skipped
+          total_skipped += skipped[:customers].size
+        end
+
+        to_distribute_ids.each do |customer_id|
           attributes << {
             customer_id: customer_id,
             voucher_id: voucher.id,
@@ -312,27 +263,30 @@ module Vouchers
         end
       end
 
-      total_inserted = 0
+      { attributes: attributes, skipped_per_voucher: skipped_per_voucher, total_skipped: total_skipped }
+    end
+
+    def execute_batch_insert(attributes)
+      total = 0
       attributes.each_slice(1000) do |batch|
-        # insert_all automatically skips records that violate the unique constraint (customer_id, voucher_id)
         result = CustomerVoucher.insert_all(batch, unique_by: [ :customer_id, :voucher_id ])
-        total_inserted += result.rows.length
+        total += result.rows.length
       end
+      total
+    end
 
-      total_skipped = skipped_per_voucher.sum { |entry| entry[:customers].size }
-
+    def capture_skipped_customers(voucher, customer_ids)
       {
-        success: true,
-        message: "Distributed #{total_inserted} assignments, #{total_skipped} skipped due to count limit.",
-        distributed_count: total_inserted,
-        skipped_count: total_skipped,
-        skipped_customers: skipped_per_voucher,
-        customer_count: target_customer_ids.count
+        voucher_name: voucher.name,
+        voucher_code: voucher.code,
+        customers: Customer.where(id: customer_ids).map { |c| { public_id: c.public_id, name: c.name, phone: c.phone, email: c.email } }
       }
     end
 
-    # Returns how many more CustomerVoucher rows can be created for this voucher.
-    # Returns Float::INFINITY for unlimited vouchers.
+    def empty_distribution_result
+      { success: true, message: "No customers found.", distributed_count: 0, skipped_count: 0, skipped_customers: [], customer_count: 0 }
+    end
+
     def remaining_capacity(voucher)
       return Float::INFINITY unless voucher.is_limited?
       distributed = CustomerVoucher.where(voucher_id: voucher.id).count

@@ -64,7 +64,6 @@ module SwaggerV1Schemas
             description: { type: :string, nullable: true },
             active_status: { type: :boolean },
             payment_status: { type: :boolean },
-            webhook_url: { type: :string, nullable: true },
             deleted_at: { type: :string, format: 'date-time', nullable: true },
             created_at: { type: :string, format: 'date-time' },
             updated_at: { type: :string, format: 'date-time' },
@@ -78,7 +77,6 @@ module SwaggerV1Schemas
             'restaurant[slug]': { type: :string },
             'restaurant[description]': { type: :string },
             'restaurant[active_status]': { type: :boolean },
-            'restaurant[webhook_url]': { type: :string },
             'restaurant[custom_labels_attributes]': {
               type: :array,
               items: {

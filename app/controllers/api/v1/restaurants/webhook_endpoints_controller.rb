@@ -7,14 +7,14 @@ module Api
         # GET /api/v1/restaurants/:restaurant_id/webhook_endpoints
         def index
           authorize @restaurant, policy_class: ::Restaurants::WebhookEndpointPolicy
-          endpoints = ::Webhooks::Registry.all(base_url: request.base_url)
+          endpoints = ::Webhooks::Registry.all(restaurant: @restaurant, base_url: request.base_url)
           render_success(data: endpoints)
         end
 
         # GET /api/v1/restaurants/:restaurant_id/webhook_endpoints/:slug
         def show
           authorize @restaurant, policy_class: ::Restaurants::WebhookEndpointPolicy
-          endpoint = ::Webhooks::Registry.find_by_slug(params[:slug], base_url: request.base_url)
+          endpoint = ::Webhooks::Registry.find_by_slug(params[:slug], restaurant: @restaurant, base_url: request.base_url)
 
           if endpoint
             # Inject dynamic context if required by the endpoint definition
