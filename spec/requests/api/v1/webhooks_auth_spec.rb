@@ -68,7 +68,7 @@ RSpec.describe "Webhooks Authentication", type: :request do
            headers: { "Authorization" => "Bearer #{api_key.raw_token}" }
 
       expect(response).to have_http_status(:forbidden)
-      expect(JSON.parse(response.body)["error"]).to eq("You do not have access to this restaurant")
+      expect(JSON.parse(response.body)["message"]).to eq("You do not have access to this restaurant")
     end
   end
 end
