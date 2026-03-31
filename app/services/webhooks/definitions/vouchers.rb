@@ -32,6 +32,10 @@ module Webhooks
             {
               label: "Unauthorized",
               body: { error: "Invalid or expired API key" }
+            },
+            {
+              label: "Forbidden",
+              body: { message: "You do not have access to this restaurant", success: false }
             }
           ]
         },
@@ -59,6 +63,10 @@ module Webhooks
             {
               label: "Unauthorized",
               body: { error: "Invalid or expired API key" }
+            },
+            {
+              label: "Forbidden",
+              body: { message: "You do not have access to this restaurant", success: false }
             }
           ]
         },
@@ -88,6 +96,10 @@ module Webhooks
             {
               label: "Unauthorized",
               body: { error: "Invalid or expired API key" }
+            },
+            {
+              label: "Forbidden",
+              body: { message: "You do not have access to this restaurant", success: false }
             }
           ]
         },
@@ -113,6 +125,10 @@ module Webhooks
             {
               label: "Unauthorized",
               body: { error: "Invalid or expired API key" }
+            },
+            {
+              label: "Forbidden",
+              body: { message: "You do not have access to this restaurant", success: false }
             }
           ]
         }

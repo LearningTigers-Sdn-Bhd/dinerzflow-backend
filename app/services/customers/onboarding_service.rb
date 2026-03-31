@@ -9,11 +9,17 @@ module Customers
     def validate_customer(phone:)
       customer = @restaurant.customers.find_by(phone: phone)
       message = customer.present? ? "Customer found." : "Customer not found."
-      { exists: customer.present?, customer: customer, success: true, message: message }
+      {
+        exists: customer.present?,
+        name: customer&.name,
+        customer: customer,
+        success: true,
+        message: message
+      }
     end
 
-    def register_customer(phone:, name: nil, email: nil)
-      customer = find_or_create_customer(phone: phone, name: name, email: email)
+    def register_customer(phone:, name: nil, email: nil, age: nil, gender: nil)
+      customer = find_or_create_customer(phone: phone, name: name, email: email, age: age, gender: gender)
       {
         success: true,
         message: "Customer registered or found successfully.",
@@ -21,22 +27,37 @@ module Customers
           public_id: customer.public_id,
           name: customer.name,
           phone: customer.phone,
-          email: customer.email
+          email: customer.email,
+          age: customer.age,
+          gender: customer.gender
         }
       }
     rescue StandardError => e
       { success: false, message: e.message }
     end
 
-    def find_or_create_customer(phone:, name: nil, email: nil)
+    def find_or_create_customer(phone:, name: nil, email: nil, age: nil, gender: nil)
       customer = @restaurant.customers.find_by(phone: phone)
-      return customer if customer
+
+      # Normalize gender if provided
+      gender = gender.to_s.downcase if gender.present?
+
+      if customer
+        # Update optional fields if they are provided and currently blank
+        customer.update(name: name) if name.present? && (customer.name == "New Guest" || customer.name.blank?)
+        customer.update(email: email) if email.present? && customer.email.blank?
+        customer.update(age: age) if age.present? && customer.age.blank?
+        customer.update(gender: gender) if gender.present? && customer.gender.blank?
+        return customer
+      end
 
       # Create new customer if not found. Name is required by DB, so fallback to "New Guest"
       @restaurant.customers.create!(
         phone: phone,
         name: name.presence || "New Guest",
-        email: email
+        email: email,
+        age: age,
+        gender: gender
       )
     end
 
