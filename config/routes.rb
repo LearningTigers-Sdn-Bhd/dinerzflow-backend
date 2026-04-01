@@ -50,6 +50,11 @@ Rails.application.routes.draw do
             end
           end
           resources :customers, module: :customers do
+            collection do
+              post :bulk_archive
+              post :bulk_restore
+              delete :bulk_force_delete
+            end
             member do
               patch :restore
               delete :force_delete
@@ -81,6 +86,13 @@ Rails.application.routes.draw do
             get :available_users
             post :create_member
           end
+        end
+      end
+
+      # Public API Docs
+      namespace :apidocs do
+        resources :restaurants, only: [] do
+          resources :voucher_endpoints, only: [ :index, :show ]
         end
       end
 

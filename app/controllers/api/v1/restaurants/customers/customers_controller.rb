@@ -7,6 +7,7 @@ module Api
         class CustomersController < BaseController
           before_action :set_restaurant
           before_action :set_customer, only: [ :show, :update, :destroy, :restore, :force_delete, :assign_label, :remove_label ]
+          before_action :set_customers_by_ids, only: [ :bulk_archive, :bulk_restore, :bulk_force_delete ]
 
           def index
             authorize Customer, policy_class: ::Restaurants::CustomerPolicy
@@ -109,6 +110,34 @@ module Api
             render_success(message: "Customer permanently deleted")
           end
 
+          def bulk_archive
+            @customers.each { |c| authorize c, policy_class: ::Restaurants::CustomerPolicy }
+            Customer.transaction do
+              @customers.each(&:discard!)
+            end
+            render_success(message: "#{@customers.size} customer(s) archived successfully")
+          rescue ActiveRecord::RecordInvalid => e
+            render_error(errors: [ e.message ])
+          end
+
+          def bulk_restore
+            @customers.each { |c| authorize c, :restore?, policy_class: ::Restaurants::CustomerPolicy }
+            Customer.transaction do
+              @customers.each(&:undiscard!)
+            end
+            render_success(message: "#{@customers.size} customer(s) restored successfully")
+          rescue ActiveRecord::RecordInvalid => e
+            render_error(errors: [ e.message ])
+          end
+
+          def bulk_force_delete
+            @customers.each { |c| authorize c, :force_delete?, policy_class: ::Restaurants::CustomerPolicy }
+            Customer.transaction do
+              @customers.each(&:destroy!)
+            end
+            render_success(message: "#{@customers.size} customer(s) permanently deleted")
+          end
+
           def assign_label
             authorize @customer, :assign_label?, policy_class: ::Restaurants::CustomerPolicy
 
@@ -152,6 +181,19 @@ module Api
                         @restaurant.customers.find_by(id: params[:id])
 
             render_error(message: "Customer not found", status: :not_found) unless @customer
+          end
+
+          def set_customers_by_ids
+            ids = Array(params[:ids])
+            if ids.blank?
+              render_error(message: "ids param is required", status: :unprocessable_content)
+              return
+            end
+            @customers = @restaurant.customers.where(public_id: ids)
+            missing = ids - @customers.map(&:public_id)
+            if missing.any?
+              render_error(message: "Customers not found: #{missing.join(', ')}", status: :not_found) and return
+            end
           end
 
           def customer_params
