@@ -28,9 +28,21 @@ module Restaurants
       destroy?
     end
 
+    def bulk_archive?
+      destroy?
+    end
+
+    def bulk_restore?
+      restore?
+    end
+
     # force_delete: system admin and restaurant owner only
     def force_delete?
       system_admin? || restaurant_owner?
+    end
+
+    def bulk_force_delete?
+      force_delete?
     end
 
     def assign_label?

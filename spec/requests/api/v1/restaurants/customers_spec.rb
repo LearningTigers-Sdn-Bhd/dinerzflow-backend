@@ -301,6 +301,77 @@ RSpec.describe 'Api::V1::Restaurants::Customers', type: :request do
     end
   end
 
+  # ─── BULK ACTIONS ─────────────────────────────────────────────────────────
+
+  describe 'POST /api/v1/restaurants/:restaurant_id/customers/bulk_archive' do
+    let!(:customers) { create_list(:customer, 3, restaurant: restaurant) }
+    let(:ids) { customers.map(&:public_id) }
+
+    context 'as owner' do
+      it 'archives the selected customers' do
+        post "/api/v1/restaurants/#{restaurant_id}/customers/bulk_archive",
+             params: { ids: ids },
+             headers: auth_header(owner_user)
+
+        expect(response).to have_http_status(:ok)
+        expect(customers.first.reload.deleted_at).not_to be_nil
+        expect(customers.last.reload.deleted_at).not_to be_nil
+      end
+
+      it 'returns error if ids param is missing' do
+        post "/api/v1/restaurants/#{restaurant_id}/customers/bulk_archive",
+             params: {},
+             headers: auth_header(owner_user)
+
+        expect(response).to have_http_status(:unprocessable_content)
+      end
+    end
+  end
+
+  describe 'POST /api/v1/restaurants/:restaurant_id/customers/bulk_restore' do
+    let!(:customers) { create_list(:customer, 3, :archived, restaurant: restaurant) }
+    let(:ids) { customers.map(&:public_id) }
+
+    context 'as owner' do
+      it 'restores the selected customers' do
+        post "/api/v1/restaurants/#{restaurant_id}/customers/bulk_restore",
+             params: { ids: ids },
+             headers: auth_header(owner_user)
+
+        expect(response).to have_http_status(:ok)
+        expect(customers.first.reload.deleted_at).to be_nil
+        expect(customers.last.reload.deleted_at).to be_nil
+      end
+    end
+  end
+
+  describe 'DELETE /api/v1/restaurants/:restaurant_id/customers/bulk_force_delete' do
+    let!(:customers) { create_list(:customer, 3, restaurant: restaurant) }
+    let(:ids) { customers.map(&:public_id) }
+
+    context 'as owner' do
+      it 'permanently deletes the selected customers' do
+        expect {
+          delete "/api/v1/restaurants/#{restaurant_id}/customers/bulk_force_delete",
+                 params: { ids: ids },
+                 headers: auth_header(owner_user)
+        }.to change(Customer, :count).by(-3)
+
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
+    context 'as member' do
+      it 'returns 403' do
+        delete "/api/v1/restaurants/#{restaurant_id}/customers/bulk_force_delete",
+               params: { ids: ids },
+               headers: auth_header(member_user)
+
+        expect(response).to have_http_status(:forbidden)
+      end
+    end
+  end
+
   # ─── ASSIGN LABEL ─────────────────────────────────────────────────────────
 
   describe 'POST /api/v1/restaurants/:restaurant_id/customers/:id/assign_label' do

@@ -50,6 +50,11 @@ Rails.application.routes.draw do
             end
           end
           resources :customers, module: :customers do
+            collection do
+              post :bulk_archive
+              post :bulk_restore
+              delete :bulk_force_delete
+            end
             member do
               patch :restore
               delete :force_delete

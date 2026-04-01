@@ -155,6 +155,63 @@ RSpec.describe 'Api::V1::Restaurants::Customers', type: :request do
     end
   end
 
+  path '/api/v1/restaurants/{restaurant_id}/customers/bulk_archive' do
+    parameter name: :restaurant_id, in: :path, type: :string
+
+    post 'Bulk archives customers' do
+      tags 'Customers'
+      consumes 'application/json'
+      security [ Bearer: [] ]
+      parameter name: :body, in: :body, schema: { '$ref' => '#/components/schemas/bulk_ids_input' }
+
+      response '200', 'customers archived' do
+        schema '$ref' => '#/components/schemas/bulk_action_response'
+
+        let(:customers) { create_list(:customer, 2, restaurant: restaurant) }
+        let(:body) { { ids: customers.map(&:public_id) } }
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v1/restaurants/{restaurant_id}/customers/bulk_restore' do
+    parameter name: :restaurant_id, in: :path, type: :string
+
+    post 'Bulk restores customers' do
+      tags 'Customers'
+      consumes 'application/json'
+      security [ Bearer: [] ]
+      parameter name: :body, in: :body, schema: { '$ref' => '#/components/schemas/bulk_ids_input' }
+
+      response '200', 'customers restored' do
+        schema '$ref' => '#/components/schemas/bulk_action_response'
+
+        let(:customers) { create_list(:customer, 2, :archived, restaurant: restaurant) }
+        let(:body) { { ids: customers.map(&:public_id) } }
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v1/restaurants/{restaurant_id}/customers/bulk_force_delete' do
+    parameter name: :restaurant_id, in: :path, type: :string
+
+    delete 'Bulk permanently deletes customers' do
+      tags 'Customers'
+      consumes 'application/json'
+      security [ Bearer: [] ]
+      parameter name: :body, in: :body, schema: { '$ref' => '#/components/schemas/bulk_ids_input' }
+
+      response '200', 'customers deleted' do
+        schema '$ref' => '#/components/schemas/bulk_action_response'
+
+        let(:customers) { create_list(:customer, 2, restaurant: restaurant) }
+        let(:body) { { ids: customers.map(&:public_id) } }
+        run_test!
+      end
+    end
+  end
+
   path '/api/v1/restaurants/{restaurant_id}/customers/{id}/assign_label' do
     parameter name: :restaurant_id, in: :path, type: :string
     parameter name: :id, in: :path, type: :string, description: 'Customer public_id'
