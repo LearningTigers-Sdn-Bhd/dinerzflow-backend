@@ -69,4 +69,4 @@ group :development, :test do
   gem "webmock"
 end
 
-gem "pagy", "~> 43.2"
+gem "pagy", "~> 43.4"
