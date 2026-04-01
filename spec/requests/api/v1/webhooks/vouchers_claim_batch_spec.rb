@@ -11,43 +11,78 @@ RSpec.describe "Api::V1::Webhooks::Vouchers", type: :request do
   let(:customer) { create(:customer, restaurant: restaurant) }
   let(:voucher) { create(:voucher, restaurant: restaurant) }
   let(:customer_voucher) { create(:customer_voucher, customer: customer, voucher: voucher) }
-  let(:batch) do
-    b = VoucherBatch.create!(
-      restaurant: restaurant,
-      scope: "selective",
-      event_message: "festives"
-    )
-    b.vouchers << voucher
-    b.customers << customer
-    b
+  
+  let(:headers) { { "Authorization" => "Bearer #{api_key.raw_token}" } }
+
+  before do
+    customer_voucher # ensure assignment exists
   end
 
   describe "POST /api/v1/webhooks/vouchers/claim_batch" do
-    let(:headers) { { "Authorization" => "Bearer #{api_key.raw_token}" } }
-    let(:params) { { batch_id: batch.public_id, phone: customer.phone } }
+    context "with selective scope" do
+      let(:batch) do
+        b = VoucherBatch.create!(
+          restaurant: restaurant,
+          scope: "selective",
+          event_message: "festives"
+        )
+        b.vouchers << voucher
+        b.customers << customer
+        b
+      end
 
-    before do
-      customer_voucher # ensure assignment exists
+      it "returns success for authorized customer" do
+        post "/api/v1/webhooks/vouchers/claim_batch", 
+             params: { batch_id: batch.public_id, phone: customer.phone }, 
+             headers: headers
+
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+        expect(json["success"]).to be true
+        expect(json["voucher_public_ids"]).to include(customer_voucher.public_id)
+      end
+
+      it "returns 403 for unauthorized customer" do
+        other_customer = create(:customer, restaurant: restaurant)
+        post "/api/v1/webhooks/vouchers/claim_batch", 
+             params: { batch_id: batch.public_id, phone: other_customer.phone }, 
+             headers: headers
+
+        expect(response).to have_http_status(:forbidden)
+      end
     end
 
-    it "returns the specific customer voucher public IDs" do
-      post "/api/v1/webhooks/vouchers/claim_batch", params: params, headers: headers
+    context "with all scope" do
+      let(:batch) do
+        b = VoucherBatch.create!(
+          restaurant: restaurant,
+          scope: "all",
+          event_message: "festives"
+        )
+        b.vouchers << voucher
+        b
+      end
 
-      expect(response).to have_http_status(:ok)
-      json = JSON.parse(response.body)
-      expect(json["success"]).to be true
-      expect(json["voucher_public_ids"]).to include(customer_voucher.public_id)
+      it "returns success for any customer in the restaurant" do
+        # Create a customer who was NOT explicitly added to the batch
+        any_customer = create(:customer, restaurant: restaurant)
+        create(:customer_voucher, customer: any_customer, voucher: voucher)
+
+        post "/api/v1/webhooks/vouchers/claim_batch", 
+             params: { batch_id: batch.public_id, phone: any_customer.phone }, 
+             headers: headers
+
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+        expect(json["success"]).to be true
+      end
     end
 
-    it "returns 404 for invalid batch ID" do
-      post "/api/v1/webhooks/vouchers/claim_batch", params: { batch_id: "wrong", phone: customer.phone }, headers: headers
+    it "returns 404 for non-existent batch" do
+      post "/api/v1/webhooks/vouchers/claim_batch", 
+           params: { batch_id: "NON_EXISTENT", phone: customer.phone }, 
+           headers: headers
       expect(response).to have_http_status(:not_found)
-    end
-
-    it "returns 403 if customer is not in the selective batch" do
-      other_customer = create(:customer, restaurant: restaurant)
-      post "/api/v1/webhooks/vouchers/claim_batch", params: { batch_id: batch.public_id, phone: other_customer.phone }, headers: headers
-      expect(response).to have_http_status(:forbidden)
     end
   end
 end
