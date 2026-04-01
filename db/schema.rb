@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_01_001452) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_01_012623) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -95,6 +95,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_01_001452) do
     t.bigint "restaurant_id", null: false
     t.datetime "updated_at", null: false
     t.index ["deleted_at"], name: "index_customers_on_deleted_at"
+    t.index ["phone"], name: "index_customers_on_phone"
     t.index ["public_id"], name: "index_customers_on_public_id", unique: true
     t.index ["restaurant_id", "email"], name: "index_customers_on_restaurant_id_and_email", unique: true, where: "(email IS NOT NULL)"
     t.index ["restaurant_id"], name: "index_customers_on_restaurant_id"
@@ -231,15 +232,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_01_001452) do
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
   end
 
+  create_table "voucher_batch_customers", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "customer_id", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "voucher_batch_id", null: false
+    t.index ["customer_id"], name: "index_voucher_batch_customers_on_customer_id"
+    t.index ["voucher_batch_id"], name: "index_voucher_batch_customers_on_voucher_batch_id"
+  end
+
+  create_table "voucher_batch_vouchers", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "voucher_batch_id", null: false
+    t.bigint "voucher_id", null: false
+    t.index ["voucher_batch_id"], name: "index_voucher_batch_vouchers_on_voucher_batch_id"
+    t.index ["voucher_id"], name: "index_voucher_batch_vouchers_on_voucher_id"
+  end
+
   create_table "voucher_batches", force: :cascade do |t|
     t.datetime "created_at", null: false
-    t.jsonb "customer_ids"
     t.string "event_message"
     t.string "public_id"
     t.bigint "restaurant_id", null: false
     t.string "scope"
     t.datetime "updated_at", null: false
-    t.jsonb "voucher_ids"
     t.index ["public_id"], name: "index_voucher_batches_on_public_id"
     t.index ["restaurant_id"], name: "index_voucher_batches_on_restaurant_id"
   end
@@ -289,6 +306,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_01_001452) do
   add_foreign_key "sections", "restaurants"
   add_foreign_key "tables", "sections"
   add_foreign_key "user_sessions", "users"
+  add_foreign_key "voucher_batch_customers", "customers"
+  add_foreign_key "voucher_batch_customers", "voucher_batches"
+  add_foreign_key "voucher_batch_vouchers", "voucher_batches"
+  add_foreign_key "voucher_batch_vouchers", "vouchers"
   add_foreign_key "voucher_batches", "restaurants"
   add_foreign_key "vouchers", "restaurants"
 end

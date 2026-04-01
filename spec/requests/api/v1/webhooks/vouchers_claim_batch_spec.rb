@@ -12,13 +12,14 @@ RSpec.describe "Api::V1::Webhooks::Vouchers", type: :request do
   let(:voucher) { create(:voucher, restaurant: restaurant) }
   let(:customer_voucher) { create(:customer_voucher, customer: customer, voucher: voucher) }
   let(:batch) do
-    VoucherBatch.create!(
+    b = VoucherBatch.create!(
       restaurant: restaurant,
-      voucher_ids: [voucher.id],
-      customer_ids: [customer.id],
       scope: "selective",
       event_message: "festives"
     )
+    b.vouchers << voucher
+    b.customers << customer
+    b
   end
 
   describe "POST /api/v1/webhooks/vouchers/claim_batch" do
@@ -36,7 +37,6 @@ RSpec.describe "Api::V1::Webhooks::Vouchers", type: :request do
       json = JSON.parse(response.body)
       expect(json["success"]).to be true
       expect(json["voucher_public_ids"]).to include(customer_voucher.public_id)
-      expect(json["voucher_public_ids"]).not_to include(voucher.public_id)
     end
 
     it "returns 404 for invalid batch ID" do

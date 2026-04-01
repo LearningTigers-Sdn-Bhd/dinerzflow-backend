@@ -75,8 +75,8 @@ module Vouchers
 
     # System: Distribute a single voucher to all customers of the restaurant.
     def distribute_to_all_customers(voucher_code:)
-      vouchers = resolve_vouchers(codes: [ voucher_code ])
-      voucher = vouchers.first
+      vouchers_to_distribute = resolve_vouchers(codes: [ voucher_code ])
+      voucher = vouchers_to_distribute.first
 
       return { success: false, message: "Voucher not found or inactive." } unless voucher
 
@@ -86,11 +86,10 @@ module Vouchers
       if result[:distributed_count].positive?
         batch = VoucherBatch.create!(
           restaurant: @restaurant,
-          voucher_ids: [ voucher.id ],
-          customer_ids: [],
           scope: "all",
           event_message: "festives"
         )
+        batch.vouchers << voucher
 
         dispatch_send_voucher(
           batch: batch,
@@ -109,10 +108,10 @@ module Vouchers
 
     # System: Distribute specific vouchers to a specific list of customers.
     def distribute_to_selected_customers(voucher_public_ids:, customer_public_ids:)
-      vouchers  = @restaurant.vouchers.active.where(public_id: voucher_public_ids)
+      vouchers_to_distribute = @restaurant.vouchers.active.where(public_id: voucher_public_ids)
       customers = @restaurant.customers.where(public_id: customer_public_ids)
 
-      if vouchers.empty?
+      if vouchers_to_distribute.empty?
         return { success: false, message: "No valid vouchers found." }
       end
 
@@ -120,16 +119,16 @@ module Vouchers
         return { success: false, message: "No valid customers found." }
       end
 
-      result = perform_bulk_distribution(vouchers, customer_ids: customers.pluck(:id))
+      result = perform_bulk_distribution(vouchers_to_distribute, customer_ids: customers.pluck(:id))
 
       if result[:distributed_count].positive?
         batch = VoucherBatch.create!(
           restaurant: @restaurant,
-          voucher_ids: vouchers.pluck(:id),
-          customer_ids: customers.pluck(:id),
           scope: "selective",
           event_message: "festives"
         )
+        batch.vouchers << vouchers_to_distribute
+        batch.customers << customers
 
         dispatch_send_voucher(
           batch: batch,
@@ -139,7 +138,7 @@ module Vouchers
 
       {
         success: true,
-        message: "Processed #{vouchers.count} voucher(s) for #{customers.count} customer(s).",
+        message: "Processed #{vouchers_to_distribute.count} voucher(s) for #{customers.count} customer(s).",
         distributed_count: result[:distributed_count],
         skipped_count: result[:skipped_count],
         skipped_customers: result[:skipped_customers]
@@ -148,23 +147,22 @@ module Vouchers
 
     # System: Distribute all active vouchers to all customers.
     def distribute_all_to_all_customers
-      vouchers = @restaurant.vouchers.active
+      vouchers_to_distribute = @restaurant.vouchers.active
       customers = @restaurant.customers
 
-      if vouchers.empty?
+      if vouchers_to_distribute.empty?
         return { success: false, message: "No active vouchers found." }
       end
 
-      result = perform_bulk_distribution(vouchers, customer_ids: customers.pluck(:id))
+      result = perform_bulk_distribution(vouchers_to_distribute, customer_ids: customers.pluck(:id))
 
       if result[:distributed_count].positive?
         batch = VoucherBatch.create!(
           restaurant: @restaurant,
-          voucher_ids: vouchers.pluck(:id),
-          customer_ids: [],
           scope: "all",
           event_message: "festives"
         )
+        batch.vouchers << vouchers_to_distribute
 
         dispatch_send_voucher(
           batch: batch,
@@ -174,7 +172,7 @@ module Vouchers
 
       {
         success: true,
-        message: "Distributed #{result[:distributed_count]} assignment(s) across #{vouchers.count} vouchers.",
+        message: "Distributed #{result[:distributed_count]} assignment(s) across #{vouchers_to_distribute.count} vouchers.",
         total_inserted: result[:distributed_count],
         skipped_count: result[:skipped_count],
         skipped_customers: result[:skipped_customers]
