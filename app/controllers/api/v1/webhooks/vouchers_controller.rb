@@ -66,11 +66,11 @@ module Api
           end
 
           if is_authorized
-            voucher_public_ids = Voucher.where(id: batch.voucher_ids).pluck(:public_id)
+            customer_voucher_ids = CustomerVoucher.where(customer: customer, voucher_id: batch.voucher_ids).pluck(:public_id)
             render json: {
               success: true,
               phone: customer.phone,
-              voucher_public_ids: voucher_public_ids,
+              voucher_public_ids: customer_voucher_ids,
               event_message: batch.event_message
             }, status: :ok
           else
