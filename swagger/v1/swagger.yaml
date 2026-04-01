@@ -72,120 +72,122 @@ paths:
           application/json:
             schema:
               "$ref": "#/components/schemas/register_input"
-  "/api/v1/restaurants/{restaurant_id}/book_init_reservation":
-    post:
-      summary: Initialize a booking by checking if customer exists
-      tags:
-      - Webhooks
-      parameters:
-      - name: restaurant_id
-        in: path
-        required: true
-        schema:
-          type: string
-      responses:
-        '200':
-          description: Customer check completed
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                phone:
-                  type: string
-                  example: "+1234567890"
-              required:
-              - phone
-  "/api/v1/restaurants/{restaurant_id}/auto_book_reservation":
-    post:
-      summary: Auto-book a reservation
-      tags:
-      - Webhooks
-      parameters:
-      - name: restaurant_id
-        in: path
-        required: true
-        schema:
-          type: string
-      responses:
-        '201':
-          description: Reservation created
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                customer:
-                  type: object
-                  properties:
-                    name:
-                      type: string
-                    email:
-                      type: string
-                    phone:
-                      type: string
-                  required:
-                  - name
-                  - phone
-                reservation:
-                  type: object
-                  properties:
-                    party_size:
-                      type: integer
-                    date:
-                      type: string
-                      example: '2026-03-10'
-                    shift:
-                      type: string
-                      enum:
-                      - breakfast
-                      - lunch
-                      - dinner
-                      example: lunch
-                    notes:
-                      type: string
-                  required:
-                  - party_size
-                  - date
-                  - shift
-  "/api/v1/restaurants/{restaurant_id}/fetch_reservations":
+  "/api/v1/generate-image/{id}":
+    parameters:
+    - name: id
+      in: path
+      description: CustomerVoucher public_id
+      required: true
+      schema:
+        type: string
     get:
-      summary: Fetch active reservations by phone
+      summary: Retrieves data for voucher image generation
       tags:
-      - Webhooks
-      parameters:
-      - name: restaurant_id
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: phone
-        in: query
-        schema:
-          type: string
+      - Public
       responses:
         '200':
-          description: Reservations found
-  "/api/v1/restaurants/{restaurant_id}/cancel_reservation":
+          description: data retrieved
+        '404':
+          description: customer voucher not found
+  "/api/v1/generate-preview/{id}":
+    parameters:
+    - name: id
+      in: path
+      description: Voucher public_id
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Retrieves preview data for voucher image generation
+      tags:
+      - Public
+      responses:
+        '200':
+          description: preview data retrieved
+        '404':
+          description: voucher not found
+  "/api/v1/restaurants/{id}":
+    parameters:
+    - name: id
+      in: path
+      description: public_id or slug
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Retrieves a restaurant
+      tags:
+      - Restaurants
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: restaurant found
+        '404':
+          description: restaurant not found
     patch:
-      summary: Cancel a reservation
+      summary: Updates a restaurant
       tags:
-      - Webhooks
-      parameters:
-      - name: restaurant_id
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: id
-        in: query
-        schema:
-          type: integer
+      - Restaurants
+      security:
+      - Bearer: []
+      parameters: []
       responses:
         '200':
-          description: Reservation cancelled
+          description: restaurant updated
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/restaurant_input"
+    delete:
+      summary: Archives a restaurant (soft delete)
+      tags:
+      - Restaurants
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: restaurant archived
+  "/api/v1/restaurants/{restaurant_id}/reservations/config":
+    parameters:
+    - name: restaurant_id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Retrieves table reservation config
+      tags:
+      - Reservation Configuration
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: config found
+    patch:
+      summary: Updates table reservation config
+      tags:
+      - Reservation Configuration
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '200':
+          description: config updated
+        '422':
+          description: invalid config
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                table_reservation_config:
+                  type: object
+                  properties:
+                    config:
+                      type: object
   "/api/v1/restaurant_assignments":
     get:
       summary: Retrieves all restaurant assignments
@@ -306,6 +308,78 @@ paths:
       responses:
         '200':
           description: assignment removed
+  "/api/v1/restaurants/{restaurant_id}/features":
+    parameters:
+    - name: restaurant_id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Lists all features
+      tags:
+      - Restaurant Features
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: features found
+  "/api/v1/restaurants/{restaurant_id}/features/{id}":
+    parameters:
+    - name: restaurant_id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: id
+      in: path
+      description: Feature name (e.g. table_reservation)
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Retrieves a feature
+      tags:
+      - Restaurant Features
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: feature found
+        '404':
+          description: feature not found
+    patch:
+      summary: Updates/Enables a feature
+      tags:
+      - Restaurant Features
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '200':
+          description: feature updated
+        '422':
+          description: invalid config
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                feature:
+                  type: object
+                  properties:
+                    config:
+                      type: object
+    delete:
+      summary: Disables a feature
+      tags:
+      - Restaurant Features
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: feature disabled
   "/api/v1/restaurants":
     get:
       summary: Retrieves all restaurants
@@ -390,49 +464,6 @@ paths:
           application/json:
             schema:
               "$ref": "#/components/schemas/restaurant_input"
-  "/api/v1/restaurants/{id}":
-    parameters:
-    - name: id
-      in: path
-      description: public_id or slug
-      required: true
-      schema:
-        type: string
-    get:
-      summary: Retrieves a restaurant
-      tags:
-      - Restaurants
-      security:
-      - Bearer: []
-      responses:
-        '200':
-          description: restaurant found
-        '404':
-          description: restaurant not found
-    patch:
-      summary: Updates a restaurant
-      tags:
-      - Restaurants
-      security:
-      - Bearer: []
-      parameters: []
-      responses:
-        '200':
-          description: restaurant updated
-      requestBody:
-        content:
-          application/json:
-            schema:
-              "$ref": "#/components/schemas/restaurant_input"
-    delete:
-      summary: Archives a restaurant (soft delete)
-      tags:
-      - Restaurants
-      security:
-      - Bearer: []
-      responses:
-        '200':
-          description: restaurant archived
   "/api/v1/restaurants/{id}/show_custom_labels":
     parameters:
     - name: id
@@ -820,6 +851,72 @@ paths:
       responses:
         '200':
           description: customer deleted
+  "/api/v1/restaurants/{restaurant_id}/customers/bulk_archive":
+    parameters:
+    - name: restaurant_id
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      summary: Bulk archives customers
+      tags:
+      - Customers
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '200':
+          description: customers archived
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/bulk_ids_input"
+  "/api/v1/restaurants/{restaurant_id}/customers/bulk_restore":
+    parameters:
+    - name: restaurant_id
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      summary: Bulk restores customers
+      tags:
+      - Customers
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '200':
+          description: customers restored
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/bulk_ids_input"
+  "/api/v1/restaurants/{restaurant_id}/customers/bulk_force_delete":
+    parameters:
+    - name: restaurant_id
+      in: path
+      required: true
+      schema:
+        type: string
+    delete:
+      summary: Bulk permanently deletes customers
+      tags:
+      - Customers
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '200':
+          description: customers deleted
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/bulk_ids_input"
   "/api/v1/restaurants/{restaurant_id}/customers/{id}/assign_label":
     parameters:
     - name: restaurant_id
@@ -990,10 +1087,10 @@ paths:
       - name: shift
         in: query
         enum:
-        - breakfast
         - lunch
         - dinner
-        description: "Optional shift filter (requires date):\n * `breakfast` \n * `lunch` \n * `dinner`\n "
+        description: "Optional shift filter (requires date):\n * `lunch` \n * `dinner`
+          \n "
         schema:
           type: string
       responses:
@@ -1092,10 +1189,10 @@ paths:
       - name: shift
         in: query
         enum:
-        - breakfast
         - lunch
         - dinner
-        description: "Optional shift filter (requires date):\n * `breakfast` \n * `lunch` \n * `dinner`\n "
+        description: "Optional shift filter (requires date):\n * `lunch` \n * `dinner`
+          \n "
         schema:
           type: string
       responses:
@@ -1172,104 +1269,6 @@ paths:
       responses:
         '200':
           description: reservation cancelled
-  "/api/v1/restaurants/{restaurant_id}/reservations/suggest_tables":
-    parameters:
-    - name: restaurant_id
-      in: path
-      required: true
-      schema:
-        type: string
-    post:
-      summary: Suggest tables for a reservation
-      tags:
-      - Reservations
-      security:
-      - Bearer: []
-      parameters: []
-      responses:
-        '200':
-          description: table suggestions returned
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                  data:
-                    type: object
-                    properties:
-                      table_ids:
-                        type: array
-                        items:
-                          type: integer
-        '422':
-          description: no suitable tables found
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                date:
-                  type: string
-                  format: date
-                  example: '2026-03-10'
-                shift:
-                  type: string
-                  enum:
-                  - breakfast
-                  - lunch
-                  - dinner
-                  example: dinner
-                time:
-                  type: string
-                  example: '19:00'
-                party_size:
-                  type: integer
-                  example: 4
-              required:
-              - date
-              - shift
-              - party_size
-  "/api/v1/restaurants/{restaurant_id}/reservations/config":
-    parameters:
-    - name: restaurant_id
-      in: path
-      required: true
-      schema:
-        type: string
-    get:
-      summary: Retrieves the table reservation configuration
-      tags:
-      - Reservations - Config
-      security:
-      - Bearer: []
-      responses:
-        '200':
-          description: config found
-    patch:
-      summary: Updates the table reservation configuration
-      tags:
-      - Reservations - Config
-      security:
-      - Bearer: []
-      parameters: []
-      responses:
-        '200':
-          description: config updated
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                table_reservation_config:
-                  type: object
-                  properties:
-                    config:
-                      type: object
-                      description: Arbitrary JSONB config (open_hour, close_hour, period, shift_boundaries, etc.)
   "/api/v1/restaurants/{restaurant_id}/vouchers":
     parameters:
     - name: restaurant_id
@@ -1491,6 +1490,39 @@ paths:
           application/json:
             schema:
               "$ref": "#/components/schemas/bulk_ids_input"
+  "/api/v1/restaurants/{restaurant_id}/vouchers/bulk_toggle_public":
+    parameters:
+    - name: restaurant_id
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      summary: Bulk toggles public status of vouchers
+      tags:
+      - Vouchers
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '200':
+          description: vouchers updated
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                is_public:
+                  type: boolean
+              required:
+              - ids
+              - is_public
   "/api/v1/restaurants/{restaurant_id}/vouchers/bulk_force_delete":
     parameters:
     - name: restaurant_id
@@ -1513,6 +1545,47 @@ paths:
           application/json:
             schema:
               "$ref": "#/components/schemas/bulk_ids_input"
+  "/api/v1/restaurants/{restaurant_id}/webhook_endpoints":
+    parameters:
+    - name: restaurant_id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Lists all webhook endpoints
+      tags:
+      - Webhook Endpoints
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: endpoints listed
+        '401':
+          description: unauthorized
+  "/api/v1/restaurants/{restaurant_id}/webhook_endpoints/{slug}":
+    parameters:
+    - name: restaurant_id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: slug
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Retrieves a webhook endpoint detail
+      tags:
+      - Webhook Endpoints
+      security:
+      - Bearer: []
+      responses:
+        '200':
+          description: endpoint found with voucher context
+        '404':
+          description: endpoint not found
 servers:
 - url: "/"
 components:
@@ -1618,9 +1691,6 @@ components:
           type: boolean
         payment_status:
           type: boolean
-        webhook_url:
-          type: string
-          nullable: true
         deleted_at:
           type: string
           format: date-time
@@ -1646,8 +1716,6 @@ components:
           type: string
         restaurant[active_status]:
           type: boolean
-        restaurant[webhook_url]:
-          type: string
         restaurant[custom_labels_attributes]:
           type: array
           items:
@@ -1791,6 +1859,8 @@ components:
           type: integer
         voucher[max_redemption]:
           type: integer
+        voucher[is_public]:
+          type: boolean
       required:
       - voucher[name]
       - voucher[code]
