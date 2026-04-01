@@ -5,7 +5,8 @@ class RestaurantFeature < ApplicationRecord
 
   enum :feature, {
     table_reservation: 0,
-    surprise_mechanics: 1
+    surprise_mechanics: 1,
+    expose_api_docs: 2
   }
 
   validates :feature, presence: true, uniqueness: { scope: :restaurant_id }

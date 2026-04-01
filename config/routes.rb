@@ -84,6 +84,13 @@ Rails.application.routes.draw do
         end
       end
 
+      # Public API Docs
+      namespace :apidocs do
+        resources :restaurants, only: [] do
+          resources :voucher_endpoints, only: [ :index, :show ]
+        end
+      end
+
       # Centralized Webhooks (for n8n/external use)
       namespace :webhooks do
         resource :onboarding, only: [], controller: "onboarding" do
