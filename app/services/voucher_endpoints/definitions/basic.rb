@@ -3,6 +3,20 @@
 module VoucherEndpoints
   module Definitions
     class Basic
+      RESTAURANT_ID_PARAM = {
+        name: "restaurant_id",
+        type: "string",
+        required: true,
+        description: "The unique identifier of the restaurant"
+      }.freeze
+
+      ID_PARAM = {
+        name: "id",
+        type: "string",
+        required: true,
+        description: "The unique identifier of the voucher"
+      }.freeze
+
       ENDPOINTS = [
         {
           slug: "vouchers-index",
@@ -12,15 +26,16 @@ module VoucherEndpoints
           method: "GET",
           path: "/api/v1/restaurants/:restaurant_id/vouchers",
           payload_example: nil,
-          query_params: {
-            q: "string (optional, search by name or code)",
-            status: "string (optional: archived | all | default: active)",
-            active_status: "string (optional: active | inactive)",
-            sort_by: "string (optional: created_at | updated_at | name | code | valid_from | valid_until)",
-            sort_dir: "string (optional: asc | desc)",
-            page: "integer (optional)",
-            per_page: "integer (optional, default: 10)"
-          },
+          path_params: [ RESTAURANT_ID_PARAM ],
+          query_params: [
+            { name: "q", type: "string", required: false, description: "Search by name or code", example: "WELCOME10" },
+            { name: "status", type: "string", required: false, description: "Filter by status", enum: %w[archived all active], default: "active" },
+            { name: "active_status", type: "string", required: false, description: "Filter by active status", enum: %w[active inactive] },
+            { name: "sort_by", type: "string", required: false, description: "Sort by field", enum: %w[created_at updated_at name code valid_from valid_until], default: "created_at" },
+            { name: "sort_dir", type: "string", required: false, description: "Sort direction", enum: %w[asc desc], default: "desc" },
+            { name: "page", type: "integer", required: false, description: "Page number", default: 1 },
+            { name: "per_page", type: "integer", required: false, description: "Items per page", default: 10 }
+          ],
           response_scenarios: [
             {
               label: "Success",
@@ -55,6 +70,7 @@ module VoucherEndpoints
           method: "GET",
           path: "/api/v1/restaurants/:restaurant_id/vouchers/:id",
           payload_example: nil,
+          path_params: [ RESTAURANT_ID_PARAM, ID_PARAM ],
           response_scenarios: [
             {
               label: "Success",
@@ -90,6 +106,7 @@ module VoucherEndpoints
           category: "basic",
           method: "POST",
           path: "/api/v1/restaurants/:restaurant_id/vouchers",
+          path_params: [ RESTAURANT_ID_PARAM ],
           payload_example: {
             voucher: {
               name: "string",
@@ -154,6 +171,7 @@ module VoucherEndpoints
           category: "basic",
           method: "PATCH",
           path: "/api/v1/restaurants/:restaurant_id/vouchers/:id",
+          path_params: [ RESTAURANT_ID_PARAM, ID_PARAM ],
           payload_example: {
             voucher: {
               name: "string (optional)",
@@ -214,6 +232,7 @@ module VoucherEndpoints
           category: "basic",
           method: "DELETE",
           path: "/api/v1/restaurants/:restaurant_id/vouchers/:id",
+          path_params: [ RESTAURANT_ID_PARAM, ID_PARAM ],
           payload_example: nil,
           response_scenarios: [
             {
@@ -237,6 +256,7 @@ module VoucherEndpoints
           category: "basic",
           method: "PATCH",
           path: "/api/v1/restaurants/:restaurant_id/vouchers/:id/restore",
+          path_params: [ RESTAURANT_ID_PARAM, ID_PARAM ],
           payload_example: nil,
           response_scenarios: [
             {
@@ -256,6 +276,7 @@ module VoucherEndpoints
           category: "basic",
           method: "DELETE",
           path: "/api/v1/restaurants/:restaurant_id/vouchers/:id/force_delete",
+          path_params: [ RESTAURANT_ID_PARAM, ID_PARAM ],
           payload_example: nil,
           response_scenarios: [
             {
@@ -275,6 +296,7 @@ module VoucherEndpoints
           category: "basic",
           method: "POST",
           path: "/api/v1/restaurants/:restaurant_id/vouchers/bulk_archive",
+          path_params: [ RESTAURANT_ID_PARAM ],
           payload_example: {
             ids: [ "vouch_abc123", "vouch_def456" ]
           },
@@ -300,6 +322,7 @@ module VoucherEndpoints
           category: "basic",
           method: "POST",
           path: "/api/v1/restaurants/:restaurant_id/vouchers/bulk_restore",
+          path_params: [ RESTAURANT_ID_PARAM ],
           payload_example: {
             ids: [ "vouch_abc123", "vouch_def456" ]
           },
@@ -321,6 +344,7 @@ module VoucherEndpoints
           category: "basic",
           method: "DELETE",
           path: "/api/v1/restaurants/:restaurant_id/vouchers/bulk_force_delete",
+          path_params: [ RESTAURANT_ID_PARAM ],
           payload_example: {
             ids: [ "vouch_abc123", "vouch_def456" ]
           },
