@@ -58,15 +58,18 @@ module Api
           restaurant = batch.restaurant
           customer = restaurant.customers.find_by!(phone: params[:phone])
 
-          # Authorization check
+          # Optimized Authorization check
           is_authorized = if batch.scope == "all"
                             true
-          else
-                            batch.customer_ids.include?(customer.id)
-          end
+                          else
+                            batch.voucher_batch_customers.exists?(customer_id: customer.id)
+                          end
 
           if is_authorized
-            customer_voucher_ids = CustomerVoucher.where(customer: customer, voucher_id: batch.voucher_ids).pluck(:public_id)
+            # Fast relational lookup
+            voucher_ids = batch.voucher_batch_vouchers.pluck(:voucher_id)
+            customer_voucher_ids = CustomerVoucher.where(customer: customer, voucher_id: voucher_ids).pluck(:public_id)
+
             render json: {
               success: true,
               phone: customer.phone,
