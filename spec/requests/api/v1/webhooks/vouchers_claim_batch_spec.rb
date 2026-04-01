@@ -7,11 +7,11 @@ RSpec.describe "Api::V1::Webhooks::Vouchers", type: :request do
   let(:api_key) { create(:api_key, user: user) }
   let(:restaurant) { create(:restaurant) }
   let!(:restaurant_user) { create(:restaurant_user, restaurant: restaurant, user: user, role: :owner) }
-  
+
   let(:customer) { create(:customer, restaurant: restaurant) }
   let(:voucher) { create(:voucher, restaurant: restaurant) }
   let(:customer_voucher) { create(:customer_voucher, customer: customer, voucher: voucher) }
-  
+
   let(:headers) { { "Authorization" => "Bearer #{api_key.raw_token}" } }
 
   before do
@@ -32,8 +32,8 @@ RSpec.describe "Api::V1::Webhooks::Vouchers", type: :request do
       end
 
       it "returns success for authorized customer" do
-        post "/api/v1/webhooks/vouchers/claim_batch", 
-             params: { batch_id: batch.public_id, phone: customer.phone }, 
+        post "/api/v1/webhooks/vouchers/claim_batch",
+             params: { batch_id: batch.public_id, phone: customer.phone },
              headers: headers
 
         expect(response).to have_http_status(:ok)
@@ -44,8 +44,8 @@ RSpec.describe "Api::V1::Webhooks::Vouchers", type: :request do
 
       it "returns 403 for unauthorized customer" do
         other_customer = create(:customer, restaurant: restaurant)
-        post "/api/v1/webhooks/vouchers/claim_batch", 
-             params: { batch_id: batch.public_id, phone: other_customer.phone }, 
+        post "/api/v1/webhooks/vouchers/claim_batch",
+             params: { batch_id: batch.public_id, phone: other_customer.phone },
              headers: headers
 
         expect(response).to have_http_status(:forbidden)
@@ -68,8 +68,8 @@ RSpec.describe "Api::V1::Webhooks::Vouchers", type: :request do
         any_customer = create(:customer, restaurant: restaurant)
         create(:customer_voucher, customer: any_customer, voucher: voucher)
 
-        post "/api/v1/webhooks/vouchers/claim_batch", 
-             params: { batch_id: batch.public_id, phone: any_customer.phone }, 
+        post "/api/v1/webhooks/vouchers/claim_batch",
+             params: { batch_id: batch.public_id, phone: any_customer.phone },
              headers: headers
 
         expect(response).to have_http_status(:ok)
@@ -79,8 +79,8 @@ RSpec.describe "Api::V1::Webhooks::Vouchers", type: :request do
     end
 
     it "returns 404 for non-existent batch" do
-      post "/api/v1/webhooks/vouchers/claim_batch", 
-           params: { batch_id: "NON_EXISTENT", phone: customer.phone }, 
+      post "/api/v1/webhooks/vouchers/claim_batch",
+           params: { batch_id: "NON_EXISTENT", phone: customer.phone },
            headers: headers
       expect(response).to have_http_status(:not_found)
     end

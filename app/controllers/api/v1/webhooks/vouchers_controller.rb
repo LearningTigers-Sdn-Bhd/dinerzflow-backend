@@ -61,9 +61,9 @@ module Api
           # Optimized Authorization check
           is_authorized = if batch.scope == "all"
                             true
-                          else
+          else
                             batch.voucher_batch_customers.exists?(customer_id: customer.id)
-                          end
+          end
 
           if is_authorized
             # Fast relational lookup
