@@ -19,12 +19,24 @@ RSpec.describe Vouchers::DistributionService, type: :service do
        .and change(CustomerVoucher, :count).by(1)
     end
 
-    it 'assigns a voucher by id' do
+    it 'assigns a voucher by public_id' do
       expect {
-        result = subject.distribute_to_customer(phone: phone, voucher_id: voucher.id)
+        result = subject.distribute_to_customer(phone: phone, voucher_id: voucher.public_id)
         expect(result[:success]).to be true
         expect(result[:public_id]).to be_present
       }.to change(CustomerVoucher, :count).by(1)
+    end
+
+    it 'gracefully handles existing assignments and returns existing public_id' do
+      customer = create(:customer, restaurant: restaurant, phone: phone)
+      cv = create(:customer_voucher, customer: customer, voucher: voucher)
+
+      expect {
+        result = subject.distribute_to_customer(phone: phone, voucher_code: voucher.code)
+        expect(result[:success]).to be true
+        expect(result[:public_id]).to eq(cv.public_id)
+        expect(result[:already_assigned]).to be true
+      }.not_to change(CustomerVoucher, :count)
     end
 
     it 'assigns a voucher by code case-insensitively' do
@@ -71,7 +83,7 @@ RSpec.describe Vouchers::DistributionService, type: :service do
         result = subject.bulk_distribute_to_customer(
           phone: phone,
           voucher_codes: [ voucher.code ],
-          voucher_ids: [ voucher2.id ]
+          voucher_ids: [ voucher2.public_id ]
         )
         expect(result[:success]).to be true
         expect(result[:public_ids].length).to eq(2)
@@ -83,7 +95,7 @@ RSpec.describe Vouchers::DistributionService, type: :service do
       result = subject.bulk_distribute_to_customer(
         phone: phone,
         voucher_codes: [ voucher.code, 'INVALID' ],
-        voucher_ids: [ voucher.id ]
+        voucher_ids: [ voucher.public_id ]
       )
       expect(result[:public_ids].length).to eq(1)
     end
