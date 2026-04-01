@@ -84,9 +84,17 @@ module Vouchers
       result = perform_bulk_distribution([ voucher ], customer_ids: customers.pluck(:id))
 
       if result[:distributed_count].positive?
+        batch = VoucherBatch.create!(
+          restaurant: @restaurant,
+          voucher_ids: [ voucher.id ],
+          customer_ids: [],
+          scope: "all",
+          event_message: "festives"
+        )
+
         dispatch_send_voucher(
-          customers: customers,
-          voucher_public_ids: [ voucher.public_id ]
+          batch: batch,
+          customers: customers
         )
       end
 
@@ -115,9 +123,17 @@ module Vouchers
       result = perform_bulk_distribution(vouchers, customer_ids: customers.pluck(:id))
 
       if result[:distributed_count].positive?
+        batch = VoucherBatch.create!(
+          restaurant: @restaurant,
+          voucher_ids: vouchers.pluck(:id),
+          customer_ids: customers.pluck(:id),
+          scope: "selective",
+          event_message: "festives"
+        )
+
         dispatch_send_voucher(
-          customers: customers,
-          voucher_public_ids: vouchers.pluck(:public_id)
+          batch: batch,
+          customers: customers
         )
       end
 
@@ -142,9 +158,17 @@ module Vouchers
       result = perform_bulk_distribution(vouchers, customer_ids: customers.pluck(:id))
 
       if result[:distributed_count].positive?
+        batch = VoucherBatch.create!(
+          restaurant: @restaurant,
+          voucher_ids: vouchers.pluck(:id),
+          customer_ids: [],
+          scope: "all",
+          event_message: "festives"
+        )
+
         dispatch_send_voucher(
-          customers: customers,
-          voucher_public_ids: vouchers.pluck(:public_id)
+          batch: batch,
+          customers: customers
         )
       end
 
@@ -185,7 +209,7 @@ module Vouchers
 
     private
 
-    def dispatch_send_voucher(customers:, voucher_public_ids:)
+    def dispatch_send_voucher(batch:, customers:)
       webhook = @restaurant.outbound_webhooks.find_by(feature: :voucher)
       return unless webhook&.webhook_url.present?
 
@@ -195,9 +219,9 @@ module Vouchers
         webhook.webhook_url,
         "send_voucher",
         {
+          batch_id: batch.public_id,
           receivers: receivers,
-          voucher_public_ids: voucher_public_ids,
-          event_message: "festives"
+          event_message: batch.event_message
         }
       )
     end
