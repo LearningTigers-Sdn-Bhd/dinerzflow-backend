@@ -18,10 +18,21 @@ module Vouchers
       end
 
       customer = find_or_create_customer(phone: phone, name: name, email: email)
+
+      # Check if already assigned
+      cv = CustomerVoucher.find_by(customer: customer, voucher: voucher)
+      if cv
+        return {
+          success: true,
+          public_id: cv.public_id,
+          message: "Voucher \"#{voucher.name}\" is already assigned to #{customer.phone}.",
+          already_assigned: true
+        }
+      end
+
       result = perform_bulk_distribution([ voucher ], customer_ids: [ customer.id ])
 
       if result[:distributed_count].positive?
-        # Fetch the newly created (or existing) CustomerVoucher to get its public_id
         cv = CustomerVoucher.find_by(customer: customer, voucher: voucher)
         { success: true, public_id: cv.public_id, message: "Voucher successfully distributed to #{customer.phone}." }
       elsif result[:skipped_count].positive?
@@ -40,7 +51,7 @@ module Vouchers
       end
 
       customer = find_or_create_customer(phone: phone, name: name, email: email)
-      perform_bulk_distribution(vouchers, customer_ids: [ customer.id ])
+      result = perform_bulk_distribution(vouchers, customer_ids: [ customer.id ])
 
       # Fetch public_ids for all target vouchers for this customer
       public_ids = CustomerVoucher.where(customer: customer, voucher: vouchers).pluck(:public_id)
@@ -49,7 +60,9 @@ module Vouchers
         success: true,
         message: "#{public_ids.count} vouchers processed for #{customer.phone}.",
         public_ids: public_ids,
-        customer_phone: customer.phone
+        customer_phone: customer.phone,
+        distributed_count: result[:distributed_count],
+        skipped_count: result[:skipped_count]
       }
     end
 
@@ -62,14 +75,16 @@ module Vouchers
       end
 
       customer = find_or_create_customer(phone: phone, name: name, email: email)
-      perform_bulk_distribution(vouchers, customer_ids: [ customer.id ])
+      result = perform_bulk_distribution(vouchers, customer_ids: [ customer.id ])
 
       public_ids = CustomerVoucher.where(customer: customer, voucher: vouchers).pluck(:public_id)
 
       {
         success: true,
         public_ids: public_ids,
-        message: "All #{vouchers.count} active vouchers processed for #{customer.phone}."
+        message: "All #{vouchers.count} active vouchers processed for #{customer.phone}.",
+        distributed_count: result[:distributed_count],
+        skipped_count: result[:skipped_count]
       }
     end
 
@@ -226,7 +241,7 @@ module Vouchers
 
     def resolve_vouchers(codes: [], ids: [])
       vouchers_by_code = @restaurant.vouchers.active.where(code: Array(codes).map(&:presence).compact.map(&:upcase))
-      vouchers_by_id = @restaurant.vouchers.active.where(id: Array(ids).map(&:presence).compact)
+      vouchers_by_id = @restaurant.vouchers.active.where(public_id: Array(ids).map(&:presence).compact)
 
       (vouchers_by_code + vouchers_by_id).uniq
     end
