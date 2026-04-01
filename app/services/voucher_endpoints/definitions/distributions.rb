@@ -3,6 +3,20 @@
 module VoucherEndpoints
   module Definitions
     class Distributions
+      RESTAURANT_ID_PARAM = {
+        name: "restaurant_id",
+        type: "string",
+        required: true,
+        description: "The unique identifier of the restaurant"
+      }.freeze
+
+      ID_PARAM = {
+        name: "id",
+        type: "string",
+        required: true,
+        description: "The unique identifier of the voucher"
+      }.freeze
+
       ENDPOINTS = [
         {
           slug: "vouchers-distribute",
@@ -11,6 +25,7 @@ module VoucherEndpoints
           category: "distributions",
           method: "POST",
           path: "/api/v1/restaurants/:restaurant_id/vouchers/distribute",
+          path_params: [ RESTAURANT_ID_PARAM ],
           payload_example: {
             voucher_ids: [ "vouch_abc123", "vouch_def456" ],
             customer_ids: [ "cust_111", "cust_222" ]
@@ -42,6 +57,7 @@ module VoucherEndpoints
           category: "distributions",
           method: "POST",
           path: "/api/v1/restaurants/:restaurant_id/vouchers/:id/distribute_to_all",
+          path_params: [ RESTAURANT_ID_PARAM, ID_PARAM ],
           payload_example: nil,
           response_scenarios: [
             {
@@ -70,6 +86,7 @@ module VoucherEndpoints
           category: "distributions",
           method: "POST",
           path: "/api/v1/restaurants/:restaurant_id/vouchers/distribute_all_to_all",
+          path_params: [ RESTAURANT_ID_PARAM ],
           payload_example: nil,
           response_scenarios: [
             {
