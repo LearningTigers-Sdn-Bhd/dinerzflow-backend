@@ -95,6 +95,7 @@ Rails.application.routes.draw do
           post :auto_distribute_all
           post :bulk_distribute
           post :fetch_customer_vouchers
+          post :claim_batch
         end
         resource :reservations, only: [], controller: "reservations" do
           post :auto_book
