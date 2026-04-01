@@ -30,8 +30,8 @@ RSpec.describe Vouchers::DistributionService do
           webhook_url,
           "send_voucher",
           hash_including(
-            receivers: [{ name: "John Doe", phone: "123456789" }],
-            voucher_public_ids: [voucher.public_id],
+            batch_id: be_a(String),
+            receivers: [ { name: "John Doe", phone: "123456789" } ],
             event_message: "festives"
           )
         )
@@ -41,15 +41,15 @@ RSpec.describe Vouchers::DistributionService do
     describe "#distribute_to_all_customers" do
       it "enqueues the DispatchJob" do
         customer # ensure created
-        
+
         expect {
           service.distribute_to_all_customers(voucher_code: voucher.code)
         }.to have_enqueued_job(Webhooks::DispatchJob).with(
           webhook_url,
           "send_voucher",
           hash_including(
-            receivers: [{ name: "John Doe", phone: "123456789" }],
-            voucher_public_ids: [voucher.public_id],
+            batch_id: be_a(String),
+            receivers: [ { name: "John Doe", phone: "123456789" } ],
             event_message: "festives"
           )
         )
@@ -60,15 +60,15 @@ RSpec.describe Vouchers::DistributionService do
       it "enqueues the DispatchJob" do
         expect {
           service.distribute_to_selected_customers(
-            voucher_public_ids: [voucher.public_id],
-            customer_public_ids: [customer.public_id]
+            voucher_public_ids: [ voucher.public_id ],
+            customer_public_ids: [ customer.public_id ]
           )
         }.to have_enqueued_job(Webhooks::DispatchJob).with(
           webhook_url,
           "send_voucher",
           hash_including(
-            receivers: [{ name: "John Doe", phone: "123456789" }],
-            voucher_public_ids: [voucher.public_id],
+            batch_id: be_a(String),
+            receivers: [ { name: "John Doe", phone: "123456789" } ],
             event_message: "festives"
           )
         )

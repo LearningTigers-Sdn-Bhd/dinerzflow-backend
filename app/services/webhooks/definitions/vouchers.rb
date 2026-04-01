@@ -131,6 +131,42 @@ module Webhooks
               body: { message: "You do not have access to this restaurant", success: false }
             }
           ]
+        },
+        {
+          slug: "vouchers-claim-batch",
+          name: "Claim Voucher Batch",
+          description: "Retrieves voucher public IDs from a batch ID and phone number (Solution 1 for WhatsApp).",
+          category: "vouchers",
+          selection_mode: "none",
+          method: "POST",
+          path: "/api/v1/webhooks/vouchers/claim_batch",
+          payload_example: {
+            batch_id: "BCH_XYZ123",
+            phone: "string"
+          },
+          response_scenarios: [
+            {
+              label: "Success",
+              body: {
+                success: true,
+                phone: "+60123456789",
+                voucher_public_ids: [ "vouch_1", "vouch_2" ],
+                event_message: "festives"
+              }
+            },
+            {
+              label: "Not Found",
+              body: { success: false, message: "Invalid batch ID or phone number." }
+            },
+            {
+              label: "Forbidden",
+              body: { success: false, message: "You are not authorized to claim this voucher batch." }
+            },
+            {
+              label: "Unauthorized",
+              body: { error: "Invalid or expired API key" }
+            }
+          ]
         }
       ].freeze
     end

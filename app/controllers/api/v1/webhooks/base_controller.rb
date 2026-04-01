@@ -18,9 +18,9 @@ module Api
         def authorize_restaurant_access
           @restaurant = if current_user.super_admin? || current_user.admin?
                           Restaurant.find_by(public_id: params[:restaurant_public_id])
-                        else
+          else
                           current_user.restaurants.find_by(public_id: params[:restaurant_public_id])
-                        end
+          end
 
           unless @restaurant
             render_error(message: "You do not have access to this restaurant", status: :forbidden)

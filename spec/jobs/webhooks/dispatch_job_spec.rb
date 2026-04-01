@@ -6,14 +6,14 @@ RSpec.describe Webhooks::DispatchJob, type: :job do
   describe "#perform" do
     let(:webhook_url) { "https://example.com/webhook" }
     let(:action) { "send_voucher" }
-    let(:data) { { receiver_phones: ["123456"], voucher_public_ids: ["v-123"] } }
+    let(:data) { { receiver_phones: [ "123456" ], voucher_public_ids: [ "v-123" ] } }
 
     it "sends a POST request to the webhook URL" do
       stub_request(:post, webhook_url)
         .with(
           body: hash_including(
             "action" => action,
-            "data" => hash_including("receiver_phones" => ["123456"], "voucher_public_ids" => ["v-123"]),
+            "data" => hash_including("receiver_phones" => [ "123456" ], "voucher_public_ids" => [ "v-123" ]),
             "timestamp" => be_a(String)
           ),
           headers: { "Content-Type" => "application/json" }

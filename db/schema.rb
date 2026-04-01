@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_31_033915) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_01_001452) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -231,6 +231,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_31_033915) do
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
   end
 
+  create_table "voucher_batches", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.jsonb "customer_ids"
+    t.string "event_message"
+    t.string "public_id"
+    t.bigint "restaurant_id", null: false
+    t.string "scope"
+    t.datetime "updated_at", null: false
+    t.jsonb "voucher_ids"
+    t.index ["public_id"], name: "index_voucher_batches_on_public_id"
+    t.index ["restaurant_id"], name: "index_voucher_batches_on_restaurant_id"
+  end
+
   create_table "vouchers", force: :cascade do |t|
     t.boolean "active_status", default: true, null: false
     t.string "code", null: false
@@ -276,5 +289,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_31_033915) do
   add_foreign_key "sections", "restaurants"
   add_foreign_key "tables", "sections"
   add_foreign_key "user_sessions", "users"
+  add_foreign_key "voucher_batches", "restaurants"
   add_foreign_key "vouchers", "restaurants"
 end

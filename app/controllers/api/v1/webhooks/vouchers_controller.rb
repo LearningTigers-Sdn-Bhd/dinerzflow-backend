@@ -52,6 +52,33 @@ module Api
 
           render json: result, status: :ok
         end
+
+        def claim_batch
+          batch = VoucherBatch.find_by!(public_id: params[:batch_id])
+          restaurant = batch.restaurant
+          customer = restaurant.customers.find_by!(phone: params[:phone])
+
+          # Authorization check
+          is_authorized = if batch.scope == "all"
+                            true
+          else
+                            batch.customer_ids.include?(customer.id)
+          end
+
+          if is_authorized
+            voucher_public_ids = Voucher.where(id: batch.voucher_ids).pluck(:public_id)
+            render json: {
+              success: true,
+              phone: customer.phone,
+              voucher_public_ids: voucher_public_ids,
+              event_message: batch.event_message
+            }, status: :ok
+          else
+            render json: { success: false, message: "You are not authorized to claim this voucher batch." }, status: :forbidden
+          end
+        rescue ActiveRecord::RecordNotFound => e
+          render json: { success: false, message: "Invalid batch ID or phone number." }, status: :not_found
+        end
       end
     end
   end
