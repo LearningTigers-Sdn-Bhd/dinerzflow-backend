@@ -3,6 +3,20 @@
 module VoucherEndpoints
   module Definitions
     class Redeems
+      RESTAURANT_ID_PARAM = {
+        name: "restaurant_id",
+        type: "string",
+        required: true,
+        description: "The unique identifier of the restaurant"
+      }.freeze
+
+      ID_PARAM = {
+        name: "id",
+        type: "string",
+        required: true,
+        description: "The unique identifier of the customer voucher"
+      }.freeze
+
       ENDPOINTS = [
         {
           slug: "vouchers-redeems-create",
@@ -11,6 +25,7 @@ module VoucherEndpoints
           category: "redeems",
           method: "POST",
           path: "/api/v1/restaurants/:restaurant_id/vouchers/redeems",
+          path_params: [ RESTAURANT_ID_PARAM ],
           payload_example: {
             public_id: "string (customer voucher public_id)",
             original_price: "decimal",
@@ -43,6 +58,7 @@ module VoucherEndpoints
           category: "redeems",
           method: "GET",
           path: "/api/v1/restaurants/:restaurant_id/vouchers/redeems/:id/verify",
+          path_params: [ RESTAURANT_ID_PARAM, ID_PARAM ],
           payload_example: nil,
           response_scenarios: [
             {
