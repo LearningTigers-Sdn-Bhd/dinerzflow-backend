@@ -27,7 +27,8 @@ module Api
             # Filtering by date
             if params[:date].present?
               date = Date.parse(params[:date])
-              scope = scope.where(start_time: date.beginning_of_day..date.end_of_day)
+              day_range = myt_day_range_for(date)
+              scope = scope.where(start_time: utc_range_for(day_range))
 
               if params[:shift].present?
                 shift_range = shift_time_range_for(date, params[:shift])
@@ -36,7 +37,7 @@ module Api
                   return
                 end
 
-                scope = scope.where(start_time: shift_range)
+                scope = scope.where(start_time: utc_range_for(shift_range))
               end
             end
 
@@ -65,6 +66,10 @@ module Api
           end
 
           def create
+            unless validate_iso8601_with_offset!(value: params.dig(:reservation, :start_time), field: "reservation[start_time]")
+              return
+            end
+
             # First ensure customer belongs to this restaurant
             customer = @restaurant.customers.find_by(id: params[:reservation][:customer_id]) ||
                        @restaurant.customers.find_by(public_id: params[:reservation][:customer_id])
@@ -118,6 +123,10 @@ module Api
 
           def update
             authorize @reservation, policy_class: ::Restaurants::ReservationPolicy
+
+            unless validate_iso8601_with_offset!(value: params.dig(:reservation, :start_time), field: "reservation[start_time]")
+              return
+            end
 
             # Reassign tables if provided
             if params[:table_ids].present?
@@ -190,13 +199,13 @@ module Api
                 public_id: reservation.customer.public_id
               },
               party_size: reservation.party_size,
-              start_time: reservation.start_time,
-              end_time: reservation.end_time,
+              start_time: reservation.start_time&.utc&.iso8601,
+              end_time: reservation.end_time&.utc&.iso8601,
               status: reservation.status,
               notes: reservation.notes,
               tables: reservation.tables.map { |t| { id: t.id, table_number: t.table_number, section_id: t.section_id } },
-              created_at: reservation.created_at,
-              updated_at: reservation.updated_at
+              created_at: reservation.created_at&.utc&.iso8601,
+              updated_at: reservation.updated_at&.utc&.iso8601
             }
           end
 

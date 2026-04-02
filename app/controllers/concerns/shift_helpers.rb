@@ -10,6 +10,15 @@ module ShiftHelpers
 
   private
 
+  def myt_day_range_for(date)
+    day_start = Time.zone.local(date.year, date.month, date.day, 0, 0, 0)
+    day_start..day_start.end_of_day
+  end
+
+  def utc_range_for(local_range)
+    local_range.begin.utc..local_range.end.utc
+  end
+
   # Returns a Range of Time objects covering the requested shift on the given
   # date, or nil when the shift is unknown / not configured.
   def shift_time_range_for(date, shift)

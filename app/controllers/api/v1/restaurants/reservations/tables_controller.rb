@@ -23,6 +23,7 @@ module Api
             # Derived status if date is provided
             if params[:date].present?
               date = Date.parse(params[:date])
+              day_range = myt_day_range_for(date)
 
               # Base window for status check
               if params[:time].present?
@@ -38,14 +39,14 @@ module Api
                 # Query reservations for this date
                 reservations = Reservation.joins(:tables)
                                          .where(tables: { section_id: @section.id })
-                                         .where(start_time: date.beginning_of_day..date.end_of_day)
+                                         .where(start_time: utc_range_for(day_range))
                                          .where.not(status: [ :cancelled, :cleared ])
                                          .includes(:tables)
               else
                 # Default behavior: status for the entire shift
                 reservations = Reservation.joins(:tables)
                                          .where(tables: { section_id: @section.id })
-                                         .where(start_time: date.beginning_of_day..date.end_of_day)
+                                         .where(start_time: utc_range_for(day_range))
                                          .where.not(status: [ :cancelled, :cleared ])
                                          .includes(:tables)
 
@@ -55,12 +56,12 @@ module Api
                     render_error(message: "shift must be breakfast, lunch or dinner and properly configured")
                     return
                   end
-                  reservations = reservations.where(start_time: shift_range)
+                  reservations = reservations.where(start_time: utc_range_for(shift_range))
                   status_start = shift_range.begin
                   status_end   = shift_range.end
                 else
-                  status_start = date.beginning_of_day
-                  status_end   = date.end_of_day
+                  status_start = day_range.begin
+                  status_end   = day_range.end
                 end
               end
 
@@ -82,7 +83,14 @@ module Api
 
                 table_payload(table).merge(
                   status: status,
-                  active_reservations: table_res.map { |r| { id: r.id, start_time: r.start_time, end_time: r.end_time, status: r.status } }
+                  active_reservations: table_res.map do |r|
+                    {
+                      id: r.id,
+                      start_time: r.start_time&.utc&.iso8601,
+                      end_time: r.end_time&.utc&.iso8601,
+                      status: r.status
+                    }
+                  end
                 )
               end
             else
@@ -168,8 +176,8 @@ module Api
               pos_x: table.pos_x,
               pos_y: table.pos_y,
               maintenance_status: table.maintenance_status,
-              created_at: table.created_at,
-              updated_at: table.updated_at
+              created_at: table.created_at&.utc&.iso8601,
+              updated_at: table.updated_at&.utc&.iso8601
             }
           end
 

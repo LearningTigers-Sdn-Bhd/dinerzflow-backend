@@ -4,12 +4,12 @@ module Vouchers
   class AnalyticsService
     VALID_PERIODS = [ 7, 14, 21 ].freeze
 
-    def initialize(restaurant, period: 7, start_date: Date.today)
+    def initialize(restaurant, period: 7, start_date: Time.zone.today)
       @restaurant = restaurant
       @vouchers = restaurant.vouchers
       @customer_vouchers = CustomerVoucher.where(voucher_id: @vouchers.pluck(:id))
       @period = VALID_PERIODS.include?(period.to_i) ? period.to_i : 7
-      @start_date = start_date.is_a?(Date) ? start_date : Date.parse(start_date.to_s)
+      @start_date = parse_start_date(start_date)
     end
 
     def call
@@ -73,12 +73,19 @@ module Vouchers
       range_start = @start_date - (@period - 1).days
       range_end   = @start_date
 
-      # Query DB — sparse (only days with ≥1 redemption)
+      range_start_utc = Time.zone.local(range_start.year, range_start.month, range_start.day).utc
+      range_end_utc = Time.zone.local(range_end.year, range_end.month, range_end.day).end_of_day.utc
+
       counts_by_date = CustomerVoucherRedemption
         .where(customer_voucher_id: @customer_vouchers.pluck(:id))
-        .where("DATE(redeemed_at) BETWEEN ? AND ?", range_start, range_end)
-        .group("DATE(redeemed_at)")
-        .count
+        .where(redeemed_at: range_start_utc..range_end_utc)
+        .pluck(:redeemed_at)
+        .each_with_object(Hash.new(0)) do |redeemed_at, counts|
+          next unless redeemed_at
+
+          myt_date = redeemed_at.in_time_zone(Time.zone).to_date
+          counts[myt_date] += 1
+        end
 
       # Zero-fill every day in the window
       (range_start..range_end).map do |date|
@@ -95,6 +102,14 @@ module Vouchers
                                                 .distinct
                                                 .count
       ((redeemed_count.to_f / distributed) * 100).round(2)
+    end
+
+    def parse_start_date(start_date)
+      return start_date if start_date.is_a?(Date)
+
+      Date.parse(start_date.to_s)
+    rescue Date::Error, TypeError
+      Time.zone.today
     end
   end
 end

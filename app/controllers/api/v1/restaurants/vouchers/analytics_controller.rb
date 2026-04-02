@@ -29,7 +29,7 @@ module Api
           def trend_start_date
             Date.parse(params[:start_date].to_s)
           rescue ArgumentError, TypeError
-            Date.today
+            Time.zone.today
           end
 
           def set_restaurant

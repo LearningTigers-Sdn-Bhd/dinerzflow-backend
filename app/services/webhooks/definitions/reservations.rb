@@ -48,7 +48,7 @@ module Webhooks
             },
             reservation: {
               party_size: 2,
-              date: "YYYY-MM-DD",
+              date: "YYYY-MM-DD (MYT business date)",
               shift: "Breakfast|Lunch|Dinner",
               preferred_time: "HH:MM (optional)",
               breakfast_preferred_time: "HH:MM (optional)",

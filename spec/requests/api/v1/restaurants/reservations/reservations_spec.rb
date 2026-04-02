@@ -78,8 +78,8 @@ RSpec.describe "Api::V1::Restaurants::Reservations::Reservations", type: :reques
         reservation: {
           customer_id: customer.public_id,
           party_size: 2,
-          start_time: Time.current + 1.hour,
-          end_time: Time.current + 3.hours,
+          start_time: (Time.current + 1.hour).iso8601,
+          end_time: (Time.current + 3.hours).iso8601,
           status: "pending"
         },
         table_ids: [ table.id ]
@@ -94,6 +94,18 @@ RSpec.describe "Api::V1::Restaurants::Reservations::Reservations", type: :reques
 
       reservation = Reservation.last
       expect(reservation.tables).to include(table)
+    end
+
+    it "rejects naive datetime without timezone offset" do
+      invalid_params = valid_params.deep_dup
+      invalid_params[:reservation][:start_time] = "2026-04-03T12:30:00"
+
+      expect {
+        post "/api/v1/restaurants/#{restaurant.public_id}/reservations", params: invalid_params, headers: headers
+      }.not_to change(Reservation, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(JSON.parse(response.body)["message"]).to include("reservation[start_time] must be ISO8601 with timezone offset")
     end
   end
 

@@ -55,6 +55,10 @@ module Api
           end
 
           def create
+            unless valid_voucher_datetime_params?
+              return
+            end
+
             @voucher = @restaurant.vouchers.new(voucher_params)
             authorize @voucher, policy_class: ::Restaurants::VoucherPolicy
 
@@ -67,6 +71,11 @@ module Api
 
           def update
             authorize @voucher, policy_class: ::Restaurants::VoucherPolicy
+
+            unless valid_voucher_datetime_params?
+              return
+            end
+
             if @voucher.update(voucher_params)
               render_success(data: voucher_payload(@voucher))
             else
@@ -212,19 +221,24 @@ module Api
               voucher_type: voucher.voucher_type,
               value: voucher.value,
               active_status: voucher.active_status,
-              valid_from: voucher.valid_from,
-              valid_until: voucher.valid_until,
+              valid_from: voucher.valid_from&.utc&.iso8601,
+              valid_until: voucher.valid_until&.utc&.iso8601,
               is_limited: voucher.is_limited,
               count_limit: voucher.count_limit,
               distributed_count: distributed,
               available_count: available,
               max_redemption: voucher.max_redemption,
               is_public: voucher.is_public,
-              deleted_at: voucher.deleted_at,
-              created_at: voucher.created_at,
-              updated_at: voucher.updated_at,
+              deleted_at: voucher.deleted_at&.utc&.iso8601,
+              created_at: voucher.created_at&.utc&.iso8601,
+              updated_at: voucher.updated_at&.utc&.iso8601,
               image_url: voucher.image&.image_token
             }
+          end
+
+          def valid_voucher_datetime_params?
+            validate_iso8601_with_offset!(value: params.dig(:voucher, :valid_from), field: "voucher[valid_from]") &&
+              validate_iso8601_with_offset!(value: params.dig(:voucher, :valid_until), field: "voucher[valid_until]")
           end
         end
       end
