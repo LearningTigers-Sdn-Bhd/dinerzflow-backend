@@ -91,7 +91,7 @@ Rails.application.routes.draw do
 
       # Public API Docs
       namespace :apidocs do
-        resources :restaurants, only: [] do
+        resources :restaurants, only: [ :show ] do
           resources :voucher_endpoints, only: [ :index, :show ]
         end
       end
