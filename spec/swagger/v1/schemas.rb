@@ -62,6 +62,7 @@ module SwaggerV1Schemas
             slug: { type: :string },
             name: { type: :string },
             description: { type: :string, nullable: true },
+            timezone: { type: :string, example: 'Asia/Kuala_Lumpur' },
             active_status: { type: :boolean },
             payment_status: { type: :boolean },
             deleted_at: { type: :string, format: 'date-time', nullable: true },
@@ -76,6 +77,7 @@ module SwaggerV1Schemas
             'restaurant[name]': { type: :string },
             'restaurant[slug]': { type: :string },
             'restaurant[description]': { type: :string },
+            'restaurant[timezone]': { type: :string, example: 'Asia/Kuala_Lumpur' },
             'restaurant[active_status]': { type: :boolean },
             'restaurant[custom_labels_attributes]': {
               type: :array,
@@ -134,8 +136,18 @@ module SwaggerV1Schemas
             voucher_type: { type: :string, enum: [ 'percentage', 'fixed', 'free_items' ] },
             value: { type: :string, format: :decimal, nullable: true },
             active_status: { type: :boolean },
-            valid_from: { type: :string, format: 'date-time', nullable: true },
-            valid_until: { type: :string, format: 'date-time', nullable: true },
+            valid_from: {
+              type: :string,
+              format: 'date-time',
+              nullable: true,
+              description: 'UTC ISO8601 timestamp with explicit offset (e.g. 2026-04-03T08:00:00Z)'
+            },
+            valid_until: {
+              type: :string,
+              format: 'date-time',
+              nullable: true,
+              description: 'UTC ISO8601 timestamp with explicit offset (e.g. 2026-04-30T15:59:59Z)'
+            },
             is_limited: { type: :boolean },
             count_limit: { type: :integer, nullable: true },
             max_redemption: { type: :integer },
@@ -153,8 +165,16 @@ module SwaggerV1Schemas
             'voucher[voucher_type]': { type: :string, enum: [ 'percentage', 'fixed', 'free_items' ] },
             'voucher[value]': { type: :number, format: :float },
             'voucher[active_status]': { type: :boolean },
-            'voucher[valid_from]': { type: :string, format: 'date-time' },
-            'voucher[valid_until]': { type: :string, format: 'date-time' },
+            'voucher[valid_from]': {
+              type: :string,
+              format: 'date-time',
+              description: 'Required format: ISO8601 with timezone offset (Z or +/-HH:MM).'
+            },
+            'voucher[valid_until]': {
+              type: :string,
+              format: 'date-time',
+              description: 'Required format: ISO8601 with timezone offset (Z or +/-HH:MM).'
+            },
             'voucher[is_limited]': { type: :boolean },
             'voucher[count_limit]': { type: :integer },
             'voucher[max_redemption]': { type: :integer },
@@ -330,8 +350,16 @@ module SwaggerV1Schemas
               }
             },
             party_size: { type: :integer },
-            start_time: { type: :string, format: 'date-time' },
-            end_time: { type: :string, format: 'date-time' },
+            start_time: {
+              type: :string,
+              format: 'date-time',
+              description: 'UTC ISO8601 timestamp with explicit offset (e.g. 2026-04-03T11:30:00Z)'
+            },
+            end_time: {
+              type: :string,
+              format: 'date-time',
+              description: 'UTC ISO8601 timestamp with explicit offset (e.g. 2026-04-03T13:00:00Z)'
+            },
             status: { type: :string, enum: [ 'pending', 'confirmed', 'cancelled', 'moved', 'seated', 'cleared' ] },
             notes: { type: :string, nullable: true },
             tables: {
@@ -354,8 +382,16 @@ module SwaggerV1Schemas
           properties: {
             'reservation[customer_id]': { type: :string, description: 'Customer ID or Public ID' },
             'reservation[party_size]': { type: :integer },
-            'reservation[start_time]': { type: :string, format: 'date-time' },
-            'reservation[end_time]': { type: :string, format: 'date-time' },
+            'reservation[start_time]': {
+              type: :string,
+              format: 'date-time',
+              description: 'Required format: ISO8601 with timezone offset (Z or +/-HH:MM).'
+            },
+            'reservation[end_time]': {
+              type: :string,
+              format: 'date-time',
+              description: 'Response-calculated by server; if provided, must still be ISO8601 with timezone offset.'
+            },
             'reservation[status]': { type: :string, enum: [ 'pending', 'confirmed', 'cancelled', 'moved', 'seated', 'cleared' ] },
             'reservation[notes]': { type: :string },
             'table_ids': { type: :array, items: { type: :integer } }
