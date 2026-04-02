@@ -144,13 +144,8 @@ module Api
 
         private
 
-        def set_restaurant
-          # Support lookup by public_id or slug or id
-          @restaurant = Restaurant.find_by(public_id: params[:id]) ||
-                        Restaurant.find_by(slug: params[:id]) ||
-                        Restaurant.find_by(id: params[:id])
-
-          render_error(message: "Restaurant not found", status: :not_found) unless @restaurant
+        def restaurant_scope_identifier
+          params[:restaurant_id].presence || params[:id].presence
         end
 
         def set_restaurants_by_ids
@@ -168,7 +163,7 @@ module Api
 
         def restaurant_params
           params.require(:restaurant).permit(
-            :name, :slug, :description, :active_status,
+            :name, :slug, :description, :active_status, :timezone,
             custom_labels_attributes: [ :id, :label, :_destroy ],
             restaurant_features_attributes: [ :id, :feature, :_destroy, config: {} ]
           )
@@ -192,6 +187,7 @@ module Api
             slug: restaurant.slug,
             name: restaurant.name,
             description: restaurant.description,
+            timezone: restaurant.timezone,
             active_status: restaurant.active_status,
             payment_status: restaurant.payment_status,
             deleted_at: restaurant.deleted_at,

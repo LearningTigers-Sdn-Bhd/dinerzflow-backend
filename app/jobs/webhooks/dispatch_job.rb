@@ -14,7 +14,7 @@ module Webhooks
       payload = {
         action: action,
         data: data,
-        timestamp: Time.current.iso8601
+        timestamp: Time.now.utc.iso8601
       }.to_json
 
       response = Net::HTTP.post(

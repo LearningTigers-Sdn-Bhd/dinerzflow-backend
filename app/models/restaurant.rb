@@ -20,6 +20,17 @@ class Restaurant < ApplicationRecord
   validates :public_id, presence: true, uniqueness: true, on: :update
   validates :name, presence: true
   validates :slug, uniqueness: true
+  validates :timezone, presence: true
+  validate :timezone_must_be_supported
 
   slugify :name
+
+  private
+
+  def timezone_must_be_supported
+    return if timezone.blank?
+    return if ActiveSupport::TimeZone[timezone].present?
+
+    errors.add(:timezone, "is not a valid timezone")
+  end
 end

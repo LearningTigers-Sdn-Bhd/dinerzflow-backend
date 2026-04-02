@@ -3,7 +3,7 @@
 module Api
   module V1
     module Restaurants
-      class OutboundEndpointsController < Api::V1::BaseController
+      class OutboundEndpointsController < BaseController
         before_action :set_restaurant
 
         # GET /api/v1/restaurants/:restaurant_id/outbound_endpoints
@@ -43,10 +43,6 @@ module Api
         end
 
         private
-
-        def set_restaurant
-          @restaurant = Restaurant.kept.find_by!(public_id: params[:restaurant_id])
-        end
 
         def outbound_webhook_params
           params.require(:outbound_webhook).permit(:feature, :webhook_url)

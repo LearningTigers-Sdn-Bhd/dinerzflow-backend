@@ -29,14 +29,7 @@ module Api
           def trend_start_date
             Date.parse(params[:start_date].to_s)
           rescue ArgumentError, TypeError
-            Date.today
-          end
-
-          def set_restaurant
-            @restaurant = Restaurant.find_by(public_id: params[:restaurant_id]) ||
-                          Restaurant.find_by(id: params[:restaurant_id])
-
-            render_error(message: "Restaurant not found", status: :not_found) unless @restaurant
+            Time.zone.today
           end
         end
       end

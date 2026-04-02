@@ -13,7 +13,7 @@ class AutoReservationService
   end
 
   def suggest_tables(date:, shift:, time:, party_size:)
-    date = Date.parse(date) rescue Date.today
+    date = Date.parse(date) rescue Time.zone.today
     config = shift_config_for(shift)
     return { success: false, message: "Invalid shift." } unless config
 
@@ -38,7 +38,7 @@ class AutoReservationService
     customer = find_or_create_customer(customer_params)
     return { success: false, message: "Restaurant or customer invalid." } unless @restaurant && customer
 
-    date = Date.parse(reservation_params[:date]) rescue Date.today
+    date = Date.parse(reservation_params[:date]) rescue Time.zone.today
 
     # Consolidate preferred times into one. Mini-forms might send different keys per shift.
     preferred_time = reservation_params[:preferred_time].presence ||
@@ -70,7 +70,7 @@ class AutoReservationService
       requested_start = Time.zone.parse("#{date} #{preferred_time}")
 
       # 1. Past check
-      if date == Date.today && requested_start < Time.current
+      if date == Time.zone.today && requested_start < Time.current
         return { success: false, message: "We can't book a table in the past! Please choose a *future time*." }
       end
 
@@ -118,7 +118,7 @@ class AutoReservationService
     # --- SEARCH FLOW (no preferred_time, find first available) ---
     # If booking for today, don't search in the past
     now_with_buffer = Time.current + 30.minutes
-    search_start = [ search_start, now_with_buffer ].max if date == Date.today
+    search_start = [ search_start, now_with_buffer ].max if date == Time.zone.today
 
     # Iterate through the shift in 15-minute intervals
     current_slot_start = search_start

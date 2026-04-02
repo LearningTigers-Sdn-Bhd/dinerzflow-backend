@@ -69,6 +69,76 @@ RSpec.describe "Api::V1::Restaurants::Reservations::Reservations", type: :reques
 
         expect(response).to have_http_status(:unprocessable_content)
       end
+
+      it "uses restaurant timezone for business-day date filtering" do
+        singapore_restaurant = create(:restaurant, :singapore_timezone)
+        create(:restaurant_feature, restaurant: singapore_restaurant, feature: :table_reservation)
+        create(:restaurant_user, restaurant: singapore_restaurant, user: user, role: :owner)
+        singapore_customer = create(:customer, restaurant: singapore_restaurant)
+
+        # 2026-04-09 17:30 UTC => 2026-04-10 01:30 in Asia/Singapore
+        create(
+          :reservation,
+          customer: singapore_customer,
+          start_time: Time.utc(2026, 4, 9, 17, 30, 0),
+          end_time: Time.utc(2026, 4, 9, 18, 30, 0),
+          status: :confirmed
+        )
+
+        get "/api/v1/restaurants/#{singapore_restaurant.public_id}/reservations",
+            params: { date: '2026-04-10' },
+            headers: headers
+
+        expect(response).to have_http_status(:success)
+        expect(JSON.parse(response.body)['data'].size).to eq(1)
+      end
+
+      it "does not leak timezone between restaurant-scoped requests" do
+        singapore_restaurant = create(:restaurant, :singapore_timezone)
+        utc_restaurant = create(:restaurant, :utc_timezone)
+
+        create(:restaurant_feature, restaurant: singapore_restaurant, feature: :table_reservation)
+        create(:restaurant_feature, restaurant: utc_restaurant, feature: :table_reservation)
+
+        create(:restaurant_user, restaurant: singapore_restaurant, user: user, role: :owner)
+        create(:restaurant_user, restaurant: utc_restaurant, user: user, role: :owner)
+
+        singapore_customer = create(:customer, restaurant: singapore_restaurant)
+        utc_customer = create(:customer, restaurant: utc_restaurant)
+
+        # This instant is 2026-04-10 in Singapore, but 2026-04-09 in UTC.
+        instant = Time.utc(2026, 4, 9, 17, 30, 0)
+
+        create(
+          :reservation,
+          customer: singapore_customer,
+          start_time: instant,
+          end_time: instant + 1.hour,
+          status: :confirmed
+        )
+
+        create(
+          :reservation,
+          customer: utc_customer,
+          start_time: instant,
+          end_time: instant + 1.hour,
+          status: :confirmed
+        )
+
+        get "/api/v1/restaurants/#{singapore_restaurant.public_id}/reservations",
+            params: { date: '2026-04-10' },
+            headers: headers
+
+        expect(response).to have_http_status(:success)
+        expect(JSON.parse(response.body)['data'].size).to eq(1)
+
+        get "/api/v1/restaurants/#{utc_restaurant.public_id}/reservations",
+            params: { date: '2026-04-10' },
+            headers: headers
+
+        expect(response).to have_http_status(:success)
+        expect(JSON.parse(response.body)['data'].size).to eq(0)
+      end
     end
   end
 
@@ -78,8 +148,8 @@ RSpec.describe "Api::V1::Restaurants::Reservations::Reservations", type: :reques
         reservation: {
           customer_id: customer.public_id,
           party_size: 2,
-          start_time: Time.current + 1.hour,
-          end_time: Time.current + 3.hours,
+          start_time: (Time.current + 1.hour).iso8601,
+          end_time: (Time.current + 3.hours).iso8601,
           status: "pending"
         },
         table_ids: [ table.id ]
@@ -94,6 +164,18 @@ RSpec.describe "Api::V1::Restaurants::Reservations::Reservations", type: :reques
 
       reservation = Reservation.last
       expect(reservation.tables).to include(table)
+    end
+
+    it "rejects naive datetime without timezone offset" do
+      invalid_params = valid_params.deep_dup
+      invalid_params[:reservation][:start_time] = "2026-04-03T12:30:00"
+
+      expect {
+        post "/api/v1/restaurants/#{restaurant.public_id}/reservations", params: invalid_params, headers: headers
+      }.not_to change(Reservation, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(JSON.parse(response.body)["message"]).to include("reservation[start_time] must be ISO8601 with timezone offset")
     end
   end
 
