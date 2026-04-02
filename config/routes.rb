@@ -130,6 +130,10 @@ Rails.application.routes.draw do
         end
       end
 
+      namespace :dashboard do
+        get :overview, to: "overviews#index"
+      end
+
       # Public Endpoints
       scope module: :public do
         # Voucher Image Generation
