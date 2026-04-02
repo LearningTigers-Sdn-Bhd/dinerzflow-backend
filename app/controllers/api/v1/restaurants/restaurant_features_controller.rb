@@ -44,13 +44,6 @@ module Api
 
         private
 
-        def set_restaurant
-          @restaurant = Restaurant.find_by(public_id: params[:restaurant_id]) ||
-                        Restaurant.find_by(slug: params[:restaurant_id]) ||
-                        Restaurant.find_by(id: params[:restaurant_id])
-          render_error(message: "Restaurant not found", status: :not_found) unless @restaurant
-        end
-
         def set_feature
           @feature = @restaurant.restaurant_features.find_by(feature: params[:id])
           # If update, we might not have a feature yet, so we don't 404 here

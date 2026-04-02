@@ -50,6 +50,25 @@ RSpec.describe 'Api::V1::Restaurants::Vouchers', type: :request do
         let(:voucher) { { voucher: { name: '' } } }
         run_test!
       end
+
+      response '422', 'invalid datetime timezone format' do
+        let(:voucher) do
+          {
+            voucher: {
+              name: 'TZ Voucher',
+              code: 'TZ10',
+              voucher_type: 'percentage',
+              value: 10,
+              valid_from: '2026-04-03T12:30:00'
+            }
+          }
+        end
+
+        run_test! do |response|
+          body = JSON.parse(response.body)
+          expect(body['message']).to include('voucher[valid_from] must be ISO8601 with timezone offset')
+        end
+      end
     end
   end
 

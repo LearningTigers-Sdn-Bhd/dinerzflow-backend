@@ -80,7 +80,7 @@ RSpec.describe 'Api::V1::Restaurants::Reservations', type: :request do
       tags 'Reservations - Tables'
       produces 'application/json'
       security [ Bearer: [] ]
-      parameter name: :date, in: :query, type: :string, format: :date, description: 'Filter by date for derived status'
+      parameter name: :date, in: :query, type: :string, format: :date, description: 'Restaurant local business date (YYYY-MM-DD) used for derived table status'
       parameter name: :shift, in: :query, type: :string, enum: %w[lunch dinner], description: 'Optional shift filter (requires date)'
 
       response '200', 'tables found' do
@@ -156,7 +156,7 @@ RSpec.describe 'Api::V1::Restaurants::Reservations', type: :request do
       tags 'Reservations'
       produces 'application/json'
       security [ Bearer: [] ]
-      parameter name: :date, in: :query, type: :string, format: :date
+      parameter name: :date, in: :query, type: :string, format: :date, description: 'Restaurant local business date (YYYY-MM-DD)'
       parameter name: :section_id, in: :query, type: :string
       parameter name: :shift, in: :query, type: :string, enum: %w[lunch dinner], description: 'Optional shift filter (requires date)'
 
