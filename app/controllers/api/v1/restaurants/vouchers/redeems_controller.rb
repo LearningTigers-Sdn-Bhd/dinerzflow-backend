@@ -41,13 +41,6 @@ module Api
           end
 
           private
-
-          def set_restaurant
-            @restaurant = Restaurant.find_by(public_id: params[:restaurant_id]) ||
-                          Restaurant.find_by(id: params[:restaurant_id])
-
-            render_error(message: "Restaurant not found", status: :not_found) unless @restaurant
-          end
         end
       end
     end

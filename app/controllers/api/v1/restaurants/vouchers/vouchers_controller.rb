@@ -170,13 +170,6 @@ module Api
 
           private
 
-          def set_restaurant
-            @restaurant = Restaurant.find_by(public_id: params[:restaurant_id]) ||
-                          Restaurant.find_by(id: params[:restaurant_id])
-
-            render_error(message: "Restaurant not found", status: :not_found) unless @restaurant
-          end
-
           def set_voucher
             @voucher = @restaurant.vouchers.find_by(public_id: params[:id]) ||
                        @restaurant.vouchers.find_by(id: params[:id])

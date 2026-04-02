@@ -13,6 +13,7 @@ RSpec.describe Restaurant, type: :model do
 
   describe 'validations' do
     it { should validate_presence_of(:name) }
+    it { should validate_presence_of(:timezone) }
 
     it 'generates a unique slug from name' do
       restaurant1 = create(:restaurant, name: 'Original Name')
@@ -25,6 +26,19 @@ RSpec.describe Restaurant, type: :model do
     context 'uniqueness' do
       subject { create(:restaurant) }
       it { should validate_uniqueness_of(:public_id).case_insensitive.on(:update) }
+    end
+
+    it 'accepts a valid ActiveSupport timezone' do
+      restaurant = build(:restaurant, timezone: 'UTC')
+
+      expect(restaurant).to be_valid
+    end
+
+    it 'rejects an invalid timezone name' do
+      restaurant = build(:restaurant, timezone: 'Mars/Olympus')
+
+      expect(restaurant).not_to be_valid
+      expect(restaurant.errors[:timezone]).to include('is not a valid timezone')
     end
   end
 

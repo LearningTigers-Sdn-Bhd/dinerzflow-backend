@@ -4,7 +4,7 @@ module Api
   module V1
     module Restaurants
       module Vouchers
-        class EndpointsController < Api::V1::BaseController
+        class EndpointsController < BaseController
           before_action :set_restaurant
 
           # GET /api/v1/restaurants/:restaurant_id/vouchers/endpoints
@@ -27,10 +27,6 @@ module Api
           end
 
           private
-
-          def set_restaurant
-            @restaurant = Restaurant.kept.find_by!(public_id: params[:restaurant_id])
-          end
         end
       end
     end

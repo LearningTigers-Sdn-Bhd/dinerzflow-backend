@@ -27,7 +27,7 @@ module Api
             # Filtering by date
             if params[:date].present?
               date = Date.parse(params[:date])
-              day_range = myt_day_range_for(date)
+              day_range = restaurant_day_range_for(date)
               scope = scope.where(start_time: utc_range_for(day_range))
 
               if params[:shift].present?

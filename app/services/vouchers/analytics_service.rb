@@ -83,8 +83,8 @@ module Vouchers
         .each_with_object(Hash.new(0)) do |redeemed_at, counts|
           next unless redeemed_at
 
-          myt_date = redeemed_at.in_time_zone(Time.zone).to_date
-          counts[myt_date] += 1
+          local_date = redeemed_at.in_time_zone(Time.zone).to_date
+          counts[local_date] += 1
         end
 
       # Zero-fill every day in the window

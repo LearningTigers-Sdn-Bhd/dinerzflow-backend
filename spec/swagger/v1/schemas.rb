@@ -62,6 +62,7 @@ module SwaggerV1Schemas
             slug: { type: :string },
             name: { type: :string },
             description: { type: :string, nullable: true },
+            timezone: { type: :string, example: 'Asia/Kuala_Lumpur' },
             active_status: { type: :boolean },
             payment_status: { type: :boolean },
             deleted_at: { type: :string, format: 'date-time', nullable: true },
@@ -76,6 +77,7 @@ module SwaggerV1Schemas
             'restaurant[name]': { type: :string },
             'restaurant[slug]': { type: :string },
             'restaurant[description]': { type: :string },
+            'restaurant[timezone]': { type: :string, example: 'Asia/Kuala_Lumpur' },
             'restaurant[active_status]': { type: :boolean },
             'restaurant[custom_labels_attributes]': {
               type: :array,

@@ -3,7 +3,16 @@ FactoryBot.define do
     name { Faker::Company.name }
     slug { Faker::Internet.unique.slug }
     description { Faker::Lorem.sentence }
+    timezone { "Asia/Kuala_Lumpur" }
     active_status { true }
     payment_status { false }
+
+    trait :utc_timezone do
+      timezone { "UTC" }
+    end
+
+    trait :singapore_timezone do
+      timezone { "Asia/Singapore" }
+    end
   end
 end

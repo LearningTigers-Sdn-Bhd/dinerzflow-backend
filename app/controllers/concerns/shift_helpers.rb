@@ -10,7 +10,7 @@ module ShiftHelpers
 
   private
 
-  def myt_day_range_for(date)
+  def restaurant_day_range_for(date)
     day_start = Time.zone.local(date.year, date.month, date.day, 0, 0, 0)
     day_start..day_start.end_of_day
   end

@@ -23,7 +23,7 @@ module Api
             # Derived status if date is provided
             if params[:date].present?
               date = Date.parse(params[:date])
-              day_range = myt_day_range_for(date)
+              day_range = restaurant_day_range_for(date)
 
               # Base window for status check
               if params[:time].present?
