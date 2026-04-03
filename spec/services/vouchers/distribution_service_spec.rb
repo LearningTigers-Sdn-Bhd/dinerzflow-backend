@@ -139,12 +139,17 @@ RSpec.describe Vouchers::DistributionService, type: :service do
     let!(:customer1) { create(:customer, restaurant: restaurant) }
     let!(:customer2) { create(:customer, restaurant: restaurant) }
 
-    it 'distributes one voucher to all customers' do
+    it 'distributes one voucher to all customers with unique human-readable codes' do
       expect {
         result = subject.distribute_to_all_customers(voucher_code: voucher.code)
         expect(result[:success]).to be true
         expect(result[:inserted_count]).to eq(2)
       }.to change(CustomerVoucher, :count).by(2)
+
+      codes = CustomerVoucher.pluck(:code)
+      expect(codes.all?(&:present?)).to be true
+      expect(codes.uniq.length).to eq(2)
+      expect(codes.first.length).to eq(8)
     end
 
     it 'skips customers who already have the voucher' do

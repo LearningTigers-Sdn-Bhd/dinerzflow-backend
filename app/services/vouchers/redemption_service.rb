@@ -6,10 +6,8 @@ module Vouchers
       @restaurant = find_restaurant(restaurant_id)
     end
 
-    def verify(public_id:)
-      cv = CustomerVoucher.joins(:voucher)
-                          .where(vouchers: { restaurant_id: @restaurant.id })
-                          .find_by(public_id: public_id)
+    def verify(identifier:)
+      cv = find_customer_voucher(identifier)
 
       return { success: false, message: "Voucher not found." } unless cv
       return { success: false, message: "Voucher is expired or inactive." } unless cv.voucher.active_status && cv.voucher.kept?
@@ -19,6 +17,7 @@ module Vouchers
           success: true,
           data: {
             public_id: cv.public_id,
+            code: cv.code,
             customer: {
               name: cv.customer.name,
               email: cv.customer.email,
@@ -39,8 +38,8 @@ module Vouchers
       end
     end
 
-    def redeem(public_id:, redeemer_id: nil, original_amount: nil, final_amount: nil, discounted_amount: nil)
-      cv = CustomerVoucher.find_by(public_id: public_id)
+    def redeem(identifier:, redeemer_id: nil, original_amount: nil, final_amount: nil, discounted_amount: nil)
+      cv = find_customer_voucher(identifier)
       return { success: false, message: "Voucher not found." } unless cv
       return { success: false, message: "Voucher is expired or inactive." } unless cv.voucher.active_status && cv.voucher.kept?
 
@@ -63,6 +62,21 @@ module Vouchers
     end
 
     private
+
+    def find_customer_voucher(identifier)
+      # Sanitize identifier (strip hyphens and spaces, upcase)
+      sanitized = identifier.to_s.gsub(/[-\s]/, "").upcase
+
+      # Attempt lookup by public_id (UUID) only if it looks like a UUID
+      # UUID pattern: 8-4-4-4-12 hex chars
+      is_uuid = identifier.to_s.match?(/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i)
+
+      scope = CustomerVoucher.joins(:voucher).where(vouchers: { restaurant_id: @restaurant.id })
+
+      cv = is_uuid ? scope.find_by(public_id: identifier) : nil
+      cv ||= scope.find_by(code: sanitized)
+      cv
+    end
 
     def find_restaurant(id)
       Restaurant.find_by(public_id: id) ||
