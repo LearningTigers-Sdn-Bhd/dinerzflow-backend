@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_02_075243) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_03_054410) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -71,12 +71,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_02_075243) do
   end
 
   create_table "customer_vouchers", force: :cascade do |t|
+    t.string "code", null: false
     t.datetime "created_at", null: false
     t.bigint "customer_id", null: false
     t.datetime "distributed_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
     t.uuid "public_id", default: -> { "gen_random_uuid()" }, null: false
     t.datetime "updated_at", null: false
     t.bigint "voucher_id", null: false
+    t.index ["code"], name: "index_customer_vouchers_on_code", unique: true
     t.index ["customer_id", "voucher_id"], name: "index_customer_vouchers_on_customer_id_and_voucher_id", unique: true
     t.index ["customer_id"], name: "index_customer_vouchers_on_customer_id"
     t.index ["public_id"], name: "index_customer_vouchers_on_public_id", unique: true

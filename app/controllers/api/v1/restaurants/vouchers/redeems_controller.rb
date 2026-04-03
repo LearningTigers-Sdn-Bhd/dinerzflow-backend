@@ -13,7 +13,7 @@ module Api
 
             service = ::Vouchers::RedemptionService.new(restaurant_id: @restaurant.id)
             result = service.redeem(
-              public_id: params[:public_id],
+              identifier: params[:public_id],
               redeemer_id: current_user.id,
               original_amount: params[:original_price],
               final_amount: params[:final_price],
@@ -31,7 +31,7 @@ module Api
             authorize Voucher, :redeem?, policy_class: ::Restaurants::VoucherPolicy
 
             service = ::Vouchers::RedemptionService.new(restaurant_id: @restaurant.id)
-            result = service.verify(public_id: params[:id])
+            result = service.verify(identifier: params[:id])
 
             if result[:success]
               render json: result, status: :ok
