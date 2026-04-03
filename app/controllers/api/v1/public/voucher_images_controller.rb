@@ -10,6 +10,7 @@ module Api
           cv = CustomerVoucher.find_by!(public_id: params[:id])
           render json: {
             public_id: cv.public_id,
+            code: cv.code,
             customer_name: cv.customer.name,
             voucher_name: cv.voucher.name,
             voucher_code: cv.voucher.code,
@@ -27,6 +28,7 @@ module Api
           voucher = Voucher.find_by!(public_id: params[:id])
           render json: {
             public_id: "PREVIEW-ONLY",
+            code: "XXXX-XXXX",
             customer_name: "Guest Name",
             voucher_name: voucher.name,
             voucher_code: voucher.code,
