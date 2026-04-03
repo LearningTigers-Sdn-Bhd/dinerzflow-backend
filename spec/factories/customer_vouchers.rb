@@ -5,6 +5,7 @@ FactoryBot.define do
     customer
     voucher
     distributed_at { Time.current }
+    code { SecureRandom.alphanumeric(8).upcase }
 
     trait :redeemed do
       after(:create) do |cv|

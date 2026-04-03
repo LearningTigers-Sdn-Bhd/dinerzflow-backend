@@ -5,28 +5,40 @@ require 'rails_helper'
 RSpec.describe Vouchers::RedemptionService, type: :service do
   let(:restaurant) { create(:restaurant) }
   let!(:voucher) { create(:voucher, restaurant: restaurant, code: 'WELCOME10', active_status: true, max_redemption: 1) }
-  let(:customer) { create(:customer, restaurant: restaurant) }
-  let(:cv) { create(:customer_voucher, customer: customer, voucher: voucher) }
+  let!(:customer) { create(:customer, restaurant: restaurant) }
+  let!(:cv) { create(:customer_voucher, customer: customer, voucher: voucher, code: 'TEST1234') }
 
   subject { described_class.new(restaurant_id: restaurant.id) }
 
   describe '#verify' do
-    it 'returns voucher data if valid' do
-      result = subject.verify(public_id: cv.public_id)
+    it 'returns voucher data by public_id' do
+      result = subject.verify(identifier: cv.public_id)
       expect(result[:success]).to be true
       expect(result[:data][:public_id]).to eq(cv.public_id)
-      expect(result[:data][:voucher][:code]).to eq(voucher.code)
+      expect(result[:data][:code]).to eq(cv.code)
+    end
+
+    it 'returns voucher data by code' do
+      result = subject.verify(identifier: cv.code)
+      expect(result[:success]).to be true
+      expect(result[:data][:public_id]).to eq(cv.public_id)
+    end
+
+    it 'returns voucher data by code with hyphens' do
+      result = subject.verify(identifier: 'TEST-1234')
+      expect(result[:success]).to be true
+      expect(result[:data][:public_id]).to eq(cv.public_id)
     end
 
     it 'returns success false if voucher not found' do
-      result = subject.verify(public_id: 'invalid')
+      result = subject.verify(identifier: 'invalid')
       expect(result[:success]).to be false
       expect(result[:message]).to eq("Voucher not found.")
     end
 
     it 'returns success false if maximum redemptions reached' do
       create(:customer_voucher_redemption, customer_voucher: cv)
-      result = subject.verify(public_id: cv.public_id)
+      result = subject.verify(identifier: cv.public_id)
       expect(result[:success]).to be false
       expect(result[:message]).to eq("Maximum redemptions reached.")
     end
@@ -34,9 +46,16 @@ RSpec.describe Vouchers::RedemptionService, type: :service do
 
   describe '#redeem' do
     context 'when redemption is valid' do
-      it 'creates a redemption record' do
+      it 'creates a redemption record by public_id' do
         expect {
-          result = subject.redeem(public_id: cv.public_id)
+          result = subject.redeem(identifier: cv.public_id)
+          expect(result[:success]).to be true
+        }.to change(CustomerVoucherRedemption, :count).by(1)
+      end
+
+      it 'creates a redemption record by code' do
+        expect {
+          result = subject.redeem(identifier: cv.code)
           expect(result[:success]).to be true
         }.to change(CustomerVoucherRedemption, :count).by(1)
       end
@@ -48,7 +67,7 @@ RSpec.describe Vouchers::RedemptionService, type: :service do
       end
 
       it 'fails to redeem' do
-        result = subject.redeem(public_id: cv.public_id)
+        result = subject.redeem(identifier: cv.public_id)
         expect(result[:success]).to be false
         expect(result[:message]).to eq("Maximum redemptions reached.")
       end
