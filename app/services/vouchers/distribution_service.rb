@@ -296,6 +296,7 @@ module Vouchers
           attributes << {
             customer_id: customer_id,
             voucher_id: voucher.id,
+            code: generate_unique_code,
             created_at: now,
             updated_at: now,
             distributed_at: now
@@ -304,6 +305,14 @@ module Vouchers
       end
 
       { attributes: attributes, skipped_per_voucher: skipped_per_voucher, total_skipped: total_skipped }
+    end
+
+    def generate_unique_code
+      loop do
+        # Generate 8 characters alphanumeric code
+        code = SecureRandom.alphanumeric(8).upcase
+        break code unless CustomerVoucher.exists?(code: code)
+      end
     end
 
     def execute_batch_insert(attributes)
@@ -364,6 +373,7 @@ module Vouchers
       redeemable.map do |cv|
         {
           public_id: cv.public_id,
+          code: cv.code,
           distributed_at: cv.distributed_at || cv.created_at,
           available_redemptions: cv.available_redemptions,
           voucher: {
