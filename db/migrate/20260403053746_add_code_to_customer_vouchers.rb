@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+
 class AddCodeToCustomerVouchers < ActiveRecord::Migration[8.1]
   def change
     add_column :customer_vouchers, :code, :string

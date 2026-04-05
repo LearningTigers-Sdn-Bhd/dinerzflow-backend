@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+
 class CreateCustomerLogs < ActiveRecord::Migration[8.1]
   def change
     create_table :customer_logs do |t|

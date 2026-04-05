@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+
 class BackfillCodesInCustomerVouchers < ActiveRecord::Migration[8.0]
   def up
     CustomerVoucher.where(code: nil).find_each do |cv|

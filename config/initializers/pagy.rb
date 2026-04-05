@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+
 # Pagy Initializer
 # Use Pagy::OPTIONS directly instead of the deprecated Pagy.options
 

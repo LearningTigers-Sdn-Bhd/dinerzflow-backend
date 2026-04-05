@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+
 module Webhooks
   class Registry
     # Define the mapping of definition modules to their required features

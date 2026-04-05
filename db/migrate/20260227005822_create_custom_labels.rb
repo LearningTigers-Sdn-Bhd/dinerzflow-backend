@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+
 class CreateCustomLabels < ActiveRecord::Migration[8.1]
   def change
     create_table :custom_labels do |t|

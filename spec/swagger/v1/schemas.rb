@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+
 module SwaggerV1Schemas
   def self.components
     {

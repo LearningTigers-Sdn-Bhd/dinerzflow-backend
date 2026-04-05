@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+
 class CreateOutboundWebhooks < ActiveRecord::Migration[8.1]
   def change
     create_table :outbound_webhooks do |t|

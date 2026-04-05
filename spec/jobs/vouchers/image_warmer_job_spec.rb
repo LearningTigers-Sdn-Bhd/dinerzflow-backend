@@ -22,17 +22,17 @@ RSpec.describe Vouchers::ImageWarmerJob, type: :job do
 
   it "handles missing FRONTEND_URL gracefully" do
     allow(ENV).to receive(:[]).with("FRONTEND_URL").and_return(nil)
-    
+
     expect(Net::HTTP).not_to receive(:get_response)
-    
+
     described_class.perform_now(public_id)
   end
 
   it "logs a warning but does not crash on network error" do
     stub_request(:get, /.*/).to_raise(StandardError.new("Network failure"))
-    
+
     expect(Rails.logger).to receive(:warn).with(/Failed to warm cache/)
-    
+
     expect {
       described_class.perform_now(public_id)
     }.not_to raise_error
