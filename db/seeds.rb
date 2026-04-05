@@ -1,3 +1,4 @@
+# frozen_string_literal: true
 # Reset database
 puts "Destroying all users..."
 User.destroy_all

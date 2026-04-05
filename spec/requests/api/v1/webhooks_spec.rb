@@ -97,7 +97,8 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json['success']).to be true
-        expect(json['public_id']).to be_present
+        expect(json['customer_vouchers']).to be_an(Array)
+        expect(json['customer_vouchers'].first['public_id']).to be_present
       end
     end
 
@@ -109,12 +110,12 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json['success']).to be true
-        expect(json['public_ids']).to be_an(Array)
+        expect(json['customer_vouchers']).to be_an(Array)
       end
     end
 
     describe "POST /api/v1/webhooks/vouchers/bulk_distribute" do
-      it "distributes multiple vouchers and returns array of public_id strings" do
+      it "distributes multiple vouchers and returns array of customer_vouchers" do
         post "/api/v1/webhooks/vouchers/bulk_distribute",
              params: {
                restaurant_public_id: restaurant_public_id,
@@ -125,8 +126,8 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json['success']).to be true
-        expect(json['public_ids']).to be_an(Array)
-        expect(json['public_ids'].first).to be_a(String)
+        expect(json['customer_vouchers']).to be_an(Array)
+        expect(json['customer_vouchers'].first['public_id']).to be_a(String)
       end
     end
 
@@ -139,8 +140,8 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
             headers: headers
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
-        expect(json['public_ids']).not_to be_empty
-        expect(json['public_ids'].first).to be_a(String)
+        expect(json['customer_vouchers']).not_to be_empty
+        expect(json['customer_vouchers'].first['public_id']).to be_a(String)
       end
     end
   end

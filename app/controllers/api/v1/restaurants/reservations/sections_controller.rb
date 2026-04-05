@@ -58,22 +58,22 @@ module Api
             end
           end
 
-           def section_params
-             params.require(:section).permit(:name, :width, :height)
-           end
+          def section_params
+            params.require(:section).permit(:name, :width, :height)
+          end
 
-           def section_payload(section)
-             {
-               id: section.id,
-               public_id: section.public_id,
-               name: section.name,
-               width: section.width,
-               height: section.height,
-               created_at: section.created_at,
-               updated_at: section.updated_at,
-               tables_count: section.tables.size
-             }
-           end
+          def section_payload(section)
+            {
+              id: section.id,
+              public_id: section.public_id,
+              name: section.name,
+              width: section.width,
+              height: section.height,
+              created_at: section.created_at,
+              updated_at: section.updated_at,
+              tables_count: section.tables.size
+            }
+          end
         end
       end
     end

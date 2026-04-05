@@ -1,3 +1,4 @@
+# frozen_string_literal: true
 module Restaurants
   class WebhookEndpointPolicy < ApplicationPolicy
     class Scope < ApplicationPolicy::Scope

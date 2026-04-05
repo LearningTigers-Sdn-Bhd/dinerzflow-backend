@@ -1,3 +1,4 @@
+# frozen_string_literal: true
 class AddImageToVouchers < ActiveRecord::Migration[8.1]
   def change
     # Voucher model already has has_many :images (polymorphic)

@@ -1,3 +1,4 @@
+# frozen_string_literal: true
 class CreateRestaurantFeatures < ActiveRecord::Migration[8.1]
   def change
     create_table :restaurant_features do |t|

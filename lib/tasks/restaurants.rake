@@ -1,3 +1,4 @@
+# frozen_string_literal: true
 namespace :restaurants do
   desc "Update restaurants and team members seed"
   task seed_v2: :environment do

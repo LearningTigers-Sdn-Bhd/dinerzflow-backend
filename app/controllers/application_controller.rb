@@ -43,7 +43,7 @@ class ApplicationController < ActionController::API
     }, status: :bad_request
   end
 
-  def handle_unauthorized_action(exception)
+  def handle_unauthorized_action(_exception)
     render_error(message: "You are not authorized to perform this action.", status: :forbidden)
   end
 

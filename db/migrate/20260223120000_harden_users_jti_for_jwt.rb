@@ -1,3 +1,4 @@
+# frozen_string_literal: true
 class HardenUsersJtiForJwt < ActiveRecord::Migration[8.1]
   def up
     require 'securerandom'

@@ -1,3 +1,4 @@
+# frozen_string_literal: true
 class CreateVoucherBatches < ActiveRecord::Migration[8.1]
   def change
     create_table :voucher_batches do |t|

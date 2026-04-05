@@ -1,3 +1,4 @@
+# frozen_string_literal: true
 class RenamePremisesToRestaurants < ActiveRecord::Migration[8.1]
   def change
     rename_table :premises, :restaurants
