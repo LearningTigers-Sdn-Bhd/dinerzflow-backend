@@ -68,12 +68,12 @@ module Api
           if is_authorized
             # Fast relational lookup
             voucher_ids = batch.voucher_batch_vouchers.pluck(:voucher_id)
-            customer_voucher_ids = CustomerVoucher.where(customer: customer, voucher_id: voucher_ids).pluck(:public_id)
+            customer_vouchers = CustomerVoucher.where(customer: customer, voucher_id: voucher_ids).select(:public_id, :code).map { |cv| { public_id: cv.public_id, code: cv.code } }
 
             render json: {
               success: true,
               phone: customer.phone,
-              voucher_public_ids: customer_voucher_ids,
+              customer_vouchers: customer_vouchers,
               event_message: batch.event_message
             }, status: :ok
           else

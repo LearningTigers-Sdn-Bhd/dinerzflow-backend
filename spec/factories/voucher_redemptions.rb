@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 FactoryBot.define do
   factory :voucher_redemption do
     customer_voucher { nil }
