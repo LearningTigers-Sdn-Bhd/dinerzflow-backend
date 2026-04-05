@@ -20,14 +20,15 @@ module Api
             valid_until: cv.voucher.valid_until,
             redeem_count: cv.redeem_count,
             max_redemption: cv.voucher.max_redemption,
-            image_token: cv.voucher.image&.image_token
+            image_token: cv.voucher.image&.image_token,
+            updated_at: cv.voucher.updated_at.to_i
           }
         end
 
         def preview
           voucher = Voucher.find_by!(public_id: params[:id])
           render json: {
-            public_id: "PREVIEW-ONLY",
+            public_id: voucher.public_id,
             code: "XXXX-XXXX",
             customer_name: "Guest Name",
             voucher_name: voucher.name,
@@ -38,7 +39,8 @@ module Api
             valid_until: voucher.valid_until,
             redeem_count: 0,
             max_redemption: voucher.max_redemption,
-            image_token: voucher.image&.image_token
+            image_token: voucher.image&.image_token,
+            updated_at: voucher.updated_at.to_i
           }
         end
       end

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class CreateCustomerVouchers < ActiveRecord::Migration[8.1]
   def change
     create_table :customer_vouchers do |t|

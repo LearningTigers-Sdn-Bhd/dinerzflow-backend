@@ -22,9 +22,12 @@ module Vouchers
       # Check if already assigned
       cv = CustomerVoucher.find_by(customer: customer, voucher: voucher)
       if cv
+        # Trigger warmer job just in case the image was deleted from storage
+        ::Vouchers::ImageWarmerJob.perform_later(cv.public_id)
+
         return {
           success: true,
-          public_id: cv.public_id,
+          customer_vouchers: [ { public_id: cv.public_id, code: cv.code } ],
           message: "Voucher \"#{voucher.name}\" is already assigned to #{customer.phone}.",
           already_assigned: true
         }
@@ -34,7 +37,11 @@ module Vouchers
 
       if result[:distributed_count].positive?
         cv = CustomerVoucher.find_by(customer: customer, voucher: voucher)
-        { success: true, public_id: cv.public_id, message: "Voucher successfully distributed to #{customer.phone}." }
+        {
+          success: true,
+          customer_vouchers: [ { public_id: cv.public_id, code: cv.code } ],
+          message: "Voucher successfully distributed to #{customer.phone}."
+        }
       elsif result[:skipped_count].positive?
         { success: false, message: "Voucher \"#{voucher.name}\" has reached its distribution limit." }
       else
@@ -53,13 +60,13 @@ module Vouchers
       customer = find_or_create_customer(phone: phone, name: name, email: email)
       result = perform_bulk_distribution(vouchers, customer_ids: [ customer.id ])
 
-      # Fetch public_ids for all target vouchers for this customer
-      public_ids = CustomerVoucher.where(customer: customer, voucher: vouchers).pluck(:public_id)
+      # Fetch all target vouchers for this customer
+      customer_vouchers = CustomerVoucher.where(customer: customer, voucher: vouchers).map { |cv| { public_id: cv.public_id, code: cv.code } }
 
       {
         success: true,
-        message: "#{public_ids.count} vouchers processed for #{customer.phone}.",
-        public_ids: public_ids,
+        message: "#{customer_vouchers.count} vouchers processed for #{customer.phone}.",
+        customer_vouchers: customer_vouchers,
         customer_phone: customer.phone,
         distributed_count: result[:distributed_count],
         skipped_count: result[:skipped_count]
@@ -77,11 +84,11 @@ module Vouchers
       customer = find_or_create_customer(phone: phone, name: name, email: email)
       result = perform_bulk_distribution(vouchers, customer_ids: [ customer.id ])
 
-      public_ids = CustomerVoucher.where(customer: customer, voucher: vouchers).pluck(:public_id)
+      customer_vouchers = CustomerVoucher.where(customer: customer, voucher: vouchers).map { |cv| { public_id: cv.public_id, code: cv.code } }
 
       {
         success: true,
-        public_ids: public_ids,
+        customer_vouchers: customer_vouchers,
         message: "All #{vouchers.count} active vouchers processed for #{customer.phone}.",
         distributed_count: result[:distributed_count],
         skipped_count: result[:skipped_count]
@@ -200,7 +207,7 @@ module Vouchers
 
       unless customer
         id_info = public_id ? "Public ID: #{public_id}" : "Phone: #{phone}"
-        return { success: false, message: "Customer not found (#{id_info}).", vouchers: [], public_ids: [] }
+        return { success: false, message: "Customer not found (#{id_info}).", vouchers: [], customer_vouchers: [] }
       end
 
       vouchers_data = fetch_redeemable_vouchers_for_customer(customer)
@@ -214,7 +221,7 @@ module Vouchers
       if full_details
         result[:vouchers] = vouchers_data
       else
-        result[:public_ids] = vouchers_data.map { |v| v[:public_id] }
+        result[:customer_vouchers] = vouchers_data.map { |v| { public_id: v[:public_id], code: v[:code] } }
       end
 
       result
@@ -251,11 +258,16 @@ module Vouchers
       return empty_distribution_result if target_customer_ids.empty?
 
       distribution_data = build_distribution_data(vouchers, target_customer_ids)
-      total_inserted = execute_batch_insert(distribution_data[:attributes])
+      inserted_public_ids = execute_batch_insert(distribution_data[:attributes])
+
+      # Warm the cache for all newly created vouchers
+      inserted_public_ids.each do |public_id|
+        ::Vouchers::ImageWarmerJob.perform_later(public_id)
+      end
 
       {
         success: true,
-        distributed_count: total_inserted,
+        distributed_count: inserted_public_ids.count,
         skipped_count: distribution_data[:total_skipped],
         skipped_customers: distribution_data[:skipped_per_voucher],
         customer_count: target_customer_ids.count
@@ -316,12 +328,12 @@ module Vouchers
     end
 
     def execute_batch_insert(attributes)
-      total = 0
+      public_ids = []
       attributes.each_slice(1000) do |batch|
-        result = CustomerVoucher.insert_all(batch, unique_by: [ :customer_id, :voucher_id ])
-        total += result.rows.length
+        result = CustomerVoucher.insert_all(batch, returning: [ :public_id ], unique_by: [ :customer_id, :voucher_id ])
+        public_ids += result.rows.flatten
       end
-      total
+      public_ids
     end
 
     def capture_skipped_customers(voucher, customer_ids)

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class AddNameToCustomers < ActiveRecord::Migration[8.1]
   def up
     add_column :customers, :name, :string

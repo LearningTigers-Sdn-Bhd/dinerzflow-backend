@@ -14,7 +14,8 @@ RSpec.describe Vouchers::DistributionService, type: :service do
       expect {
         result = subject.distribute_to_customer(phone: phone, voucher_code: voucher.code)
         expect(result[:success]).to be true
-        expect(result[:public_id]).to be_present
+        expect(result[:customer_vouchers].first[:public_id]).to be_present
+        expect(result[:customer_vouchers].first[:code]).to be_present
       }.to change(Customer, :count).by(1)
        .and change(CustomerVoucher, :count).by(1)
     end
@@ -23,7 +24,8 @@ RSpec.describe Vouchers::DistributionService, type: :service do
       expect {
         result = subject.distribute_to_customer(phone: phone, voucher_id: voucher.public_id)
         expect(result[:success]).to be true
-        expect(result[:public_id]).to be_present
+        expect(result[:customer_vouchers].first[:public_id]).to be_present
+        expect(result[:customer_vouchers].first[:code]).to be_present
       }.to change(CustomerVoucher, :count).by(1)
     end
 
@@ -34,7 +36,8 @@ RSpec.describe Vouchers::DistributionService, type: :service do
       expect {
         result = subject.distribute_to_customer(phone: phone, voucher_code: voucher.code)
         expect(result[:success]).to be true
-        expect(result[:public_id]).to eq(cv.public_id)
+        expect(result[:customer_vouchers].first[:public_id]).to eq(cv.public_id)
+        expect(result[:customer_vouchers].first[:code]).to eq(cv.code)
         expect(result[:already_assigned]).to be true
       }.not_to change(CustomerVoucher, :count)
     end
@@ -42,7 +45,8 @@ RSpec.describe Vouchers::DistributionService, type: :service do
     it 'assigns a voucher by code case-insensitively' do
       result = subject.distribute_to_customer(phone: phone, voucher_code: voucher.code.downcase)
       expect(result[:success]).to be true
-      expect(result[:public_id]).to be_present
+      expect(result[:customer_vouchers].first[:public_id]).to be_present
+      expect(result[:customer_vouchers].first[:code]).to be_present
     end
 
     it 'does NOT create a customer if the voucher code is invalid' do
@@ -86,7 +90,7 @@ RSpec.describe Vouchers::DistributionService, type: :service do
           voucher_ids: [ voucher2.public_id ]
         )
         expect(result[:success]).to be true
-        expect(result[:public_ids].length).to eq(2)
+        expect(result[:customer_vouchers].length).to eq(2)
       }.to change(Customer, :count).by(1)
        .and change(CustomerVoucher, :count).by(2)
     end
@@ -97,7 +101,7 @@ RSpec.describe Vouchers::DistributionService, type: :service do
         voucher_codes: [ voucher.code, 'INVALID' ],
         voucher_ids: [ voucher.public_id ]
       )
-      expect(result[:public_ids].length).to eq(1)
+      expect(result[:customer_vouchers].length).to eq(1)
     end
   end
 
@@ -130,8 +134,8 @@ RSpec.describe Vouchers::DistributionService, type: :service do
       cv = create(:customer_voucher, customer: customer, voucher: voucher)
 
       result = subject.distribute_all_to_customer(phone: phone)
-      expect(result[:public_ids]).to include(cv.public_id)
-      expect(result[:public_ids].length).to eq(2)
+      expect(result[:customer_vouchers].map { |v| v[:public_id] }).to include(cv.public_id)
+      expect(result[:customer_vouchers].length).to eq(2)
     end
   end
 
@@ -234,10 +238,11 @@ RSpec.describe Vouchers::DistributionService, type: :service do
     let(:customer) { create(:customer, restaurant: restaurant, phone: phone) }
     let!(:cv) { create(:customer_voucher, customer: customer, voucher: voucher) }
 
-    it 'returns active vouchers public_ids for the customer by default' do
+    it 'returns active vouchers customer_vouchers for the customer by default' do
       result = subject.get_customer_vouchers(phone: phone)
       expect(result[:success]).to be true
-      expect(result[:public_ids].first).to eq(cv.public_id)
+      expect(result[:customer_vouchers].first[:public_id]).to eq(cv.public_id)
+      expect(result[:customer_vouchers].first[:code]).to eq(cv.code)
       expect(result[:vouchers]).to be_nil
     end
 
@@ -245,15 +250,15 @@ RSpec.describe Vouchers::DistributionService, type: :service do
       result = subject.get_customer_vouchers(phone: phone, full_details: true)
       expect(result[:success]).to be true
       expect(result[:vouchers].first[:public_id]).to eq(cv.public_id)
-      expect(result[:public_ids]).to be_nil
+      expect(result[:customer_vouchers]).to be_nil
     end
 
     it 'supports identification by id or public_id' do
       result_by_id = subject.get_customer_vouchers(id: customer.id)
       result_by_pub = subject.get_customer_vouchers(public_id: customer.public_id)
 
-      expect(result_by_id[:public_ids].length).to eq(1)
-      expect(result_by_pub[:public_ids].length).to eq(1)
+      expect(result_by_id[:customer_vouchers].length).to eq(1)
+      expect(result_by_pub[:customer_vouchers].length).to eq(1)
     end
 
     it 'filters out vouchers that reached redemption limit' do
@@ -261,13 +266,13 @@ RSpec.describe Vouchers::DistributionService, type: :service do
       create(:customer_voucher_redemption, customer_voucher: cv)
 
       result = subject.get_customer_vouchers(phone: phone)
-      expect(result[:public_ids]).to be_empty
+      expect(result[:customer_vouchers]).to be_empty
     end
 
     it 'filters out inactive vouchers' do
       voucher.update(active_status: false)
       result = subject.get_customer_vouchers(phone: phone)
-      expect(result[:public_ids]).to be_empty
+      expect(result[:customer_vouchers]).to be_empty
     end
   end
 end
