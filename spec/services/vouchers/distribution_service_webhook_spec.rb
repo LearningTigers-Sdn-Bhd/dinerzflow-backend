@@ -73,6 +73,40 @@ RSpec.describe Vouchers::DistributionService do
           )
         )
       end
+
+      it "enqueues the ImageWarmerJob for each distributed voucher" do
+        expect {
+          service.distribute_to_selected_customers(
+            voucher_public_ids: [ voucher.public_id ],
+            customer_public_ids: [ customer.public_id ]
+          )
+        }.to have_enqueued_job(::Vouchers::ImageWarmerJob).at_least(:once)
+      end
+    end
+  end
+
+  describe "ImageWarmerJob triggering" do
+    it "enqueues ImageWarmerJob in #distribute_to_customer" do
+      expect {
+        service.distribute_to_customer(phone: "999888777", voucher_code: voucher.code)
+      }.to have_enqueued_job(::Vouchers::ImageWarmerJob).once
+    end
+
+    it "enqueues ImageWarmerJob in #distribute_to_customer even if already assigned" do
+      create(:customer_voucher, customer: customer, voucher: voucher)
+      expect {
+        service.distribute_to_customer(phone: customer.phone, voucher_code: voucher.code)
+      }.to have_enqueued_job(::Vouchers::ImageWarmerJob).once
+    end
+
+    it "enqueues ImageWarmerJob in #bulk_distribute_to_customer" do
+      voucher2 = create(:voucher, restaurant: restaurant)
+      expect {
+        service.bulk_distribute_to_customer(
+          phone: "999888777",
+          voucher_codes: [ voucher.code, voucher2.code ]
+        )
+      }.to have_enqueued_job(::Vouchers::ImageWarmerJob).twice
     end
   end
 

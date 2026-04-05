@@ -39,7 +39,9 @@ RSpec.describe "Api::V1::Webhooks::Vouchers", type: :request do
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json["success"]).to be true
-        expect(json["voucher_public_ids"]).to include(customer_voucher.public_id)
+        expect(json["customer_vouchers"]).to include(
+          { "public_id" => customer_voucher.public_id, "code" => customer_voucher.code }
+        )
       end
 
       it "returns 403 for unauthorized customer" do

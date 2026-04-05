@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Webhooks
   module Definitions
     class Vouchers
@@ -23,7 +25,7 @@ module Webhooks
           response_scenarios: [
             {
               label: "Success",
-              body: { success: true, public_id: "vouch_abc", message: "Voucher distributed" }
+              body: { success: true, customer_vouchers: [ { public_id: "cv_abc123", code: "KM8P92RQ" } ], message: "Voucher distributed" }
             },
             {
               label: "Error (Already Claimed)",
@@ -58,7 +60,7 @@ module Webhooks
           response_scenarios: [
             {
               label: "Success",
-              body: { success: true, public_ids: [ "vouch_1", "vouch_2" ], message: "All vouchers distributed" }
+              body: { success: true, customer_vouchers: [ { public_id: "cv_abc123", code: "KM8P92RQ" }, { public_id: "cv_def456", code: "XJ4L71TY" } ], message: "All vouchers distributed" }
             },
             {
               label: "Unauthorized",
@@ -91,7 +93,7 @@ module Webhooks
           response_scenarios: [
             {
               label: "Success",
-              body: { success: true, message: "Vouchers distributed successfully", public_ids: [ "vouch_1", "vouch_2" ], customer_phone: "+1234567890" }
+              body: { success: true, message: "Vouchers distributed successfully", customer_vouchers: [ { public_id: "cv_abc123", code: "KM8P92RQ" }, { public_id: "cv_def456", code: "XJ4L71TY" } ], customer_phone: "+1234567890" }
             },
             {
               label: "Unauthorized",
@@ -120,7 +122,7 @@ module Webhooks
           response_scenarios: [
             {
               label: "Success",
-              body: { success: true, message: "Fetched 2 redeemable vouchers", public_ids: [ "vouch_1", "vouch_2" ] }
+              body: { success: true, message: "Fetched 2 redeemable vouchers", customer_vouchers: [ { public_id: "cv_abc123", code: "KM8P92RQ" }, { public_id: "cv_def456", code: "XJ4L71TY" } ] }
             },
             {
               label: "Unauthorized",
@@ -135,7 +137,7 @@ module Webhooks
         {
           slug: "vouchers-claim-batch",
           name: "Claim Voucher Batch",
-          description: "Retrieves voucher public IDs from a batch ID and phone number (Solution 1 for WhatsApp).",
+          description: "Retrieves customer vouchers (public IDs and codes) from a batch ID and phone number (Solution 1 for WhatsApp).",
           category: "vouchers",
           selection_mode: "none",
           method: "POST",
@@ -150,7 +152,7 @@ module Webhooks
               body: {
                 success: true,
                 phone: "+60123456789",
-                voucher_public_ids: [ "vouch_1", "vouch_2" ],
+                customer_vouchers: [ { public_id: "cv_abc123", code: "KM8P92RQ" }, { public_id: "cv_def456", code: "XJ4L71TY" } ],
                 event_message: "festives"
               }
             },
