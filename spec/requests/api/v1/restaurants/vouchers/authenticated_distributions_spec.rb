@@ -18,30 +18,6 @@ RSpec.describe "Api::V1::Restaurants::Vouchers::AuthenticatedDistributions", typ
     create(:restaurant_user, user: user, restaurant: restaurant, role: 'admin')
   end
 
-  describe "POST /vouchers/:id/distribute_to_all" do
-    it "distributes a specific voucher to all customers" do
-      expect {
-        post "/api/v1/restaurants/#{restaurant.public_id}/vouchers/#{voucher.public_id}/distribute_to_all",
-             headers: jwt_headers
-      }.to change(CustomerVoucher, :count).by(1)
-
-      expect(response).to have_http_status(:ok)
-    end
-  end
-
-  describe "POST /distribute_all_to_all" do
-    it "distributes all vouchers to all customers" do
-      create(:voucher, restaurant: restaurant, code: 'V2')
-
-      expect {
-        post "/api/v1/restaurants/#{restaurant.public_id}/vouchers/distribute_all_to_all",
-             headers: jwt_headers
-      }.to change(CustomerVoucher, :count).by(2)
-
-      expect(response).to have_http_status(:ok)
-    end
-  end
-
   describe "POST /distribute" do
     let!(:voucher2) { create(:voucher, restaurant: restaurant, code: "V2") }
     let!(:customer2) { create(:customer, restaurant: restaurant) }

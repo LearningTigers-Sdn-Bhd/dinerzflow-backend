@@ -7,7 +7,6 @@ module Api
         class DistributionsController < BaseController
           auth_mode :jwt_or_api_key
           before_action :set_restaurant
-          before_action :set_voucher, only: [ :to_all ]
 
           def distribute
             authorize @restaurant.vouchers.new, :distribute?, policy_class: ::Restaurants::VoucherPolicy
@@ -27,41 +26,6 @@ module Api
             )
 
             render json: result, status: result[:success] ? :ok : :unprocessable_content
-          end
-
-          def to_all
-            authorize @voucher, :index?, policy_class: ::Restaurants::VoucherPolicy
-
-            service = ::Vouchers::DistributionService.new(restaurant_id: @voucher.restaurant_id)
-            result = service.distribute_to_all_customers(voucher_code: @voucher.code)
-
-            if result[:success]
-              render json: result, status: :ok
-            else
-              render json: result, status: :unprocessable_content
-            end
-          end
-
-          def all_to_all
-            # Check permission for the restaurant's vouchers
-            # We authorize using the restaurant since it's a bulk action for all vouchers
-            # Use a dummy voucher to authorize the action via VoucherPolicy
-            authorize @restaurant.vouchers.new, :index?, policy_class: ::Restaurants::VoucherPolicy
-
-            service = ::Vouchers::DistributionService.new(restaurant_id: @restaurant.id)
-            result = service.distribute_all_to_all_customers
-
-            if result[:success]
-              render json: result, status: :ok
-            else
-              render json: result, status: :unprocessable_content
-            end
-          end
-
-          private
-
-          def set_voucher
-            @voucher = Voucher.find_by!(public_id: params[:id])
           end
         end
       end
