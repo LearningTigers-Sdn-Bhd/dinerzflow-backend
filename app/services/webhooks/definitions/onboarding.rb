@@ -19,11 +19,25 @@ module Webhooks
           response_scenarios: [
             {
               label: "Success (Customer Found)",
-              body: { exists: true, name: "John Doe", success: true, message: "Customer found" }
+              body: {
+                exists: true,
+                name: "John Doe",
+                customer_public_id: "cust_123",
+                is_completed_review: true,
+                success: true,
+                message: "Customer found"
+              }
             },
             {
               label: "Success (Not Found)",
-              body: { exists: false, name: nil, success: true, message: "Customer not found" }
+              body: {
+                exists: false,
+                name: nil,
+                customer_public_id: nil,
+                is_completed_review: false,
+                success: true,
+                message: "Customer not found"
+              }
             },
             {
               label: "Unauthorized",
@@ -64,7 +78,8 @@ module Webhooks
                   phone: "+1234567890",
                   email: "john@example.com",
                   age: 25,
-                  gender: "male"
+                  gender: "male",
+                  is_completed_review: false
                 }
               }
             },
