@@ -84,6 +84,40 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(json['customer']['name']).to eq('Existing User')
       end
     end
+
+    describe "POST /api/v1/webhooks/onboarding/customer_review" do
+      it "marks customer review as completed" do
+        customer = create(:customer, restaurant: restaurant, is_completed_review: false)
+
+        post "/api/v1/webhooks/onboarding/customer_review",
+             params: {
+               restaurant_public_id: restaurant_public_id,
+               customer_public_id: customer.public_id
+             },
+             headers: headers
+
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+        expect(json['success']).to eq(true)
+        expect(json['customer']['public_id']).to eq(customer.public_id)
+        expect(json['customer']['is_completed_review']).to eq(true)
+        expect(customer.reload.is_completed_review).to eq(true)
+      end
+
+      it "returns an error when customer is not found" do
+        post "/api/v1/webhooks/onboarding/customer_review",
+             params: {
+               restaurant_public_id: restaurant_public_id,
+               customer_public_id: 'missing_customer_public_id'
+             },
+             headers: headers
+
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+        expect(json['success']).to eq(false)
+        expect(json['message']).to eq('Customer not found.')
+      end
+    end
   end
 
   describe "Voucher Webhooks" do

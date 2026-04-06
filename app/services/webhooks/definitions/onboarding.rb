@@ -73,6 +73,40 @@ module Webhooks
               body: { error: "Invalid or expired API key" }
             }
           ]
+        },
+        {
+          slug: "onboarding-customer-review",
+          name: "Update Customer Review",
+          description: "Marks an existing customer as having completed review.",
+          category: "onboarding",
+          selection_mode: "none",
+          method: "POST",
+          path: "/api/v1/webhooks/onboarding/customer_review",
+          payload_example: {
+            restaurant_public_id: "string",
+            customer_public_id: "string"
+          },
+          response_scenarios: [
+            {
+              label: "Success",
+              body: {
+                success: true,
+                message: "Customer review marked as completed.",
+                customer: {
+                  public_id: "cust_123",
+                  is_completed_review: true
+                }
+              }
+            },
+            {
+              label: "Customer Not Found",
+              body: { success: false, message: "Customer not found." }
+            },
+            {
+              label: "Unauthorized",
+              body: { error: "Invalid or expired API key" }
+            }
+          ]
         }
       ].freeze
     end
