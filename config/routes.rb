@@ -38,7 +38,6 @@ Rails.application.routes.draw do
 
               # Authenticated Distribution (for system/staff use)
               post :distribute, to: "distributions#distribute"
-              post :distribute_all_to_all, to: "distributions#all_to_all"
               get :customer_vouchers, to: "customer_vouchers#index"
               get :ownership
             end
@@ -46,7 +45,6 @@ Rails.application.routes.draw do
             member do
               patch :restore
               delete :force_delete
-              post :distribute_to_all, to: "distributions#to_all"
             end
           end
           resources :customers, module: :customers do

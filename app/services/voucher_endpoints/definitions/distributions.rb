@@ -49,60 +49,6 @@ module VoucherEndpoints
               body: { success: false, message: "You are not authorized to perform this action." }
             }
           ]
-        },
-        {
-          slug: "vouchers-distribute-to-all",
-          name: "Distribute Voucher to All Customers",
-          description: "Distributes a single voucher to all customers registered under the restaurant.",
-          category: "distributions",
-          method: "POST",
-          path: "/api/v1/restaurants/:restaurant_id/vouchers/:id/distribute_to_all",
-          path_params: [ RESTAURANT_ID_PARAM, ID_PARAM ],
-          payload_example: nil,
-          response_scenarios: [
-            {
-              label: "Success",
-              body: {
-                success: true,
-                message: "Voucher distributed to all customers",
-                distributed: 50,
-                skipped: 3
-              }
-            },
-            {
-              label: "Not Found",
-              body: { success: false, message: "Voucher not found" }
-            },
-            {
-              label: "Forbidden",
-              body: { success: false, message: "You are not authorized to perform this action." }
-            }
-          ]
-        },
-        {
-          slug: "vouchers-distribute-all-to-all",
-          name: "Distribute All Vouchers to All Customers",
-          description: "Distributes all active vouchers for the restaurant to every registered customer in a single bulk operation.",
-          category: "distributions",
-          method: "POST",
-          path: "/api/v1/restaurants/:restaurant_id/vouchers/distribute_all_to_all",
-          path_params: [ RESTAURANT_ID_PARAM ],
-          payload_example: nil,
-          response_scenarios: [
-            {
-              label: "Success",
-              body: {
-                success: true,
-                message: "All vouchers distributed to all customers",
-                distributed: 200,
-                skipped: 10
-              }
-            },
-            {
-              label: "Forbidden",
-              body: { success: false, message: "You are not authorized to perform this action." }
-            }
-          ]
         }
       ].freeze
     end
