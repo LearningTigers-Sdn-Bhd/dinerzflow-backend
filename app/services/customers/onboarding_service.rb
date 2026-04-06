@@ -36,6 +36,25 @@ module Customers
       { success: false, message: e.message }
     end
 
+    def update_customer_review(customer_public_id:)
+      customer = @restaurant.customers.find_by(public_id: customer_public_id)
+
+      return { success: false, message: "Customer not found." } unless customer
+
+      customer.update!(is_completed_review: true)
+
+      {
+        success: true,
+        message: "Customer review marked as completed.",
+        customer: {
+          public_id: customer.public_id,
+          is_completed_review: customer.is_completed_review
+        }
+      }
+    rescue StandardError => e
+      { success: false, message: e.message }
+    end
+
     def find_or_create_customer(phone:, name: nil, email: nil, age: nil, gender: nil)
       customer = @restaurant.customers.find_by(phone: phone)
 

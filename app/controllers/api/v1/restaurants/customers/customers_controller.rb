@@ -205,6 +205,7 @@ module Api
               phone: customer.phone,
               gender: customer.gender,
               age: customer.age,
+              is_completed_review: customer.is_completed_review,
               deleted_at: customer.deleted_at,
               created_at: customer.created_at,
               updated_at: customer.updated_at,
