@@ -23,6 +23,18 @@ module Api
 
           render json: result, status: :ok
         end
+
+        def customer_review
+          if params[:customer_public_id].blank?
+            render json: { success: false, message: "customer_public_id is required." }, status: :ok
+            return
+          end
+
+          service = ::Customers::OnboardingService.new(restaurant_id: params[:restaurant_public_id])
+          result = service.update_customer_review(customer_public_id: params[:customer_public_id])
+
+          render json: result, status: :ok
+        end
       end
     end
   end

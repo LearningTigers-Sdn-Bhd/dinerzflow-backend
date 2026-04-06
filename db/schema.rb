@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_03_054410) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_06_091500) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -91,6 +91,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_03_054410) do
     t.datetime "deleted_at"
     t.string "email"
     t.string "gender"
+    t.boolean "is_completed_review", default: false, null: false
     t.string "name", null: false
     t.string "phone"
     t.uuid "public_id", default: -> { "gen_random_uuid()" }, null: false
