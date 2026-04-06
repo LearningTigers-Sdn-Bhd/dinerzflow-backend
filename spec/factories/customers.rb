@@ -8,6 +8,7 @@ FactoryBot.define do
     phone { Faker::PhoneNumber.phone_number }
     gender { "male" }
     age { rand(18..80) }
+    is_completed_review { false }
 
     trait :archived do
       deleted_at { Time.current }

@@ -99,6 +99,7 @@ Rails.application.routes.draw do
         resource :onboarding, only: [], controller: "onboarding" do
           post :validate_customer
           post :register
+          post :customer_review
         end
         resource :vouchers, only: [], controller: "vouchers" do
           post :auto_distribute
