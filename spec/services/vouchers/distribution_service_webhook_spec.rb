@@ -19,45 +19,8 @@ RSpec.describe Vouchers::DistributionService do
       create(:outbound_webhook, restaurant: restaurant, feature: :voucher, webhook_url: webhook_url)
     end
 
-    describe "#distribute_all_to_all_customers" do
-      it "enqueues the DispatchJob with correct data" do
-        customer # ensure created
-        voucher # ensure created
-
-        expect {
-          service.distribute_all_to_all_customers
-        }.to have_enqueued_job(Webhooks::DispatchJob).with(
-          webhook_url,
-          "send_voucher",
-          hash_including(
-            batch_id: be_a(String),
-            receivers: [ { name: "John Doe", phone: "123456789" } ],
-            event_message: "festives"
-          )
-        )
-      end
-    end
-
-    describe "#distribute_to_all_customers" do
-      it "enqueues the DispatchJob" do
-        customer # ensure created
-
-        expect {
-          service.distribute_to_all_customers(voucher_code: voucher.code)
-        }.to have_enqueued_job(Webhooks::DispatchJob).with(
-          webhook_url,
-          "send_voucher",
-          hash_including(
-            batch_id: be_a(String),
-            receivers: [ { name: "John Doe", phone: "123456789" } ],
-            event_message: "festives"
-          )
-        )
-      end
-    end
-
     describe "#distribute_to_selected_customers" do
-      it "enqueues the DispatchJob" do
+      it "enqueues the DispatchJob with correct data" do
         expect {
           service.distribute_to_selected_customers(
             voucher_public_ids: [ voucher.public_id ],
@@ -113,7 +76,10 @@ RSpec.describe Vouchers::DistributionService do
   context "without webhook configured" do
     it "does not enqueue the job" do
       expect {
-        service.distribute_all_to_all_customers
+        service.distribute_to_selected_customers(
+          voucher_public_ids: [ voucher.public_id ],
+          customer_public_ids: [ customer.public_id ]
+        )
       }.not_to have_enqueued_job(Webhooks::DispatchJob)
     end
   end
