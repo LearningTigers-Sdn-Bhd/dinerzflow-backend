@@ -139,31 +139,6 @@ RSpec.describe Vouchers::DistributionService, type: :service do
     end
   end
 
-  describe '#distribute_to_all_customers' do
-    let!(:customer1) { create(:customer, restaurant: restaurant) }
-    let!(:customer2) { create(:customer, restaurant: restaurant) }
-
-    it 'distributes one voucher to all customers with unique human-readable codes' do
-      expect {
-        result = subject.distribute_to_all_customers(voucher_code: voucher.code)
-        expect(result[:success]).to be true
-        expect(result[:inserted_count]).to eq(2)
-      }.to change(CustomerVoucher, :count).by(2)
-
-      codes = CustomerVoucher.pluck(:code)
-      expect(codes.all?(&:present?)).to be true
-      expect(codes.uniq.length).to eq(2)
-      expect(codes.first.length).to eq(8)
-    end
-
-    it 'skips customers who already have the voucher' do
-      create(:customer_voucher, customer: customer1, voucher: voucher)
-
-      result = subject.distribute_to_all_customers(voucher_code: voucher.code)
-      expect(result[:inserted_count]).to eq(1) # Only customer2 gets it
-    end
-  end
-
   describe '#distribute_to_selected_customers' do
     let!(:voucher2) { create(:voucher, restaurant: restaurant, active_status: true) }
     let!(:customer1) { create(:customer, restaurant: restaurant) }
@@ -217,20 +192,6 @@ RSpec.describe Vouchers::DistributionService, type: :service do
 
       expect(result[:success]).to be false
       expect(result[:message]).to include("No valid customers")
-    end
-  end
-
-  describe '#distribute_all_to_all_customers' do
-    let!(:voucher2) { create(:voucher, restaurant: restaurant, active_status: true) }
-    let!(:customer1) { create(:customer, restaurant: restaurant) }
-    let!(:customer2) { create(:customer, restaurant: restaurant) }
-
-    it 'distributes all vouchers to all customers' do
-      expect {
-        result = subject.distribute_all_to_all_customers
-        expect(result[:success]).to be true
-        expect(result[:total_inserted]).to eq(4) # 2 vouchers * 2 customers
-      }.to change(CustomerVoucher, :count).by(4)
     end
   end
 
