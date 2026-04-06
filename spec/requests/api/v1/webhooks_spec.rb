@@ -15,7 +15,13 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
   describe "Onboarding Webhooks" do
     describe "POST /api/v1/webhooks/onboarding/validate_customer" do
       it "returns exists true and success info if customer exists" do
-        create(:customer, restaurant: restaurant, phone: phone, name: "John Doe")
+        customer = create(
+          :customer,
+          restaurant: restaurant,
+          phone: phone,
+          name: "John Doe",
+          is_completed_review: true
+        )
         post "/api/v1/webhooks/onboarding/validate_customer",
              params: { restaurant_public_id: restaurant_public_id, phone: phone },
              headers: headers
@@ -23,6 +29,8 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         json = JSON.parse(response.body)
         expect(json['exists']).to eq(true)
         expect(json['name']).to eq("John Doe")
+        expect(json['customer_public_id']).to eq(customer.public_id)
+        expect(json['is_completed_review']).to eq(true)
         expect(json['success']).to eq(true)
         expect(json['message']).to eq("Customer found.")
       end
@@ -35,6 +43,8 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         json = JSON.parse(response.body)
         expect(json['exists']).to eq(false)
         expect(json['name']).to be_nil
+        expect(json['customer_public_id']).to be_nil
+        expect(json['is_completed_review']).to eq(false)
         expect(json['success']).to eq(true)
         expect(json['message']).to eq("Customer not found.")
       end
@@ -58,6 +68,7 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(json['customer']['phone']).to eq(new_phone)
         expect(json['customer']['age']).to eq(30)
         expect(json['customer']['gender']).to eq('male') # Should be lowercased
+        expect(json['customer']['is_completed_review']).to eq(false)
       end
 
       it "registers a new customer" do
@@ -70,6 +81,7 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(json['success']).to eq(true)
         expect(json['customer']['phone']).to eq(new_phone)
         expect(json['customer']['name']).to eq('New User')
+        expect(json['customer']['is_completed_review']).to eq(false)
       end
 
       it "returns existing customer if already exists" do
@@ -82,6 +94,7 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(json['success']).to eq(true)
         expect(json['customer']['phone']).to eq(phone)
         expect(json['customer']['name']).to eq('Existing User')
+        expect(json['customer']['is_completed_review']).to eq(false)
       end
     end
 

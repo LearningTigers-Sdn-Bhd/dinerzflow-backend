@@ -12,6 +12,8 @@ module Customers
       {
         exists: customer.present?,
         name: customer&.name,
+        customer_public_id: customer&.public_id,
+        is_completed_review: customer&.is_completed_review || false,
         customer: customer,
         success: true,
         message: message
@@ -29,7 +31,8 @@ module Customers
           phone: customer.phone,
           email: customer.email,
           age: customer.age,
-          gender: customer.gender
+          gender: customer.gender,
+          is_completed_review: customer.is_completed_review
         }
       }
     rescue StandardError => e
