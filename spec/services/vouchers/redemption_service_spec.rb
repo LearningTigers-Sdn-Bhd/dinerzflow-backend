@@ -4,9 +4,13 @@ require 'rails_helper'
 
 RSpec.describe Vouchers::RedemptionService, type: :service do
   let(:restaurant) { create(:restaurant) }
+  let(:other_restaurant) { create(:restaurant) }
   let!(:voucher) { create(:voucher, restaurant: restaurant, code: 'WELCOME10', active_status: true, max_redemption: 1) }
   let!(:customer) { create(:customer, restaurant: restaurant) }
   let!(:cv) { create(:customer_voucher, customer: customer, voucher: voucher, code: 'TEST1234') }
+  let!(:other_voucher) { create(:voucher, restaurant: other_restaurant, code: 'OTHER10', active_status: true, max_redemption: 1) }
+  let!(:other_customer) { create(:customer, restaurant: other_restaurant) }
+  let!(:other_cv) { create(:customer_voucher, customer: other_customer, voucher: other_voucher, code: 'OTHR1234') }
 
   subject { described_class.new(restaurant_id: restaurant.id) }
 
@@ -34,6 +38,13 @@ RSpec.describe Vouchers::RedemptionService, type: :service do
       result = subject.verify(identifier: 'invalid')
       expect(result[:success]).to be false
       expect(result[:message]).to eq("Voucher not found.")
+    end
+
+    it 'includes restaurant metadata in payload' do
+      result = subject.verify(identifier: cv.public_id)
+      expect(result[:success]).to be true
+      expect(result[:data][:restaurant][:public_id]).to eq(restaurant.public_id)
+      expect(result[:data][:restaurant][:name]).to eq(restaurant.name)
     end
 
     it 'returns success false if maximum redemptions reached' do
@@ -71,6 +82,21 @@ RSpec.describe Vouchers::RedemptionService, type: :service do
         expect(result[:success]).to be false
         expect(result[:message]).to eq("Maximum redemptions reached.")
       end
+    end
+  end
+
+  describe 'authorized_restaurant_ids scope' do
+    subject(:global_subject) { described_class.new(authorized_restaurant_ids: [ restaurant.id ]) }
+
+    it 'allows vouchers from authorized restaurants' do
+      result = global_subject.verify(identifier: cv.public_id)
+      expect(result[:success]).to be true
+    end
+
+    it 'hides vouchers from unauthorized restaurants' do
+      result = global_subject.verify(identifier: other_cv.public_id)
+      expect(result[:success]).to be false
+      expect(result[:message]).to eq('Voucher not found.')
     end
   end
 end

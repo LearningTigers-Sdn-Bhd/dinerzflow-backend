@@ -4,8 +4,7 @@ module VoucherEndpoints
   class Registry
     DEFINITIONS = [
       ::VoucherEndpoints::Definitions::Basic,
-      ::VoucherEndpoints::Definitions::Distributions,
-      ::VoucherEndpoints::Definitions::Redeems
+      ::VoucherEndpoints::Definitions::Distributions
     ].freeze
 
     def self.all(base_url: nil)
