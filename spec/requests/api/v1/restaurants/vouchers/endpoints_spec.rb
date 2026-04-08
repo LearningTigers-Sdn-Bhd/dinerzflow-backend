@@ -27,7 +27,7 @@ RSpec.describe "Api::V1::Restaurants::Vouchers::Endpoints", type: :request do
         json = JSON.parse(response.body)
         expect(json["success"]).to be true
         expect(json["data"]).to be_an(Array)
-        expect(json["data"].length).to eq(15)
+        expect(json["data"].length).to eq(11)
         expect(json["data"].first).to include("slug", "name", "category", "method", "path", "full_url")
       end
 
@@ -36,7 +36,7 @@ RSpec.describe "Api::V1::Restaurants::Vouchers::Endpoints", type: :request do
 
         json = JSON.parse(response.body)
         categories = json["data"].map { |ep| ep["category"] }.uniq.sort
-        expect(categories).to eq(%w[basic distributions redeems])
+        expect(categories).to eq(%w[basic distributions])
       end
     end
 

@@ -4,10 +4,10 @@ module Vouchers
   class AnalyticsService
     VALID_PERIODS = [ 7, 14, 21 ].freeze
 
-    def initialize(restaurant, period: 7, start_date: Time.zone.today)
+    def initialize(restaurant = nil, period: 7, start_date: Time.zone.today, vouchers_scope: nil)
       @restaurant = restaurant
-      @vouchers = restaurant.vouchers
-      @customer_vouchers = CustomerVoucher.where(voucher_id: @vouchers.pluck(:id))
+      @vouchers = vouchers_scope || restaurant&.vouchers || Voucher.none
+      @customer_vouchers = CustomerVoucher.where(voucher_id: @vouchers.select(:id))
       @period = VALID_PERIODS.include?(period.to_i) ? period.to_i : 7
       @start_date = parse_start_date(start_date)
     end
@@ -28,7 +28,7 @@ module Vouchers
         total_vouchers: @vouchers.count,
         active_vouchers: @vouchers.active.count,
         total_distributed: @customer_vouchers.count,
-        total_redeemed: CustomerVoucherRedemption.where(customer_voucher_id: @customer_vouchers.pluck(:id)).count,
+        total_redeemed: CustomerVoucherRedemption.where(customer_voucher_id: @customer_vouchers.select(:id)).count,
         redemption_rate: calculate_redemption_rate(@customer_vouchers)
       }
     end
@@ -40,10 +40,10 @@ module Vouchers
                .order("distribution_count DESC")
                .limit(5)
                .map do |v|
-                 redemptions = CustomerVoucherRedemption.where(customer_voucher_id: CustomerVoucher.where(voucher_id: v.id).pluck(:id)).count
-                 {
-                   name: v.name,
-                   code: v.code,
+                  redemptions = CustomerVoucherRedemption.where(customer_voucher_id: CustomerVoucher.where(voucher_id: v.id).select(:id)).count
+                  {
+                    name: v.name,
+                    code: v.code,
                    distributions: v.distribution_count,
                    redemptions: redemptions,
                    rate: v.distribution_count.positive? ? ((redemptions.to_f / v.distribution_count) * 100).round(2) : 0
@@ -54,7 +54,7 @@ module Vouchers
     def recent_activity_stats
       # Combine distributions and redemptions? Or just redemptions?
       # Let's show recent redemptions as primary activity
-      CustomerVoucherRedemption.where(customer_voucher_id: @customer_vouchers.pluck(:id))
+      CustomerVoucherRedemption.where(customer_voucher_id: @customer_vouchers.select(:id))
                                .order(redeemed_at: :desc)
                                .limit(10)
                                .includes(customer_voucher: [ :customer, :voucher ])
@@ -77,7 +77,7 @@ module Vouchers
       range_end_utc = Time.zone.local(range_end.year, range_end.month, range_end.day).end_of_day.utc
 
       counts_by_date = CustomerVoucherRedemption
-        .where(customer_voucher_id: @customer_vouchers.pluck(:id))
+        .where(customer_voucher_id: @customer_vouchers.select(:id))
         .where(redeemed_at: range_start_utc..range_end_utc)
         .pluck(:redeemed_at)
         .each_with_object(Hash.new(0)) do |redeemed_at, counts|
@@ -97,7 +97,7 @@ module Vouchers
       distributed = scope.count
       return 0 if distributed.zero?
 
-      redeemed_count = CustomerVoucherRedemption.where(customer_voucher_id: scope.pluck(:id))
+      redeemed_count = CustomerVoucherRedemption.where(customer_voucher_id: scope.select(:id))
                                                 .select(:customer_voucher_id)
                                                 .distinct
                                                 .count
