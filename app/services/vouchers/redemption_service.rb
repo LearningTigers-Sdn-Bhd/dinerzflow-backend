@@ -2,8 +2,9 @@
 
 module Vouchers
   class RedemptionService
-    def initialize(restaurant_id:)
-      @restaurant = find_restaurant(restaurant_id)
+    def initialize(restaurant_id: nil, authorized_restaurant_ids: nil)
+      @restaurant = restaurant_id.present? ? find_restaurant(restaurant_id) : nil
+      @authorized_restaurant_ids = authorized_restaurant_ids
     end
 
     def verify(identifier:)
@@ -29,6 +30,11 @@ module Vouchers
               voucher_type: cv.voucher.voucher_type,
               value: cv.voucher.value,
               description: cv.voucher.description
+            },
+            restaurant: {
+              public_id: cv.voucher.restaurant.public_id,
+              name: cv.voucher.restaurant.name,
+              slug: cv.voucher.restaurant.slug
             },
             available_redemptions: cv.available_redemptions
           }
@@ -71,7 +77,11 @@ module Vouchers
       # UUID pattern: 8-4-4-4-12 hex chars
       is_uuid = identifier.to_s.match?(/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i)
 
-      scope = CustomerVoucher.joins(:voucher).where(vouchers: { restaurant_id: @restaurant.id })
+      scope = CustomerVoucher.joins(voucher: :restaurant)
+      scope = scope.where(vouchers: { restaurant_id: @restaurant.id }) if @restaurant
+      if @authorized_restaurant_ids.present?
+        scope = scope.where(vouchers: { restaurant_id: @authorized_restaurant_ids })
+      end
 
       cv = is_uuid ? scope.find_by(public_id: identifier) : nil
       cv ||= scope.find_by(code: sanitized)

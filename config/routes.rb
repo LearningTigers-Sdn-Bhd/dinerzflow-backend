@@ -30,11 +30,6 @@ Rails.application.routes.draw do
               delete :bulk_force_delete
 
               get :analytics, to: "analytics#index"
-              resources :redeems, only: [ :create ] do
-                member do
-                  get :verify
-                end
-              end
 
               # Authenticated Distribution (for system/staff use)
               post :distribute, to: "distributions#distribute"
@@ -132,6 +127,10 @@ Rails.application.routes.draw do
       namespace :dashboard do
         get :overview, to: "overviews#index"
       end
+
+      get "vouchers/verify", to: "vouchers#verify"
+      post "vouchers/redeem", to: "vouchers#redeem"
+      get "vouchers/analytics", to: "vouchers#analytics"
 
       # Public Endpoints
       scope module: :public do
