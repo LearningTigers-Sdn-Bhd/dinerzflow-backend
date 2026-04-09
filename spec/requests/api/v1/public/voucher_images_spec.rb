@@ -33,6 +33,7 @@ RSpec.describe 'Api::V1::Public::VoucherImages', type: :request do
           expect(data['customer_name']).to eq(customer.name)
           expect(data['voucher_name']).to eq(voucher.name)
           expect(data['updated_at']).to be_a(Integer)
+          expect(data['voucher_updated_at']).to be_a(Integer)
         end
       end
 
@@ -65,6 +66,7 @@ RSpec.describe 'Api::V1::Public::VoucherImages', type: :request do
           data = JSON.parse(response.body)
           expect(data['public_id']).to eq(voucher.public_id)
           expect(data['voucher_name']).to eq(voucher.name)
+          expect(data['voucher_updated_at']).to be_a(Integer)
         end
       end
 

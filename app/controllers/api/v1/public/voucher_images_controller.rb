@@ -8,6 +8,8 @@ module Api
 
         def show
           cv = CustomerVoucher.find_by!(public_id: params[:id])
+          voucher_updated_at = (cv.voucher.updated_at.to_f * 1000).to_i
+
           render json: {
             public_id: cv.public_id,
             code: cv.code,
@@ -21,12 +23,15 @@ module Api
             redeem_count: cv.redeem_count,
             max_redemption: cv.voucher.max_redemption,
             image_token: cv.voucher.image&.image_token,
-            updated_at: cv.voucher.updated_at.to_i
+            updated_at: voucher_updated_at,
+            voucher_updated_at: voucher_updated_at
           }
         end
 
         def preview
           voucher = Voucher.find_by!(public_id: params[:id])
+          voucher_updated_at = (voucher.updated_at.to_f * 1000).to_i
+
           render json: {
             public_id: voucher.public_id,
             code: "XXXX-XXXX",
@@ -40,7 +45,8 @@ module Api
             redeem_count: 0,
             max_redemption: voucher.max_redemption,
             image_token: voucher.image&.image_token,
-            updated_at: voucher.updated_at.to_i
+            updated_at: voucher_updated_at,
+            voucher_updated_at: voucher_updated_at
           }
         end
       end
