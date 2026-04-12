@@ -4,8 +4,8 @@ module ImageTokenable
   extend ActiveSupport::Concern
 
   included do
-    attr_accessor :image_token
-    after_save :process_image_token, if: -> { !image_token.nil? }
+    attribute :image_token, :string
+    after_save :process_image_token, if: -> { image_token.present? || image_token == "" }
   end
 
   private
