@@ -2,11 +2,8 @@
 
 FactoryBot.define do
   factory :voucher_batch do
-    restaurant { nil }
-    public_id { "MyString" }
-    voucher_ids { "" }
-    customer_ids { "" }
-    scope { "MyString" }
-    event_message { "MyString" }
+    association :restaurant
+    scope { "selective" }
+    event_message { "festives" }
   end
 end

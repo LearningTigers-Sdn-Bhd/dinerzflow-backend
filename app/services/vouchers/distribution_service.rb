@@ -132,6 +132,32 @@ module Vouchers
       }
     end
 
+    # System: Resend a specific batch of voucher distributions.
+    def resend_batch(batch_public_id:)
+      batch = @restaurant.voucher_batches.find_by!(public_id: batch_public_id)
+
+      dispatch_send_voucher(
+        batch: batch,
+        customers: batch.customers
+      )
+
+      { success: true, message: "Batch distribution resent successfully." }
+    end
+
+    # System: Resend multiple batches of voucher distributions.
+    def bulk_resend_batches(batch_public_ids:)
+      batches = @restaurant.voucher_batches.where(public_id: batch_public_ids)
+
+      batches.each do |batch|
+        dispatch_send_voucher(
+          batch: batch,
+          customers: batch.customers
+        )
+      end
+
+      { success: true, message: "Processed #{batches.count} batches for resending." }
+    end
+
     # System & Webhook: Fetch all redeemable vouchers for a customer.
     def get_customer_vouchers(phone: nil, id: nil, public_id: nil, full_details: false)
       customer = resolve_customer(phone: phone, id: id, public_id: public_id)
