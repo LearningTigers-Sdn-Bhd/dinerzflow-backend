@@ -42,8 +42,8 @@ RSpec.describe "Api::V1::Restaurants::Vouchers::VoucherBatches", type: :request 
 
   describe "POST /api/v1/restaurants/:restaurant_id/vouchers/voucher_batches/bulk_resend" do
     it "resends multiple voucher batches" do
-      post bulk_resend_api_v1_restaurant_voucher_batches_path(restaurant.public_id), 
-           params: { ids: [batch.public_id] }, headers: headers, as: :json
+      post bulk_resend_api_v1_restaurant_voucher_batches_path(restaurant.public_id),
+           params: { ids: [ batch.public_id ] }, headers: headers, as: :json
       expect(response).to have_http_status(:ok)
       expect(JSON.parse(response.body)["success"]).to be true
     end
