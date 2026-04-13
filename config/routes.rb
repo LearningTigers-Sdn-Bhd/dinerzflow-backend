@@ -20,6 +20,15 @@ Rails.application.routes.draw do
           resources :outbound_endpoints, only: [ :index ] do
             patch :update, on: :collection
           end
+          resources :voucher_batches, path: "vouchers/voucher_batches", module: :vouchers, only: [ :index, :show ] do
+            member do
+              post :resend
+            end
+            collection do
+              post :bulk_resend
+            end
+          end
+
           resources :vouchers, module: :vouchers do
             collection do
               get "endpoints", to: "endpoints#index"
@@ -42,6 +51,7 @@ Rails.application.routes.draw do
               delete :force_delete
             end
           end
+
           resources :customers, module: :customers do
             collection do
               post :bulk_archive
