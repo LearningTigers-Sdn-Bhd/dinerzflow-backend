@@ -110,20 +110,18 @@ module Vouchers
 
       result = perform_bulk_distribution(vouchers_to_distribute, customer_ids: customers.pluck(:id))
 
-      if result[:distributed_count].positive?
-        batch = VoucherBatch.create!(
-          restaurant: @restaurant,
-          scope: "selective",
-          event_message: "festives"
-        )
-        batch.vouchers << vouchers_to_distribute
-        batch.customers << customers
+      batch = VoucherBatch.create!(
+        restaurant: @restaurant,
+        scope: "selective",
+        event_message: "festives"
+      )
+      batch.vouchers << vouchers_to_distribute
+      batch.customers << customers
 
-        dispatch_send_voucher(
-          batch: batch,
-          customers: customers
-        )
-      end
+      dispatch_send_voucher(
+        batch: batch,
+        customers: customers
+      )
 
       {
         success: true,
