@@ -181,9 +181,11 @@ module Api
         end
 
         def assignment_params
-          # brakeman:ignore:MassAssignment - :role is the only updatable field on RestaurantUser;
-          # restaurant_id and user_id are resolved from route context in #create, not from params.
-          params.require(:restaurant_assignment).permit(:role)
+          role = params.require(:restaurant_assignment)[:role]
+          return {} if role.blank?
+          return {} unless RestaurantUser.roles.key?(role.to_s)
+
+          { role: role }
         end
 
         def member_user_params

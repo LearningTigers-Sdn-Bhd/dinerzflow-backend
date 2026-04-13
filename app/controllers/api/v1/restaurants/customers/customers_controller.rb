@@ -45,7 +45,25 @@ module Api
               scope = scope.where(gender: params[:gender])
             end
 
-            scope = apply_sort(scope, permitted: %w[created_at updated_at name email phone age gender])
+            # Handle dynamic sorting for custom labels
+            if params[:sort_by]&.start_with?("custom_label_")
+              payload = params[:sort_by].delete_prefix("custom_label_")
+              custom_label = @restaurant.custom_labels.find_by(payload: payload)
+
+              if custom_label
+                direction = %w[asc desc].include?(params[:sort_order]&.downcase) ? params[:sort_order].downcase : "desc"
+
+                # Join customer_labels for this specific custom_label
+                # We use a LEFT OUTER JOIN to include customers who don't have this label yet
+                # They will be sorted as NULL
+                scope = scope.joins("LEFT OUTER JOIN customer_labels ON customer_labels.customer_id = customers.id AND customer_labels.custom_label_id = #{custom_label.id}")
+                scope = scope.order(Arel.sql("customer_labels.value #{direction} NULLS LAST"))
+              else
+                scope = apply_sort(scope, permitted: %w[created_at updated_at name email phone age gender])
+              end
+            else
+              scope = apply_sort(scope, permitted: %w[created_at updated_at name email phone age gender])
+            end
 
             # Eager-load customer_labels to avoid N+1 in customer_payload
             scope = scope.includes(customer_labels: :custom_label)
