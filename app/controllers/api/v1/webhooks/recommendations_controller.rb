@@ -1,0 +1,60 @@
+# frozen_string_literal: true
+
+module Api
+  module V1
+    module Webhooks
+      class RecommendationsController < Api::V1::Webhooks::BaseController
+        # No Pundit authorization for webhooks — rely on API key and the restaurant identifier
+        def index
+          restaurant_id = params[:restaurant_id]
+
+          if restaurant_id.blank?
+            return render json: { success: false, message: "restaurant_id param is required" }, status: :unprocessable_entity
+          end
+
+          @restaurant = find_restaurant(restaurant_id)
+          recommendations = @restaurant.restaurant_recommendations.ordered
+
+          render json: {
+            success: true,
+            data: recommendations.map { |r| recommendation_payload(r) }
+          }, status: :ok
+        rescue ActiveRecord::RecordNotFound
+          render json: { success: false, message: "Restaurant not found" }, status: :not_found
+        end
+
+        private
+
+        def find_restaurant(restaurant_identifier)
+          if restaurant_identifier.to_s.match?(/\A\d+\z/)
+            Restaurant.find(restaurant_identifier)
+          else
+            Restaurant.find_by!(public_id: restaurant_identifier)
+          end
+        end
+
+        def recommendation_payload(recommendation)
+          payload = {
+            public_id: recommendation.public_id,
+            name: recommendation.name,
+            media_type: recommendation.media_type,
+            message: recommendation.message,
+            created_at: recommendation.created_at,
+            updated_at: recommendation.updated_at
+          }
+
+          if recommendation.image?
+            payload[:image_url] = recommendation.image&.image_token
+          elsif recommendation.pdf? && recommendation.document.attached?
+            payload[:document_url] = Rails.application.routes.url_helpers.rails_blob_url(
+              recommendation.document,
+              host: request.base_url
+            )
+          end
+
+          payload
+        end
+      end
+    end
+  end
+end

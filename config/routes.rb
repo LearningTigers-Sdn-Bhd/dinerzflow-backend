@@ -82,6 +82,8 @@ Rails.application.routes.draw do
               resources :tables, only: [ :index, :create, :update, :destroy ]
             end
           end
+
+          resources :restaurant_recommendations, path: :recommendations, only: [ :index, :show, :create, :update, :destroy ]
         end
 
         resources :restaurant_assignments do
@@ -119,6 +121,7 @@ Rails.application.routes.draw do
           post :fetch
           patch :cancel
         end
+        resources :recommendations, only: [ :index ], controller: "recommendations"
       end
 
       devise_scope :user do
