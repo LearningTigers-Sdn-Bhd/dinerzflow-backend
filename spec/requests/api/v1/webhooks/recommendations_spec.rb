@@ -33,7 +33,7 @@ RSpec.describe 'Api::V1::Webhooks::Recommendations', type: :request do
 
     it 'returns 422 when restaurant_id is missing' do
       get '/api/v1/webhooks/recommendations', params: {}, headers: headers
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
   end
 end

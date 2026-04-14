@@ -9,7 +9,7 @@ module Api
           restaurant_id = params[:restaurant_id]
 
           if restaurant_id.blank?
-            return render json: { success: false, message: "restaurant_id param is required" }, status: :unprocessable_entity
+            return render json: { success: false, message: "restaurant_id param is required" }, status: :unprocessable_content
           end
 
           @restaurant = find_restaurant(restaurant_id)

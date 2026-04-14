@@ -46,7 +46,7 @@ RSpec.describe 'Api::V1::Restaurants::RestaurantRecommendations', type: :request
     context 'with invalid params' do
       it 'returns 422' do
         post "/api/v1/restaurants/#{restaurant_id}/recommendations", params: { recommendation: { name: '' } }, headers: headers, as: :json
-        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response).to have_http_status(:unprocessable_content)
       end
     end
   end
