@@ -6,6 +6,7 @@ module Webhooks
     # nil means always available
     FEATURE_MAPPING = {
       ::Webhooks::Definitions::Onboarding => nil,
+      ::Webhooks::Definitions::Recommendations => nil,
       ::Webhooks::Definitions::Vouchers => nil,
       ::Webhooks::Definitions::Reservations => "table_reservation"
     }.freeze
