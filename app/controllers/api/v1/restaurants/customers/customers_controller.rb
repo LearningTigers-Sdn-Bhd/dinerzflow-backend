@@ -238,7 +238,8 @@ module Api
             {
               message: customer_review.message,
               proof_img_url: customer_review.proof_img_url,
-              completed_at: customer_review.completed_at
+              completed_at: customer_review.completed_at,
+              star: customer_review.star
             }
           end
 

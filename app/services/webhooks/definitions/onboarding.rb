@@ -101,10 +101,11 @@ module Webhooks
             restaurant_public_id: "string",
             customer_public_id: "string",
             is_completed_review: true,
+            star: 5,
             message: "Great food and service!",
             proof_img_url: "https://example.com/proof.jpg"
           },
-          optional_fields: [ "is_completed_review", "message", "proof_img_url" ],
+          optional_fields: [ "is_completed_review", "star", "message", "proof_img_url" ],
           response_scenarios: [
             {
               label: "Success (Create or Update)",
@@ -115,12 +116,17 @@ module Webhooks
                   public_id: "cust_123",
                   is_completed_review: true,
                   customer_review: {
+                    star: 5,
                     message: "Great food and service!",
                     proof_img_url: "https://example.com/proof.jpg",
                     completed_at: "2026-04-15T10:00:00Z"
                   }
                 }
               }
+            },
+            {
+              label: "Validation Error",
+              body: { success: false, message: "star must be an integer between 1 and 5" }
             },
             {
               label: "Success (Delete)",

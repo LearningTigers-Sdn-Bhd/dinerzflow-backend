@@ -35,7 +35,8 @@ module Api
             customer_public_id: params[:customer_public_id],
             is_completed_review: params[:is_completed_review],
             message: params[:message],
-            proof_img_url: params[:proof_img_url]
+            proof_img_url: params[:proof_img_url],
+            star: params[:star]
           )
 
           render json: result, status: :ok
