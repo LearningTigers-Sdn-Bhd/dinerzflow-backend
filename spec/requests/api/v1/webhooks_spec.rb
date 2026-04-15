@@ -119,6 +119,25 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(customer.reload.customer_review).to be_present
       end
 
+      it "saves star rating when provided" do
+        customer = create(:customer, restaurant: restaurant)
+
+        post "/api/v1/webhooks/onboarding/customer_review",
+             params: {
+               restaurant_public_id: restaurant_public_id,
+               customer_public_id: customer.public_id,
+               star: 4,
+               message: "Good overall"
+             },
+             headers: headers
+
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+        expect(json['success']).to eq(true)
+        expect(json['customer']['customer_review']['star']).to eq(4)
+        expect(customer.reload.customer_review.star).to eq(4)
+      end
+
       it "saves message or proof image fields when provided" do
         customer = create(:customer, restaurant: restaurant)
 
@@ -142,6 +161,24 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(review).to be_present
         expect(review.message).to eq('Excellent ambiance')
         expect(review.proof_img_url).to eq('https://example.com/proof.png')
+      end
+
+      it "returns validation error for invalid star" do
+        customer = create(:customer, restaurant: restaurant)
+
+        post "/api/v1/webhooks/onboarding/customer_review",
+             params: {
+               restaurant_public_id: restaurant_public_id,
+               customer_public_id: customer.public_id,
+               star: 7
+             },
+             headers: headers
+
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+        expect(json['success']).to eq(false)
+        expect(json['message']).to eq('star must be an integer between 1 and 5')
+        expect(customer.reload.customer_review).to be_nil
       end
 
       it "deletes customer review when review is marked incomplete" do

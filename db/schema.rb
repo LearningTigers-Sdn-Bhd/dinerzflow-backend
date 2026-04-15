@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_15_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_15_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -90,8 +90,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_15_110000) do
     t.bigint "customer_id", null: false
     t.text "message"
     t.text "proof_img_url"
+    t.integer "star"
     t.datetime "updated_at", null: false
     t.index ["customer_id"], name: "index_customer_reviews_on_customer_id", unique: true
+    t.check_constraint "star IS NULL OR star >= 1 AND star <= 5", name: "customer_reviews_star_range"
   end
 
   create_table "customer_voucher_redemptions", force: :cascade do |t|
