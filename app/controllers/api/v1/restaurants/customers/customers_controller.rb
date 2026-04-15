@@ -65,8 +65,8 @@ module Api
               scope = apply_sort(scope, permitted: %w[created_at updated_at name email phone age gender])
             end
 
-            # Eager-load customer_labels to avoid N+1 in customer_payload
-            scope = scope.includes(customer_labels: :custom_label)
+            # Eager-load associations to avoid N+1 in customer_payload
+            scope = scope.includes(:customer_review, customer_labels: :custom_label)
 
             @pagy, @customers = pagy(scope, limit: params[:per_page] || 10)
 
@@ -223,11 +223,22 @@ module Api
               phone: customer.phone,
               gender: customer.gender,
               age: customer.age,
-              is_completed_review: customer.is_completed_review,
+              is_completed_review: customer.customer_review.present?,
+              customer_review: customer_review_payload(customer.customer_review),
               deleted_at: customer.deleted_at,
               created_at: customer.created_at,
               updated_at: customer.updated_at,
               labels: customer.customer_labels.map { |cl| customer_label_payload(cl) }
+            }
+          end
+
+          def customer_review_payload(customer_review)
+            return nil unless customer_review
+
+            {
+              message: customer_review.message,
+              proof_img_url: customer_review.proof_img_url,
+              completed_at: customer_review.completed_at
             }
           end
 

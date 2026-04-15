@@ -92,24 +92,45 @@ module Webhooks
         {
           slug: "onboarding-customer-review",
           name: "Update Customer Review",
-          description: "Marks an existing customer as having completed review.",
+          description: "Creates, updates, or deletes an existing customer review.",
           category: "onboarding",
           selection_mode: "none",
           method: "POST",
           path: "/api/v1/webhooks/onboarding/customer_review",
           payload_example: {
             restaurant_public_id: "string",
-            customer_public_id: "string"
+            customer_public_id: "string",
+            is_completed_review: true,
+            message: "Great food and service!",
+            proof_img_url: "https://example.com/proof.jpg"
           },
+          optional_fields: [ "is_completed_review", "message", "proof_img_url" ],
           response_scenarios: [
             {
-              label: "Success",
+              label: "Success (Create or Update)",
               body: {
                 success: true,
-                message: "Customer review marked as completed.",
+                message: "Customer review saved.",
                 customer: {
                   public_id: "cust_123",
-                  is_completed_review: true
+                  is_completed_review: true,
+                  customer_review: {
+                    message: "Great food and service!",
+                    proof_img_url: "https://example.com/proof.jpg",
+                    completed_at: "2026-04-15T10:00:00Z"
+                  }
+                }
+              }
+            },
+            {
+              label: "Success (Delete)",
+              body: {
+                success: true,
+                message: "Customer review deleted.",
+                customer: {
+                  public_id: "cust_123",
+                  is_completed_review: false,
+                  customer_review: nil
                 }
               }
             },

@@ -31,7 +31,12 @@ module Api
           end
 
           service = ::Customers::OnboardingService.new(restaurant_id: params[:restaurant_public_id])
-          result = service.update_customer_review(customer_public_id: params[:customer_public_id])
+          result = service.update_customer_review(
+            customer_public_id: params[:customer_public_id],
+            is_completed_review: params[:is_completed_review],
+            message: params[:message],
+            proof_img_url: params[:proof_img_url]
+          )
 
           render json: result, status: :ok
         end

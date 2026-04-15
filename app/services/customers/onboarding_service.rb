@@ -8,12 +8,13 @@ module Customers
 
     def validate_customer(phone:)
       customer = @restaurant.customers.find_by(phone: phone)
+      review_completed = customer&.customer_review.present? || false
       message = customer.present? ? "Customer found." : "Customer not found."
       {
         exists: customer.present?,
         name: customer&.name,
         customer_public_id: customer&.public_id,
-        is_completed_review: customer&.is_completed_review || false,
+        is_completed_review: review_completed,
         customer: customer,
         success: true,
         message: message
@@ -32,26 +33,48 @@ module Customers
           email: customer.email,
           age: customer.age,
           gender: customer.gender,
-          is_completed_review: customer.is_completed_review
+          is_completed_review: customer.customer_review.present?,
+          customer_review: customer_review_payload(customer)
         }
       }
     rescue StandardError => e
       { success: false, message: e.message }
     end
 
-    def update_customer_review(customer_public_id:)
+    def update_customer_review(customer_public_id:, is_completed_review: nil, message: nil, proof_img_url: nil)
       customer = @restaurant.customers.find_by(public_id: customer_public_id)
 
       return { success: false, message: "Customer not found." } unless customer
 
-      customer.update!(is_completed_review: true)
+      review_message = message.to_s.strip.presence
+      review_proof_img_url = proof_img_url.to_s.strip.presence
+      review_flag = ActiveModel::Type::Boolean.new.cast(is_completed_review) unless is_completed_review.nil?
+
+      should_create_or_update_review =
+        if review_flag.nil? && review_message.blank? && review_proof_img_url.blank?
+          true
+        else
+          review_flag || review_message.present? || review_proof_img_url.present?
+        end
+
+      if should_create_or_update_review
+        customer_review = customer.customer_review || customer.build_customer_review
+        customer_review.message = review_message
+        customer_review.proof_img_url = review_proof_img_url
+        customer_review.completed_at = Time.current
+        customer_review.save!
+      else
+        customer.customer_review&.destroy!
+        customer.association(:customer_review).reset
+      end
 
       {
         success: true,
-        message: "Customer review marked as completed.",
+        message: should_create_or_update_review ? "Customer review saved." : "Customer review deleted.",
         customer: {
           public_id: customer.public_id,
-          is_completed_review: customer.is_completed_review
+          is_completed_review: customer.customer_review.present?,
+          customer_review: customer_review_payload(customer)
         }
       }
     rescue StandardError => e
@@ -84,6 +107,17 @@ module Customers
     end
 
     private
+
+    def customer_review_payload(customer)
+      review = customer.customer_review
+      return nil unless review
+
+      {
+        message: review.message,
+        proof_img_url: review.proof_img_url,
+        completed_at: review.completed_at
+      }
+    end
 
     def find_restaurant(id)
       Restaurant.find_by(public_id: id) ||
