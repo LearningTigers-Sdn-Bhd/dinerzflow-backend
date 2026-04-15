@@ -41,26 +41,32 @@ module Customers
       { success: false, message: e.message }
     end
 
-    def update_customer_review(customer_public_id:, is_completed_review: nil, message: nil, proof_img_url: nil)
+    def update_customer_review(customer_public_id:, is_completed_review: nil, message: nil, proof_img_url: nil, star: nil)
       customer = @restaurant.customers.find_by(public_id: customer_public_id)
 
       return { success: false, message: "Customer not found." } unless customer
 
       review_message = message.to_s.strip.presence
       review_proof_img_url = proof_img_url.to_s.strip.presence
+      review_star = normalize_review_star(star)
+      if !star.nil? && review_star.nil? && star.to_s.strip.present?
+        return { success: false, message: "star must be an integer between 1 and 5" }
+      end
+
       review_flag = ActiveModel::Type::Boolean.new.cast(is_completed_review) unless is_completed_review.nil?
 
       should_create_or_update_review =
-        if review_flag.nil? && review_message.blank? && review_proof_img_url.blank?
+        if review_flag.nil? && review_message.blank? && review_proof_img_url.blank? && review_star.nil?
           true
         else
-          review_flag || review_message.present? || review_proof_img_url.present?
+          review_flag || review_message.present? || review_proof_img_url.present? || review_star.present?
         end
 
       if should_create_or_update_review
         customer_review = customer.customer_review || customer.build_customer_review
         customer_review.message = review_message
         customer_review.proof_img_url = review_proof_img_url
+        customer_review.star = review_star
         customer_review.completed_at = Time.current
         customer_review.save!
       else
@@ -115,8 +121,19 @@ module Customers
       {
         message: review.message,
         proof_img_url: review.proof_img_url,
-        completed_at: review.completed_at
+        completed_at: review.completed_at,
+        star: review.star
       }
+    end
+
+    def normalize_review_star(star)
+      return nil if star.nil?
+
+      normalized_star = Integer(star.to_s.strip, exception: false)
+      return nil if normalized_star.nil?
+      return nil unless normalized_star.between?(1, 5)
+
+      normalized_star
     end
 
     def find_restaurant(id)
