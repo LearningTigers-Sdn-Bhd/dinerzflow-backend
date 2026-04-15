@@ -163,6 +163,31 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(review.proof_img_url).to eq('https://example.com/proof.png')
       end
 
+      it "normalizes empty message and image sentinel values to nil" do
+        customer = create(:customer, restaurant: restaurant)
+
+        post "/api/v1/webhooks/onboarding/customer_review",
+             params: {
+               restaurant_public_id: restaurant_public_id,
+               customer_public_id: customer.public_id,
+               message: "",
+               proof_img_url: "empty"
+             },
+             headers: headers
+
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+        expect(json['success']).to eq(true)
+        expect(json['customer']['is_completed_review']).to eq(true)
+        expect(json['customer']['customer_review']['message']).to be_nil
+        expect(json['customer']['customer_review']['proof_img_url']).to be_nil
+
+        review = customer.reload.customer_review
+        expect(review).to be_present
+        expect(review.message).to be_nil
+        expect(review.proof_img_url).to be_nil
+      end
+
       it "returns validation error for invalid star" do
         customer = create(:customer, restaurant: restaurant)
 

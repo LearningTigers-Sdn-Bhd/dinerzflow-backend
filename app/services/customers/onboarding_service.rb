@@ -46,8 +46,8 @@ module Customers
 
       return { success: false, message: "Customer not found." } unless customer
 
-      review_message = message.to_s.strip.presence
-      review_proof_img_url = proof_img_url.to_s.strip.presence
+      review_message = normalize_review_message(message)
+      review_proof_img_url = normalize_review_proof_img_url(proof_img_url)
       review_star = normalize_review_star(star)
       if !star.nil? && review_star.nil? && star.to_s.strip.present?
         return { success: false, message: "star must be an integer between 1 and 5" }
@@ -134,6 +134,18 @@ module Customers
       return nil unless normalized_star.between?(1, 5)
 
       normalized_star
+    end
+
+    def normalize_review_message(message)
+      message.to_s.strip.presence
+    end
+
+    def normalize_review_proof_img_url(proof_img_url)
+      normalized_proof_img_url = proof_img_url.to_s.strip
+      return nil if normalized_proof_img_url.blank?
+      return nil if normalized_proof_img_url.casecmp("empty").zero?
+
+      normalized_proof_img_url
     end
 
     def find_restaurant(id)
