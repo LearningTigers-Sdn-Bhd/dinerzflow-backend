@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_14_003500) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_15_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -84,6 +84,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_14_003500) do
     t.index ["customer_id"], name: "index_customer_logs_on_customer_id"
   end
 
+  create_table "customer_reviews", force: :cascade do |t|
+    t.datetime "completed_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
+    t.datetime "created_at", null: false
+    t.bigint "customer_id", null: false
+    t.text "message"
+    t.text "proof_img_url"
+    t.datetime "updated_at", null: false
+    t.index ["customer_id"], name: "index_customer_reviews_on_customer_id", unique: true
+  end
+
   create_table "customer_voucher_redemptions", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "customer_voucher_id", null: false
@@ -119,7 +129,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_14_003500) do
     t.datetime "deleted_at"
     t.string "email"
     t.string "gender"
-    t.boolean "is_completed_review", default: false, null: false
     t.string "name", null: false
     t.string "phone"
     t.uuid "public_id", default: -> { "gen_random_uuid()" }, null: false
@@ -338,6 +347,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_14_003500) do
   add_foreign_key "customer_labels", "custom_labels"
   add_foreign_key "customer_labels", "customers"
   add_foreign_key "customer_logs", "customers"
+  add_foreign_key "customer_reviews", "customers", on_delete: :cascade
   add_foreign_key "customer_voucher_redemptions", "customer_vouchers"
   add_foreign_key "customer_voucher_redemptions", "users", column: "redeemer_id"
   add_foreign_key "customer_vouchers", "customers"

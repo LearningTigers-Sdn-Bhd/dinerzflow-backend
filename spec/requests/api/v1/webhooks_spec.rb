@@ -19,9 +19,9 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
           :customer,
           restaurant: restaurant,
           phone: phone,
-          name: "John Doe",
-          is_completed_review: true
+          name: "John Doe"
         )
+        create(:customer_review, customer: customer)
         post "/api/v1/webhooks/onboarding/validate_customer",
              params: { restaurant_public_id: restaurant_public_id, phone: phone },
              headers: headers
@@ -100,21 +100,74 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
 
     describe "POST /api/v1/webhooks/onboarding/customer_review" do
       it "marks customer review as completed" do
-        customer = create(:customer, restaurant: restaurant, is_completed_review: false)
+        customer = create(:customer, restaurant: restaurant)
+
+        post "/api/v1/webhooks/onboarding/customer_review",
+             params: {
+                restaurant_public_id: restaurant_public_id,
+                customer_public_id: customer.public_id
+              },
+              headers: headers
+
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+        expect(json['success']).to eq(true)
+        expect(json['message']).to eq('Customer review saved.')
+        expect(json['customer']['public_id']).to eq(customer.public_id)
+        expect(json['customer']['is_completed_review']).to eq(true)
+        expect(json['customer']['customer_review']).to be_present
+        expect(customer.reload.customer_review).to be_present
+      end
+
+      it "saves message or proof image fields when provided" do
+        customer = create(:customer, restaurant: restaurant)
 
         post "/api/v1/webhooks/onboarding/customer_review",
              params: {
                restaurant_public_id: restaurant_public_id,
-               customer_public_id: customer.public_id
+               customer_public_id: customer.public_id,
+               message: "Excellent ambiance",
+               proof_img_url: "https://example.com/proof.png"
              },
              headers: headers
 
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json['success']).to eq(true)
-        expect(json['customer']['public_id']).to eq(customer.public_id)
         expect(json['customer']['is_completed_review']).to eq(true)
-        expect(customer.reload.is_completed_review).to eq(true)
+        expect(json['customer']['customer_review']['message']).to eq('Excellent ambiance')
+        expect(json['customer']['customer_review']['proof_img_url']).to eq('https://example.com/proof.png')
+
+        review = customer.reload.customer_review
+        expect(review).to be_present
+        expect(review.message).to eq('Excellent ambiance')
+        expect(review.proof_img_url).to eq('https://example.com/proof.png')
+      end
+
+      it "deletes customer review when review is marked incomplete" do
+        customer = create(:customer, restaurant: restaurant)
+        create(
+          :customer_review,
+          customer: customer,
+          message: "To be removed",
+          proof_img_url: "https://example.com/old-proof.png"
+        )
+
+        post "/api/v1/webhooks/onboarding/customer_review",
+             params: {
+               restaurant_public_id: restaurant_public_id,
+               customer_public_id: customer.public_id,
+               is_completed_review: false
+             },
+             headers: headers
+
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+        expect(json['success']).to eq(true)
+        expect(json['message']).to eq('Customer review deleted.')
+        expect(json['customer']['is_completed_review']).to eq(false)
+        expect(json['customer']['customer_review']).to be_nil
+        expect(customer.reload.customer_review).to be_nil
       end
 
       it "returns an error when customer is not found" do
