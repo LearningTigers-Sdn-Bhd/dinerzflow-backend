@@ -41,7 +41,7 @@ module Customers
       { success: false, message: e.message }
     end
 
-    def update_customer_review(customer_public_id:, is_completed_review: nil, message: nil, proof_img_url: nil, star: nil)
+    def update_customer_review(customer_public_id:, message: nil, proof_img_url: nil, star: nil)
       customer = @restaurant.customers.find_by(public_id: customer_public_id)
 
       return { success: false, message: "Customer not found." } unless customer
@@ -53,30 +53,16 @@ module Customers
         return { success: false, message: "star must be an integer between 1 and 5" }
       end
 
-      review_flag = ActiveModel::Type::Boolean.new.cast(is_completed_review) unless is_completed_review.nil?
-
-      should_create_or_update_review =
-        if review_flag.nil? && review_message.blank? && review_proof_img_url.blank? && review_star.nil?
-          true
-        else
-          review_flag || review_message.present? || review_proof_img_url.present? || review_star.present?
-        end
-
-      if should_create_or_update_review
-        customer_review = customer.customer_review || customer.build_customer_review
-        customer_review.message = review_message
-        customer_review.proof_img_url = review_proof_img_url
-        customer_review.star = review_star
-        customer_review.completed_at = Time.current
-        customer_review.save!
-      else
-        customer.customer_review&.destroy!
-        customer.association(:customer_review).reset
-      end
+      customer.customer_reviews.create!(
+        message: review_message,
+        proof_img_url: review_proof_img_url,
+        star: review_star,
+        completed_at: Time.current
+      )
 
       {
         success: true,
-        message: should_create_or_update_review ? "Customer review saved." : "Customer review deleted.",
+        message: "Customer review saved.",
         customer: {
           public_id: customer.public_id,
           is_completed_review: customer.customer_review.present?,

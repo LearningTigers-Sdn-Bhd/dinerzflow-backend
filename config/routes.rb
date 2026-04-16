@@ -65,6 +65,7 @@ Rails.application.routes.draw do
               delete :remove_label
             end
             resources :customer_logs, only: [ :index, :create ]
+            resources :customer_reviews, only: [ :index, :show ]
           end
 
           scope module: :reservations do
