@@ -21,6 +21,7 @@ RSpec.describe 'Api::V1::Restaurants::RestaurantRecommendations', type: :request
       json = JSON.parse(response.body)
       expect(json['success']).to be true
       expect(json['data'].length).to eq(3)
+      expect(json['data'].map { |row| row['send_order'] }).to eq([ 1, 2, 3 ])
     end
   end
 
@@ -59,6 +60,88 @@ RSpec.describe 'Api::V1::Restaurants::RestaurantRecommendations', type: :request
             params: { recommendation: { name: 'Updated Name' } }, headers: headers, as: :json
       expect(response).to have_http_status(:ok)
       expect(recommendation.reload.name).to eq('Updated Name')
+    end
+  end
+
+  describe 'PATCH /api/v1/restaurants/:restaurant_id/recommendations/reorder' do
+    let!(:first_recommendation) { create(:restaurant_recommendation, restaurant: restaurant) }
+    let!(:second_recommendation) { create(:restaurant_recommendation, restaurant: restaurant) }
+    let!(:third_recommendation) { create(:restaurant_recommendation, restaurant: restaurant) }
+
+    it 'reorders recommendations when payload contains the full list' do
+      patch "/api/v1/restaurants/#{restaurant_id}/recommendations/reorder",
+        params: {
+          ordered_public_ids: [
+            third_recommendation.public_id,
+            first_recommendation.public_id,
+            second_recommendation.public_id
+          ]
+        },
+        headers: headers,
+        as: :json
+
+      expect(response).to have_http_status(:ok)
+
+      json = JSON.parse(response.body)
+      expect(json['success']).to be true
+      expect(json['data'].map { |row| row['public_id'] }).to eq([
+        third_recommendation.public_id,
+        first_recommendation.public_id,
+        second_recommendation.public_id
+      ])
+      expect(json['data'].map { |row| row['send_order'] }).to eq([ 1, 2, 3 ])
+    end
+
+    it 'returns 422 when payload has duplicated IDs' do
+      patch "/api/v1/restaurants/#{restaurant_id}/recommendations/reorder",
+        params: {
+          ordered_public_ids: [
+            first_recommendation.public_id,
+            first_recommendation.public_id,
+            third_recommendation.public_id
+          ]
+        },
+        headers: headers,
+        as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it 'returns 422 when payload does not include the complete list' do
+      patch "/api/v1/restaurants/#{restaurant_id}/recommendations/reorder",
+        params: {
+          ordered_public_ids: [
+            first_recommendation.public_id,
+            second_recommendation.public_id
+          ]
+        },
+        headers: headers,
+        as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    context 'when user is a restaurant member without edit permission' do
+      let(:user) { create(:user) }
+
+      before do
+        create(:restaurant_user, restaurant: restaurant, user: user, role: :member)
+      end
+
+      it 'returns forbidden' do
+        patch "/api/v1/restaurants/#{restaurant_id}/recommendations/reorder",
+          params: {
+            ordered_public_ids: [
+              third_recommendation.public_id,
+              first_recommendation.public_id,
+              second_recommendation.public_id
+            ]
+          },
+          headers: headers,
+          as: :json
+
+        expect(response).to have_http_status(:forbidden)
+      end
     end
   end
 

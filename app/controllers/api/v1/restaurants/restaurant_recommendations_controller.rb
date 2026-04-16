@@ -54,6 +54,48 @@ module Api
           render_success(message: "Recommendation deleted successfully")
         end
 
+        def reorder
+          authorize @restaurant.restaurant_recommendations.new, policy_class: ::Restaurants::RestaurantRecommendationPolicy
+
+          ordered_public_ids = reorder_ordered_public_ids
+          return unless ordered_public_ids
+
+          reordered = nil
+
+          RestaurantRecommendation.transaction do
+            recommendations = @restaurant
+              .restaurant_recommendations
+              .lock
+              .to_a
+
+            current_public_ids = recommendations.map(&:public_id)
+            unless current_public_ids.sort == ordered_public_ids.sort
+              render_error(
+                errors: [ "ordered_public_ids must contain all and only this restaurant recommendations" ],
+                status: :unprocessable_content
+              )
+              raise ActiveRecord::Rollback
+            end
+
+            records_by_public_id = recommendations.index_by(&:public_id)
+            temporary_offset = recommendations.length
+
+            recommendations.each do |recommendation|
+              recommendation.update_columns(send_order: recommendation.send_order + temporary_offset)
+            end
+
+            ordered_public_ids.each_with_index do |public_id, index|
+              records_by_public_id.fetch(public_id).update_columns(send_order: index + 1)
+            end
+
+            reordered = @restaurant.restaurant_recommendations.ordered
+          end
+
+          return if performed?
+
+          render_success(data: reordered.map { |recommendation| recommendation_payload(recommendation) })
+        end
+
         private
 
         def set_recommendation
@@ -74,6 +116,7 @@ module Api
             name: recommendation.name,
             media_type: recommendation.media_type,
             message: recommendation.message,
+            send_order: recommendation.send_order,
             created_at: recommendation.created_at,
             updated_at: recommendation.updated_at
           }
@@ -88,6 +131,36 @@ module Api
           end
 
           payload
+        end
+
+        def reorder_ordered_public_ids
+          ordered_public_ids = params[:ordered_public_ids]
+
+          unless ordered_public_ids.is_a?(Array) && ordered_public_ids.all? { |value| value.is_a?(String) && value.present? }
+            render_error(
+              errors: [ "ordered_public_ids must be a non-empty array of recommendation public IDs" ],
+              status: :unprocessable_content
+            )
+            return nil
+          end
+
+          if ordered_public_ids.empty?
+            render_error(
+              errors: [ "ordered_public_ids cannot be empty" ],
+              status: :unprocessable_content
+            )
+            return nil
+          end
+
+          if ordered_public_ids.uniq.length != ordered_public_ids.length
+            render_error(
+              errors: [ "ordered_public_ids cannot contain duplicates" ],
+              status: :unprocessable_content
+            )
+            return nil
+          end
+
+          ordered_public_ids
         end
       end
     end
