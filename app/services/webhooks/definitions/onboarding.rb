@@ -92,7 +92,7 @@ module Webhooks
         {
           slug: "onboarding-customer-review",
           name: "Update Customer Review",
-          description: "Creates, updates, or deletes an existing customer review.",
+          description: "Creates or updates an existing customer review.",
           category: "onboarding",
           selection_mode: "none",
           method: "POST",
@@ -100,12 +100,11 @@ module Webhooks
           payload_example: {
             restaurant_public_id: "string",
             customer_public_id: "string",
-            is_completed_review: true,
             star: 5,
             message: "Great food and service!",
             proof_img_url: "https://example.com/proof.jpg"
           },
-          optional_fields: [ "is_completed_review", "star", "message", "proof_img_url" ],
+          optional_fields: [ "star", "message", "proof_img_url" ],
           response_scenarios: [
             {
               label: "Success (Create or Update)",
@@ -127,18 +126,6 @@ module Webhooks
             {
               label: "Validation Error",
               body: { success: false, message: "star must be an integer between 1 and 5" }
-            },
-            {
-              label: "Success (Delete)",
-              body: {
-                success: true,
-                message: "Customer review deleted.",
-                customer: {
-                  public_id: "cust_123",
-                  is_completed_review: false,
-                  customer_review: nil
-                }
-              }
             },
             {
               label: "Customer Not Found",
