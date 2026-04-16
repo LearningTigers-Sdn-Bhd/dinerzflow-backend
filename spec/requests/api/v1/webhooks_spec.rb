@@ -138,6 +138,33 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(customer.reload.customer_review.star).to eq(4)
       end
 
+      it "creates a new review entry on each submission" do
+        customer = create(:customer, restaurant: restaurant)
+
+        post "/api/v1/webhooks/onboarding/customer_review",
+             params: {
+               restaurant_public_id: restaurant_public_id,
+               customer_public_id: customer.public_id,
+               star: 4,
+               message: "First review"
+             },
+             headers: headers
+
+        post "/api/v1/webhooks/onboarding/customer_review",
+             params: {
+               restaurant_public_id: restaurant_public_id,
+               customer_public_id: customer.public_id,
+               star: 5,
+               message: "Second review"
+             },
+             headers: headers
+
+        expect(response).to have_http_status(:ok)
+        customer.reload
+        expect(customer.customer_reviews.count).to eq(2)
+        expect(customer.customer_review.message).to eq("Second review")
+      end
+
       it "saves message or proof image fields when provided" do
         customer = create(:customer, restaurant: restaurant)
 
@@ -203,32 +230,6 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         json = JSON.parse(response.body)
         expect(json['success']).to eq(false)
         expect(json['message']).to eq('star must be an integer between 1 and 5')
-        expect(customer.reload.customer_review).to be_nil
-      end
-
-      it "deletes customer review when review is marked incomplete" do
-        customer = create(:customer, restaurant: restaurant)
-        create(
-          :customer_review,
-          customer: customer,
-          message: "To be removed",
-          proof_img_url: "https://example.com/old-proof.png"
-        )
-
-        post "/api/v1/webhooks/onboarding/customer_review",
-             params: {
-               restaurant_public_id: restaurant_public_id,
-               customer_public_id: customer.public_id,
-               is_completed_review: false
-             },
-             headers: headers
-
-        expect(response).to have_http_status(:ok)
-        json = JSON.parse(response.body)
-        expect(json['success']).to eq(true)
-        expect(json['message']).to eq('Customer review deleted.')
-        expect(json['customer']['is_completed_review']).to eq(false)
-        expect(json['customer']['customer_review']).to be_nil
         expect(customer.reload.customer_review).to be_nil
       end
 

@@ -130,6 +130,66 @@ RSpec.describe 'Api::V1::Restaurants::Customers', type: :request do
     end
   end
 
+  # ─── CUSTOMER REVIEWS ──────────────────────────────────────────────────────
+
+  describe 'GET /api/v1/restaurants/:restaurant_id/customers/:customer_id/customer_reviews' do
+    let!(:customer) { create(:customer, restaurant: restaurant) }
+    let!(:old_review) do
+      create(:customer_review, customer: customer, message: 'Old review', completed_at: 2.days.ago)
+    end
+    let!(:latest_review) do
+      create(:customer_review, customer: customer, message: 'Latest review', completed_at: 1.day.ago)
+    end
+
+    context 'as super_admin' do
+      it 'returns reviews ordered by latest completed_at first' do
+        get "/api/v1/restaurants/#{restaurant_id}/customers/#{customer.public_id}/customer_reviews",
+            headers: auth_header(super_admin)
+
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+        expect(json['success']).to be true
+        expect(json['data'].map { |item| item['id'] }).to eq([ latest_review.id, old_review.id ])
+      end
+    end
+
+    context 'as restaurant member' do
+      it 'returns customer reviews' do
+        get "/api/v1/restaurants/#{restaurant_id}/customers/#{customer.public_id}/customer_reviews",
+            headers: auth_header(member_user)
+
+        expect(response).to have_http_status(:ok)
+      end
+    end
+  end
+
+  describe 'GET /api/v1/restaurants/:restaurant_id/customers/:customer_id/customer_reviews/:id' do
+    let!(:customer) { create(:customer, restaurant: restaurant) }
+    let!(:customer_review) { create(:customer_review, customer: customer) }
+
+    context 'as super_admin' do
+      it 'returns a single customer review' do
+        get "/api/v1/restaurants/#{restaurant_id}/customers/#{customer.public_id}/customer_reviews/#{customer_review.id}",
+            headers: auth_header(super_admin)
+
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+        expect(json['success']).to be true
+        expect(json['data']['id']).to eq(customer_review.id)
+      end
+    end
+
+    it 'returns 404 for review not under customer' do
+      another_customer = create(:customer, restaurant: restaurant)
+      another_review = create(:customer_review, customer: another_customer)
+
+      get "/api/v1/restaurants/#{restaurant_id}/customers/#{customer.public_id}/customer_reviews/#{another_review.id}",
+          headers: auth_header(super_admin)
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   # ─── CREATE ───────────────────────────────────────────────────────────────
 
   describe 'POST /api/v1/restaurants/:restaurant_id/customers' do
