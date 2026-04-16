@@ -8,7 +8,8 @@ RSpec.describe 'Api::V1::Webhooks::Recommendations', type: :request do
   let(:headers) { { 'Authorization' => "Bearer #{api_key.raw_token}" } }
 
   describe 'GET /api/v1/webhooks/recommendations' do
-    let!(:recommendations) { create_list(:restaurant_recommendation, 2, restaurant: restaurant) }
+    let!(:first_recommendation) { create(:restaurant_recommendation, restaurant: restaurant) }
+    let!(:second_recommendation) { create(:restaurant_recommendation, restaurant: restaurant) }
 
     it 'returns recommendations for a restaurant by public_id in restaurant_id param' do
       get '/api/v1/webhooks/recommendations', params: { restaurant_id: restaurant.public_id }, headers: headers
@@ -16,6 +17,11 @@ RSpec.describe 'Api::V1::Webhooks::Recommendations', type: :request do
       json = JSON.parse(response.body)
       expect(json['success']).to be true
       expect(json['data'].length).to eq(2)
+      expect(json['data'].map { |row| row['send_order'] }).to eq([ 1, 2 ])
+      expect(json['data'].map { |row| row['public_id'] }).to eq([
+        first_recommendation.public_id,
+        second_recommendation.public_id
+      ])
     end
 
     it 'returns recommendations for a restaurant by numeric id in restaurant_id param' do

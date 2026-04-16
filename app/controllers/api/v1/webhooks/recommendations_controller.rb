@@ -39,6 +39,7 @@ module Api
             name: recommendation.name,
             media_type: recommendation.media_type,
             message: recommendation.message,
+            send_order: recommendation.send_order,
             created_at: recommendation.created_at,
             updated_at: recommendation.updated_at
           }

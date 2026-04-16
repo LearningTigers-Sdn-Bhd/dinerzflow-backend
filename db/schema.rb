@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_16_070245) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_16_073621) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -202,10 +202,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_16_070245) do
     t.string "name", null: false
     t.string "public_id", null: false
     t.bigint "restaurant_id", null: false
+    t.integer "send_order", null: false
     t.datetime "updated_at", null: false
     t.index ["media_type"], name: "index_restaurant_recommendations_on_media_type"
     t.index ["public_id"], name: "index_restaurant_recommendations_on_public_id", unique: true
+    t.index ["restaurant_id", "send_order"], name: "idx_restaurant_recommendations_restaurant_send_order", unique: true
     t.index ["restaurant_id"], name: "index_restaurant_recommendations_on_restaurant_id"
+    t.check_constraint "send_order > 0", name: "restaurant_recommendations_send_order_positive"
   end
 
   create_table "restaurant_users", force: :cascade do |t|

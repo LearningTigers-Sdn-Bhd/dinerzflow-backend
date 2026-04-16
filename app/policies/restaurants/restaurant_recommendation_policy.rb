@@ -22,6 +22,10 @@ module Restaurants
       system_admin? || restaurant_owner_or_admin?
     end
 
+    def reorder?
+      system_admin? || restaurant_owner_or_admin?
+    end
+
     class Scope < Scope
       def resolve
         if user.super_admin? || user.admin?
