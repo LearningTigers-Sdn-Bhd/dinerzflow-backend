@@ -68,39 +68,19 @@ class AutoReservationService
     # --- EXACT MATCH FLOW (preferred_time provided) ---
     if preferred_time.present?
       requested_start = Time.zone.parse("#{date} #{preferred_time}")
-
-      # 1. Past check
-      if date == Time.zone.today && requested_start < Time.current
-        return { success: false, message: "We can't book a table in the past! Please choose a *future time*." }
-      end
-
-      # 2. Boundary check (using absolute restaurant open/close hours)
       abs_start = Time.zone.parse("#{date} #{@config.config["open_hour"] || "07:00"}")
       abs_end   = Time.zone.parse("#{date} #{@config.config["close_hour"] || "23:59"}")
+      abs_end  += 1.day if abs_end <= abs_start
 
-      # If abs_end is 00:00 or similar, it might be parsed as the start of the current day.
-      # We ensure abs_end is actually after abs_start.
-      abs_end += 1.day if abs_end <= abs_start
+      # 1. Validation
+      validation = validate_slot(requested_start, abs_start, abs_end, date)
+      return validation unless validation[:success]
 
-      end_time  = @config.calculate_end_time(requested_start)
-
-      if requested_start < abs_start
-        return { success: false, message: "I'm sorry, but we are not open yet at *#{preferred_time}*. Our operating hours start at #{@config.config["open_hour"]}." }
-      end
-
-      if end_time > abs_end
-        duration = ((end_time - requested_start) / 60).to_i
-        return {
-          success: false,
-          message: "I'm sorry, but we close at #{@config.config["close_hour"]}. A #{duration}-minute stay starting at *#{preferred_time}* would exceed our operating hours."
-        }
-      end
-
-      # 3. Availability check
+      # 2. Availability check
       slot_params = {
         party_size: reservation_params[:party_size],
         start_time: requested_start,
-        end_time: end_time,
+        end_time: @config.calculate_end_time(requested_start),
         notes: reservation_params[:notes]
       }
 
@@ -108,10 +88,42 @@ class AutoReservationService
       if found_tables
         return create_reservation(customer, found_tables, slot_params)
       else
-        return {
-          success: false,
-          message: "I'm sorry, but we don't have any tables available at exactly *#{preferred_time}* on *#{date.strftime('%B %d, %Y')}*. Please try another time or date."
-        }
+        # Try to find the nearest available slots
+        step_mins = config[:duration_mins] || 60
+        suggestions = []
+
+        [ -step_mins, step_mins ].each do |offset|
+          candidate_start = requested_start + offset.minutes
+          
+          # Validate candidate boundaries and availability
+          next unless validate_slot(candidate_start, abs_start, abs_end, date)[:success]
+
+          candidate_params = slot_params.merge(
+            start_time: candidate_start, 
+            end_time: @config.calculate_end_time(candidate_start)
+          )
+          
+          suggestions << candidate_start if find_tables_for_slot(candidate_params)
+        end
+
+        if suggestions.any?
+          if suggestions.size > 1
+            header = "Unfortunately there is no table available for the requested time. There are available tables on the below slots. Please select one if suitable:"
+          else
+            header = "Unfortunately there is no table available for the requested time. There is an available table on the below slot. Please select if suitable:"
+          end
+
+          message = "#{header}\n"
+          suggestions.each do |time_obj|
+            message += "- #{format_full_date(time_obj)} on #{time_obj.strftime('%H:%M')}\n"
+          end
+          return { success: false, message: message.strip }
+        else
+          return {
+            success: false,
+            message: "I'm sorry, but we don't have any tables available at exactly *#{preferred_time}* on *#{date.strftime('%B %d, %Y')}*. Please try another time or date."
+          }
+        end
       end
     end
 
@@ -216,6 +228,37 @@ class AutoReservationService
 
   private
 
+  def validate_slot(start_time, abs_start, abs_end, date)
+    # 1. Past check
+    if date == Time.zone.today && start_time < (Time.current + 30.minutes)
+      return { success: false, message: "We can't book a table in the past! Please choose a *future time*." }
+    end
+
+    # 2. Boundary check
+    if start_time < abs_start
+      return { success: false, message: "I'm sorry, but we are not open yet at *#{start_time.strftime('%H:%M')}*. Our operating hours start at #{@config.config["open_hour"]}." }
+    end
+
+    end_time = @config.calculate_end_time(start_time)
+    if end_time > abs_end
+      duration = ((end_time - start_time) / 60).to_i
+      return {
+        success: false,
+        message: "I'm sorry, but we close at #{@config.config["close_hour"]}. A #{duration}-minute stay starting at *#{start_time.strftime('%H:%M')}* would exceed our operating hours."
+      }
+    end
+
+    { success: true }
+  end
+
+  def format_full_date(time_obj)
+    day_name = time_obj.strftime("%A")
+    day_num = time_obj.day
+    ordinal_day = "#{day_num}#{ordinal_suffix(day_num)}"
+    month_year = time_obj.strftime("%B %Y")
+    "#{day_name}, #{ordinal_day} #{month_year}"
+  end
+
   def find_tables_for_slot(slot_params)
     @restaurant.sections.order(:created_at).each do |section|
       available_tables = get_available_tables(section, slot_params)
@@ -316,20 +359,12 @@ class AutoReservationService
       start_str = reservation.start_time.strftime("%H:%M")
       end_str = reservation.end_time.strftime("%H:%M")
 
-      date = reservation.start_time
-      day_name = date.strftime("%A")
-      day_num = date.day
-      month_year = date.strftime("%B %Y")
-
-      ordinal_day = "#{day_num}#{ordinal_suffix(day_num)}"
-      formatted_date = "#{day_name}, #{ordinal_day} #{month_year}"
-
       message = <<~MSG
         Thank you for your patience. Your booking is successful. Please refer on the detail below.
 
         *Customer Name* : #{customer.name}
         *No. of pax* : #{reservation.party_size}
-        *Date* : #{formatted_date}
+        *Date* : #{format_full_date(reservation.start_time)}
         *Time* : #{start_str} - #{end_str}
       MSG
 
