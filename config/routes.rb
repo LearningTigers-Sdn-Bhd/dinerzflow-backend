@@ -84,7 +84,11 @@ Rails.application.routes.draw do
             end
           end
 
-          resources :restaurant_recommendations, path: :recommendations, only: [ :index, :show, :create, :update, :destroy ]
+          resources :restaurant_recommendations, path: :recommendations, only: [ :index, :show, :create, :update, :destroy ] do
+            collection do
+              patch :reorder
+            end
+          end
         end
 
         resources :restaurant_assignments do
