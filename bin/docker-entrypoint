@@ -1,8 +1,19 @@
 #!/bin/bash -e
 
-# If running the rails server then create or migrate existing database
-if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
-  ./bin/rails db:prepare
+# Fix permissions for the storage volume if running as root
+if [ "$(id -u)" = "0" ]; then
+  chown -R rails:rails /rails/storage
 fi
 
-exec "${@}"
+# If running the rails server then create or migrate existing database
+if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
+  # Run migrations as the rails user
+  su rails -c "./bin/rails db:prepare"
+fi
+
+# Execute the command as the rails user
+if [ "$(id -u)" = "0" ]; then
+  exec su rails -c "exec $*"
+else
+  exec "$@"
+fi
