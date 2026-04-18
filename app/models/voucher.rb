@@ -2,10 +2,9 @@
 
 class Voucher < ApplicationRecord
   include Discardable
-  include ImageTokenable
 
   belongs_to :restaurant
-  has_one :image, as: :imageable, dependent: :destroy
+  has_one_attached :image
   has_many :customer_vouchers, dependent: :destroy
   has_many :customers, through: :customer_vouchers
 

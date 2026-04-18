@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class User < ApplicationRecord
-  has_one :image, as: :imageable, dependent: :destroy
+  has_one_attached :image
   has_many :user_sessions, dependent: :destroy
   has_many :restaurant_users, dependent: :destroy
   has_many :restaurants, through: :restaurant_users

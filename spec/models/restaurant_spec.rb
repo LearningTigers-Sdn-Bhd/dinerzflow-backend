@@ -6,7 +6,6 @@ RSpec.describe Restaurant, type: :model do
   describe 'associations' do
     it { should have_many(:restaurant_users).dependent(:destroy) }
     it { should have_many(:users).through(:restaurant_users) }
-    it { should have_many(:images).dependent(:destroy) }
     it { should have_many(:vouchers).dependent(:destroy) }
     it { should have_many(:customers).dependent(:destroy) }
     it { should have_many(:restaurant_features).dependent(:destroy) }

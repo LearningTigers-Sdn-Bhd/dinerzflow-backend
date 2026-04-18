@@ -49,7 +49,7 @@ module Api
             email: user.email,
             name: user.name,
             role: user.role,
-            image_token: user.image&.image_token
+            image_url: user.image.attached? ? Rails.application.routes.url_helpers.url_for(user.image) : nil
           }
         end
       end

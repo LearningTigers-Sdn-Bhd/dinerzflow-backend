@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_16_073621) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_18_080810) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -142,17 +142,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_16_073621) do
     t.index ["public_id"], name: "index_customers_on_public_id", unique: true
     t.index ["restaurant_id", "email"], name: "index_customers_on_restaurant_id_and_email", unique: true, where: "(email IS NOT NULL)"
     t.index ["restaurant_id"], name: "index_customers_on_restaurant_id"
-  end
-
-  create_table "images", force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.uuid "image_token", null: false
-    t.bigint "imageable_id", null: false
-    t.string "imageable_type", null: false
-    t.integer "position"
-    t.datetime "updated_at", null: false
-    t.index ["image_token"], name: "index_images_on_image_token", unique: true
-    t.index ["imageable_type", "imageable_id"], name: "index_images_on_imageable"
   end
 
   create_table "outbound_webhooks", force: :cascade do |t|
