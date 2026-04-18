@@ -8,21 +8,22 @@ module Api
 
         def show
           cv = CustomerVoucher.find_by!(public_id: params[:id])
-          voucher_updated_at = (cv.voucher.updated_at.to_f * 1000).to_i
+          voucher = cv.voucher
+          voucher_updated_at = (voucher.updated_at.to_f * 1000).to_i
 
           render json: {
             public_id: cv.public_id,
             code: cv.code,
             customer_name: cv.customer.name,
-            voucher_name: cv.voucher.name,
-            voucher_code: cv.voucher.code,
-            voucher_type: cv.voucher.voucher_type,
-            value: cv.voucher.value,
-            restaurant_name: cv.voucher.restaurant.name,
-            valid_until: cv.voucher.valid_until,
+            voucher_name: voucher.name,
+            voucher_code: voucher.code,
+            voucher_type: voucher.voucher_type,
+            value: voucher.value,
+            restaurant_name: voucher.restaurant.name,
+            valid_until: voucher.valid_until,
             redeem_count: cv.redeem_count,
-            max_redemption: cv.voucher.max_redemption,
-            image_token: cv.voucher.image&.image_token,
+            max_redemption: voucher.max_redemption,
+            image_url: voucher.image.attached? ? Rails.application.routes.url_helpers.url_for(voucher.image) : nil,
             updated_at: voucher_updated_at,
             voucher_updated_at: voucher_updated_at
           }
@@ -44,7 +45,7 @@ module Api
             valid_until: voucher.valid_until,
             redeem_count: 0,
             max_redemption: voucher.max_redemption,
-            image_token: voucher.image&.image_token,
+            image_url: voucher.image.attached? ? Rails.application.routes.url_helpers.url_for(voucher.image) : nil,
             updated_at: voucher_updated_at,
             voucher_updated_at: voucher_updated_at
           }

@@ -59,7 +59,7 @@ module Api
               return
             end
 
-            @voucher = @restaurant.vouchers.new(voucher_params)
+            @voucher = @restaurant.vouchers.new(processed_voucher_params)
             authorize @voucher, policy_class: ::Restaurants::VoucherPolicy
 
             if @voucher.save
@@ -76,7 +76,12 @@ module Api
               return
             end
 
-            if @voucher.update(voucher_params)
+            # Handle image purging if explicit empty string is sent
+            if params.dig(:voucher, :image) == ""
+              @voucher.image.purge
+            end
+
+            if @voucher.update(processed_voucher_params)
               render_success(data: voucher_payload(@voucher))
             else
               render_error(errors: @voucher.errors.full_messages)
@@ -195,8 +200,17 @@ module Api
               :name, :code, :description, :voucher_type, :value,
               :active_status, :valid_from, :valid_until,
               :is_limited, :count_limit, :max_redemption,
-              :image_token, :is_public
+              :image, :is_public
             )
+          end
+
+          def processed_voucher_params
+            p = voucher_params
+            if params.dig(:voucher, :image).is_a?(ActionDispatch::Http::UploadedFile)
+              p
+            else
+              p.except(:image)
+            end
           end
 
           def voucher_payload(voucher)
@@ -225,7 +239,7 @@ module Api
               deleted_at: voucher.deleted_at&.utc&.iso8601,
               created_at: voucher.created_at&.utc&.iso8601,
               updated_at: voucher.updated_at&.utc&.iso8601,
-              image_url: voucher.image&.image_token
+              image_url: voucher.image.attached? ? Rails.application.routes.url_helpers.url_for(voucher.image) : nil
             }
           end
 

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "prawn"
+
 namespace :restaurants do
   desc "Update restaurants and team members seed"
   task seed_v2: :environment do
@@ -45,8 +47,45 @@ namespace :restaurants do
         slug: "#{slug}-#{SecureRandom.hex(2)}",
         description: "Autentik malaysian experience at #{name}",
         active_status: true,
-        payment_status: [ true, false ].sample
+        payment_status: [ true, false ].sample,
+        timezone: "Asia/Kuala_Lumpur"
       )
+
+      # 0. Create Restaurant Features (Skip table_reservation as requested)
+      RestaurantFeature.create!(restaurant: restaurant, feature: :surprise_mechanics, config: { enabled: true })
+      RestaurantFeature.create!(restaurant: restaurant, feature: :expose_api_docs, config: { enabled: [ true, false ].sample })
+
+      # 0.1 Create Custom Labels
+      labels = [
+        CustomLabel.create!(restaurant: restaurant, label: "Dietary Preference"),
+        CustomLabel.create!(restaurant: restaurant, label: "Membership Level")
+      ]
+
+      # 0.2 Create Recommendations
+      3.times do |r|
+        recommendation = RestaurantRecommendation.create!(
+          restaurant: restaurant,
+          name: "Recommendation #{r + 1}",
+          message: "Try our signature dish ##{r + 1}! It's a local favorite.",
+          media_type: :pdf,
+          send_order: r + 1
+        )
+
+        # Create a valid PDF using Prawn
+        Tempfile.create([ "menu", ".pdf" ]) do |file|
+          Prawn::Document.generate(file.path) do
+            text "Main Menu", size: 30, style: :bold, align: :center
+            move_down 20
+            text "menu is delicious and locally sourced."
+          end
+          file.rewind
+          recommendation.document.attach(
+            io: File.open(file.path),
+            filename: "menu_#{r + 1}.pdf",
+            content_type: "application/pdf"
+          )
+        end
+      end
 
       # 1. Assign Organizer as Owner
       RestaurantUser.create!(
@@ -68,6 +107,7 @@ namespace :restaurants do
       RestaurantUser.create!(restaurant: restaurant, user: admin_user, role: :admin)
 
       # 3. Create 2-3 Members
+      member_users = []
       member_count = rand(2..3)
       member_count.times do |m|
         member_name = malaysian_names.sample
@@ -79,14 +119,16 @@ namespace :restaurants do
         member_user.phone_number = "+601#{rand(2..9)}#{rand(1000000..9999999)}"
         member_user.role = :member
         member_user.save!
+        member_users << member_user
         RestaurantUser.find_or_create_by!(restaurant: restaurant, user: member_user) do |ru|
           ru.role = :member
         end
       end
 
       # 4. Create 5 Customers
+      customers = []
       5.times do |c|
-        Customer.create!(
+        customer = Customer.create!(
           restaurant: restaurant,
           name: "#{malaysian_names.sample} [Customer]",
           email: "customer#{c + 1}_#{slug.gsub('-', '_')}@dinerzflow.my",
@@ -94,6 +136,29 @@ namespace :restaurants do
           gender: %w[male female other].sample,
           age: rand(18..65)
         )
+        customers << customer
+
+        # Assign random labels
+        CustomerLabel.create!(
+          customer: customer,
+          custom_label: labels[0],
+          value: %w[No-Beef Vegetarian Spicy-Lover Halal].sample
+        )
+        CustomerLabel.create!(
+          customer: customer,
+          custom_label: labels[1],
+          value: %w[Bronze Silver Gold Platinum].sample
+        )
+
+        # 4.1 Create some Reviews
+        if [ true, false, true ].sample # 66% chance to have a review
+          CustomerReview.create!(
+            customer: customer,
+            star: rand(3..5),
+            message: [ "Sedap sangat!", "Best service ever.", "Will come again next time.", "Makanan sampai cepat.", "Highly recommended for families." ].sample,
+            completed_at: Time.current - rand(1..60).days
+          )
+        end
       end
 
       # 5. Create 3 Vouchers
@@ -105,10 +170,11 @@ namespace :restaurants do
         { type: :free_items, name: "Free Sirap Bandung", code: "FREEDRINK", value: nil, desc: "Get a free Sirap Bandung with any meal." }
       ]
 
+      vouchers = []
       3.times do
         v_data = voucher_types.sample
         is_limited = [ true, false ].sample
-        Voucher.create!(
+        vouchers << Voucher.create!(
           restaurant: restaurant,
           name: v_data[:name],
           code: "#{v_data[:code]}_#{SecureRandom.hex(3).upcase}",
@@ -120,8 +186,33 @@ namespace :restaurants do
           count_limit: is_limited ? rand(50..200) : nil,
           valid_from: Time.current,
           valid_until: Time.current + rand(1..6).months,
-          active_status: [ true, false ].sample
+          active_status: true,
+          is_public: [ true, false ].sample
         )
+      end
+
+      # 6. Distribute and Redeem Vouchers
+      customers.each do |customer|
+        # Assign 1-2 random vouchers to each customer
+        vouchers.sample(rand(1..2)).each do |voucher|
+          cv = CustomerVoucher.create!(
+            customer: customer,
+            voucher: voucher,
+            code: "#{voucher.code}-#{customer.id}-#{SecureRandom.hex(2).upcase}"
+          )
+
+          # Randomly redeem some vouchers
+          next unless [ true, false ].sample
+
+          redeems = rand(1..cv.voucher.max_redemption)
+          redeems.times do
+            CustomerVoucherRedemption.create!(
+              customer_voucher: cv,
+              redeemer: [ organizers[i], admin_user, member_users.sample ].sample,
+              redeemed_at: Time.current - rand(1..30).days
+            )
+          end
+        end
       end
     end
 

@@ -7,7 +7,6 @@ class Restaurant < ApplicationRecord
   has_many :restaurant_users, dependent: :destroy
   has_many :users, through: :restaurant_users
   has_many :restaurant_recommendations, dependent: :destroy
-  has_many :images, as: :imageable, dependent: :destroy
   has_many :vouchers, dependent: :destroy
   has_many :sections, dependent: :destroy
   has_many :customers, dependent: :destroy
