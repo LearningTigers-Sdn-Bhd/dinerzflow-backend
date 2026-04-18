@@ -49,7 +49,7 @@ module Api
             email: user.email,
             name: user.name,
             role: user.role,
-            image_url: user.image.attached? ? url_for(user.image) : nil
+            image_url: user.image.attached? ? rails_blob_url(user.image, host: request.base_url) : nil
           }
         end
       end

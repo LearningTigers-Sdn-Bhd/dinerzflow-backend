@@ -23,7 +23,7 @@ module Api
             valid_until: voucher.valid_until,
             redeem_count: cv.redeem_count,
             max_redemption: voucher.max_redemption,
-            image_url: voucher.image.attached? ? url_for(voucher.image) : nil,
+            image_url: voucher.image.attached? ? rails_blob_url(voucher.image, host: request.base_url) : nil,
             updated_at: voucher_updated_at,
             voucher_updated_at: voucher_updated_at
           }
@@ -45,7 +45,7 @@ module Api
             valid_until: voucher.valid_until,
             redeem_count: 0,
             max_redemption: voucher.max_redemption,
-            image_url: voucher.image.attached? ? url_for(voucher.image) : nil,
+            image_url: voucher.image.attached? ? rails_blob_url(voucher.image, host: request.base_url) : nil,
             updated_at: voucher_updated_at,
             voucher_updated_at: voucher_updated_at
           }
