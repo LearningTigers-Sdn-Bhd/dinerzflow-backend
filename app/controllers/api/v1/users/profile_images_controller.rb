@@ -5,17 +5,23 @@ module Api
     module Users
       class ProfileImagesController < BaseController
         def update
-          image = current_user.image || current_user.build_image
-          if image.update(image_token: params[:image_token])
-            render_success(
-              message: "Profile image updated successfully.",
-              data: { image_token: image.image_token }
-            )
+          if params[:image] == ""
+            current_user.image.purge
+            render_success(message: "Profile image removed successfully.")
+          elsif params[:image].is_a?(ActionDispatch::Http::UploadedFile)
+            if current_user.image.attach(params[:image])
+              render_success(
+                message: "Profile image updated successfully.",
+                data: { image_url: Rails.application.routes.url_helpers.url_for(current_user.image) }
+              )
+            else
+              render_error(
+                message: "Failed to update profile image.",
+                errors: current_user.errors.full_messages
+              )
+            end
           else
-            render_error(
-              message: "Failed to update profile image.",
-              errors: image.errors.full_messages
-            )
+            render_error(message: "No valid image provided.", status: :unprocessable_content)
           end
         end
       end

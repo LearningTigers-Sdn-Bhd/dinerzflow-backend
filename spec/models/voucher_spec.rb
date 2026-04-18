@@ -5,7 +5,7 @@ require 'rails_helper'
 RSpec.describe Voucher, type: :model do
   describe 'associations' do
     it { should belong_to(:restaurant) }
-    it { should have_one(:image).dependent(:destroy) }
+    it { should have_one_attached(:image) }
   end
 
   describe 'validations' do

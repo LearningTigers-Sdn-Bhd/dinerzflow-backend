@@ -50,7 +50,8 @@ module VoucherEndpoints
                     value: "10.0",
                     active_status: true,
                     is_public: false,
-                    deleted_at: nil
+                    deleted_at: nil,
+                    image_url: nil
                   }
                 ],
                 meta: { current_page: 1, total_pages: 1, total_count: 1 }
@@ -89,7 +90,8 @@ module VoucherEndpoints
                   available_count: nil,
                   max_redemption: 1,
                   is_public: false,
-                  deleted_at: nil
+                  deleted_at: nil,
+                  image_url: nil
                 }
               }
             },
@@ -121,10 +123,10 @@ module VoucherEndpoints
               count_limit: "integer (optional, required if is_limited: true)",
               max_redemption: "integer (optional)",
               is_public: "boolean",
-              image_token: "string (optional)"
+              image: "file (optional)"
             }
           },
-          optional_fields: %w[voucher.description voucher.valid_from voucher.valid_until voucher.count_limit voucher.max_redemption voucher.image_token],
+          optional_fields: %w[voucher.description voucher.valid_from voucher.valid_until voucher.count_limit voucher.max_redemption voucher.image],
           response_scenarios: [
             {
               label: "Created",

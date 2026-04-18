@@ -23,7 +23,7 @@ module Api
         end
 
         def create
-          @recommendation = @restaurant.restaurant_recommendations.new(recommendation_params)
+          @recommendation = @restaurant.restaurant_recommendations.new(processed_recommendation_params)
           authorize @recommendation, policy_class: ::Restaurants::RestaurantRecommendationPolicy
 
           if @recommendation.save
@@ -39,7 +39,12 @@ module Api
         def update
           authorize @recommendation, policy_class: ::Restaurants::RestaurantRecommendationPolicy
 
-          if @recommendation.update(recommendation_params)
+          # Handle image purging if explicit empty string is sent
+          if params.dig(:recommendation, :image) == ""
+            @recommendation.image.purge
+          end
+
+          if @recommendation.update(processed_recommendation_params)
             attach_document if params[:recommendation][:document].present?
 
             render_success(data: recommendation_payload(@recommendation))
@@ -103,7 +108,16 @@ module Api
         end
 
         def recommendation_params
-          params.require(:recommendation).permit(:name, :media_type, :message, :image_token)
+          params.require(:recommendation).permit(:name, :media_type, :message, :image)
+        end
+
+        def processed_recommendation_params
+          p = recommendation_params
+          if params.dig(:recommendation, :image).is_a?(ActionDispatch::Http::UploadedFile)
+            p
+          else
+            p.except(:image)
+          end
         end
 
         def attach_document
@@ -121,8 +135,8 @@ module Api
             updated_at: recommendation.updated_at
           }
 
-          if recommendation.image?
-            payload[:image_url] = recommendation.image&.image_token
+          if recommendation.image? && recommendation.image.attached?
+            payload[:image_url] = Rails.application.routes.url_helpers.url_for(recommendation.image)
           elsif recommendation.pdf? && recommendation.document.attached?
             payload[:document_url] = Rails.application.routes.url_helpers.rails_blob_url(
               recommendation.document,

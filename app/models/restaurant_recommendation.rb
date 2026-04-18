@@ -1,10 +1,8 @@
 # frozen_string_literal: true
 
 class RestaurantRecommendation < ApplicationRecord
-  include ImageTokenable
-
   belongs_to :restaurant
-  has_one :image, as: :imageable, dependent: :destroy
+  has_one_attached :image
   has_one_attached :document
 
   enum :media_type, { image: 0, pdf: 1 }
