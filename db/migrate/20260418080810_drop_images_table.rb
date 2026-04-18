@@ -12,6 +12,6 @@ class DropImagesTable < ActiveRecord::Migration[8.1]
       t.timestamps
     end
     add_index :images, :image_token, unique: true
-    add_index :images, [:imageable_type, :imageable_id]
+    add_index :images, [ :imageable_type, :imageable_id ]
   end
 end
