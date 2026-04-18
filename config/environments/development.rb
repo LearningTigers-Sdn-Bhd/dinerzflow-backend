@@ -40,11 +40,8 @@ Rails.application.configure do
   # Set localhost to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: "localhost", port: 3000 }
 
-  # Set default URL options for Action Controller (Active Storage)
-  config.action_controller.default_url_options = { host: "localhost", port: 3000 }
-
   # Set default URL options for Rails routes (Active Storage)
-  Rails.application.routes.default_url_options = config.action_controller.default_url_options
+  Rails.application.routes.default_url_options = { host: "localhost", port: 3000 }
 
   # Mailer Sender
   config.mailer_sender = "noreply@dinerzflow.com"

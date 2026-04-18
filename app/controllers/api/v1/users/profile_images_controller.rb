@@ -12,7 +12,7 @@ module Api
             if current_user.image.attach(params[:image])
               render_success(
                 message: "Profile image updated successfully.",
-                data: { image_url: url_for(current_user.image) }
+                data: { image_url: rails_blob_url(current_user.image, host: request.base_url) }
               )
             else
               render_error(
