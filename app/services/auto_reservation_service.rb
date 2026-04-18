@@ -94,15 +94,15 @@ class AutoReservationService
 
         [ -step_mins, step_mins ].each do |offset|
           candidate_start = requested_start + offset.minutes
-          
+
           # Validate candidate boundaries and availability
           next unless validate_slot(candidate_start, abs_start, abs_end, date)[:success]
 
           candidate_params = slot_params.merge(
-            start_time: candidate_start, 
+            start_time: candidate_start,
             end_time: @config.calculate_end_time(candidate_start)
           )
-          
+
           suggestions << candidate_start if find_tables_for_slot(candidate_params)
         end
 

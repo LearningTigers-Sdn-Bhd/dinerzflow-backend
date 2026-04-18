@@ -37,7 +37,8 @@ module Api
           return nil unless token
 
           begin
-            payload = JWT.decode(token, Rails.application.credentials.secret_key_base).first
+            secret = ENV["SECRET_KEY_BASE"] || Rails.application.credentials.secret_key_base
+            payload = JWT.decode(token, secret).first
             User.find(payload["sub"])
           rescue StandardError
             nil
@@ -70,7 +71,7 @@ module Api
             email: user.email,
             name: user.name,
             role: user.role,
-            image_token: user.image&.image_token
+            image_url: user.image.attached? ? Rails.application.routes.url_helpers.url_for(user.image) : nil
           }
         end
       end

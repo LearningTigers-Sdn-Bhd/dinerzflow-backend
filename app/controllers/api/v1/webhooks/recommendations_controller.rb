@@ -44,8 +44,8 @@ module Api
             updated_at: recommendation.updated_at
           }
 
-          if recommendation.image?
-            payload[:image_url] = recommendation.image&.image_token
+          if recommendation.image? && recommendation.image.attached?
+            payload[:image_url] = Rails.application.routes.url_helpers.url_for(recommendation.image)
           elsif recommendation.pdf? && recommendation.document.attached?
             payload[:document_url] = Rails.application.routes.url_helpers.rails_blob_url(
               recommendation.document,

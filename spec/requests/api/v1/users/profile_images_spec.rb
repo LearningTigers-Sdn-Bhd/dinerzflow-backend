@@ -20,28 +20,28 @@ RSpec.describe 'Profile Images', type: :request do
   end
 
   describe 'PATCH /api/v1/auth/profile_image' do
-    let(:image_token) { SecureRandom.uuid }
+    let(:file) { fixture_file_upload(Rails.root.join('spec/fixtures/files/test_image.png'), 'image/png') }
 
     it 'updates the user profile image' do
       patch '/api/v1/auth/profile_image',
-        params: { image_token: image_token }.to_json,
-        headers: auth_headers(user)
+        params: { image: file },
+        headers: auth_headers(user).except('CONTENT_TYPE')
 
       expect(response).to have_http_status(:ok)
-      expect(user.reload.image.image_token).to eq(image_token)
+      expect(user.reload.image).to be_attached
 
       json_response = JSON.parse(response.body)
       expect(json_response['success']).to be true
-      expect(json_response['data']['image_token']).to eq(image_token)
+      expect(json_response['data']['image_url']).to be_present
     end
 
-    it 'returns the image_token in the /auth/me payload' do
-      user.create_image(image_token: image_token)
+    it 'returns the image_url in the /auth/me payload' do
+      user.image.attach(file)
 
       get '/api/v1/auth/me', headers: auth_headers(user)
 
       json_response = JSON.parse(response.body)
-      expect(json_response['data']['image_token']).to eq(image_token)
+      expect(json_response['data']['image_url']).to be_present
     end
   end
 end
