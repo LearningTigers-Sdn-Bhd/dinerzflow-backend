@@ -239,7 +239,7 @@ module Api
               deleted_at: voucher.deleted_at&.utc&.iso8601,
               created_at: voucher.created_at&.utc&.iso8601,
               updated_at: voucher.updated_at&.utc&.iso8601,
-              image_url: voucher.image.attached? ? Rails.application.routes.url_helpers.url_for(voucher.image) : nil
+              image_url: voucher.image.attached? ? url_for(voucher.image) : nil
             }
           end
 

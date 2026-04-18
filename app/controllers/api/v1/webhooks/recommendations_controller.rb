@@ -45,12 +45,9 @@ module Api
           }
 
           if recommendation.image? && recommendation.image.attached?
-            payload[:image_url] = Rails.application.routes.url_helpers.url_for(recommendation.image)
+            payload[:image_url] = url_for(recommendation.image)
           elsif recommendation.pdf? && recommendation.document.attached?
-            payload[:document_url] = Rails.application.routes.url_helpers.rails_blob_url(
-              recommendation.document,
-              host: request.base_url
-            )
+            payload[:document_url] = rails_blob_url(recommendation.document, host: request.base_url)
           end
 
           payload
