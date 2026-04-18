@@ -6,6 +6,7 @@ class ApplicationController < ActionController::API
   include Pagy::Method
   include Pundit::Authorization
   include Sortable
+  include Rails.application.routes.url_helpers
 
   rescue_from Pagy::OptionError, with: :handle_pagy_option_error
   rescue_from Pundit::NotAuthorizedError, with: :handle_unauthorized_action
