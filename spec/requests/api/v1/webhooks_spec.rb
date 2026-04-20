@@ -51,6 +51,9 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
     end
 
     describe "POST /api/v1/webhooks/onboarding/register" do
+      let!(:favorite_dish_label) { create(:custom_label, restaurant: restaurant, label: 'Favorite Dish') }
+      let!(:birthday_month_label) { create(:custom_label, restaurant: restaurant, label: 'Birthday Month') }
+
       it "registers a new customer with age, gender, and birth date" do
         new_phone = '5555551234'
         post "/api/v1/webhooks/onboarding/register",
@@ -97,6 +100,110 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(json['customer']['phone']).to eq(phone)
         expect(json['customer']['name']).to eq('Existing User')
         expect(json['customer']['is_completed_review']).to eq(false)
+      end
+
+      it "creates labels from payload values" do
+        post "/api/v1/webhooks/onboarding/register",
+             params: {
+               restaurant_public_id: restaurant_public_id,
+               phone: '5551000001',
+               labels: {
+                  favorite_dish_label.payload => 'Pizza',
+                  birthday_month_label.payload => 'April'
+                }
+              },
+              headers: headers
+
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+        customer = restaurant.customers.find_by(phone: '5551000001')
+
+        expect(customer.customer_labels.count).to eq(2)
+        expect(customer.customer_labels.find_by(custom_label: favorite_dish_label)&.value).to eq('Pizza')
+        expect(json['customer']['labels']).to include(include('payload' => favorite_dish_label.payload, 'value' => 'Pizza'))
+        expect(json['customer']['labels']).to include(include('payload' => birthday_month_label.payload, 'value' => 'April'))
+      end
+
+      it "updates existing labels and leaves unspecified labels unchanged" do
+        customer = create(:customer, restaurant: restaurant, phone: '5551000002')
+        create(:customer_label, customer: customer, custom_label: favorite_dish_label, value: 'Pasta')
+        create(:customer_label, customer: customer, custom_label: birthday_month_label, value: 'March')
+
+        post "/api/v1/webhooks/onboarding/register",
+             params: {
+               restaurant_public_id: restaurant_public_id,
+               phone: '5551000002',
+               labels: {
+                  favorite_dish_label.payload => 'Pizza'
+                }
+              },
+              headers: headers
+
+        expect(response).to have_http_status(:ok)
+        expect(customer.reload.customer_labels.find_by(custom_label: favorite_dish_label)&.value).to eq('Pizza')
+        expect(customer.customer_labels.find_by(custom_label: birthday_month_label)&.value).to eq('March')
+      end
+
+      it "clears labels on null values and omits them from the response" do
+        customer = create(:customer, restaurant: restaurant, phone: '5551000003')
+        create(:customer_label, customer: customer, custom_label: favorite_dish_label, value: 'Pasta')
+
+        post "/api/v1/webhooks/onboarding/register",
+             params: {
+               restaurant_public_id: restaurant_public_id,
+               phone: '5551000003',
+               labels: {
+                  favorite_dish_label.payload => nil
+                }
+              },
+              headers: headers
+
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+        expect(customer.reload.customer_labels.find_by(custom_label: favorite_dish_label)).to be_nil
+        expect(json['customer']['labels']).not_to include(include('payload' => favorite_dish_label.payload))
+      end
+
+      it "clears labels on empty string values and preserves whitespace-only strings" do
+        customer = create(:customer, restaurant: restaurant, phone: '5551000004')
+        create(:customer_label, customer: customer, custom_label: favorite_dish_label, value: 'Pasta')
+
+        post "/api/v1/webhooks/onboarding/register",
+             params: {
+               restaurant_public_id: restaurant_public_id,
+               phone: '5551000004',
+               labels: {
+                  favorite_dish_label.payload => '',
+                  birthday_month_label.payload => '   '
+                }
+              },
+              headers: headers
+
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+        customer.reload
+
+        expect(customer.customer_labels.find_by(custom_label: favorite_dish_label)).to be_nil
+        expect(customer.customer_labels.find_by(custom_label: birthday_month_label)&.value).to eq('   ')
+        expect(json['customer']['labels']).not_to include(include('payload' => favorite_dish_label.payload))
+        expect(json['customer']['labels']).to include(include('payload' => birthday_month_label.payload, 'value' => '   '))
+      end
+
+      it "ignores unknown payload keys" do
+        post "/api/v1/webhooks/onboarding/register",
+             params: {
+               restaurant_public_id: restaurant_public_id,
+               phone: '5551000005',
+               labels: {
+                  unknown_label: 'Ignored',
+                  favorite_dish_label.payload => 'Pizza'
+                }
+              },
+              headers: headers
+
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+        expect(json['customer']['labels']).to contain_exactly(include('payload' => favorite_dish_label.payload, 'value' => 'Pizza'))
       end
     end
 

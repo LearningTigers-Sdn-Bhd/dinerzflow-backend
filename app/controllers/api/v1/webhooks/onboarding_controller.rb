@@ -19,7 +19,8 @@ module Api
             email: params[:email],
             age: params[:age],
             gender: params[:gender],
-            birth_date: params[:birth_date]
+            birth_date: params[:birth_date],
+            labels: params[:labels]
           )
 
           render json: result, status: :ok

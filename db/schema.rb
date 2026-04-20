@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_20_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_20_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -62,6 +62,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_20_090000) do
     t.string "payload", null: false
     t.bigint "restaurant_id", null: false
     t.datetime "updated_at", null: false
+    t.index ["restaurant_id", "payload"], name: "index_custom_labels_on_restaurant_id_and_payload", unique: true
     t.index ["restaurant_id"], name: "index_custom_labels_on_restaurant_id"
   end
 

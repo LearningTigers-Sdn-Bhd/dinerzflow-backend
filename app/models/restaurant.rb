@@ -23,6 +23,7 @@ class Restaurant < ApplicationRecord
   validates :slug, uniqueness: true
   validates :timezone, presence: true
   validate :timezone_must_be_supported
+  validate :custom_labels_payloads_must_be_unique
 
   slugify :name
 
@@ -33,5 +34,18 @@ class Restaurant < ApplicationRecord
     return if ActiveSupport::TimeZone[timezone].present?
 
     errors.add(:timezone, "is not a valid timezone")
+  end
+
+  def custom_labels_payloads_must_be_unique
+    active_labels = custom_labels.reject(&:marked_for_destruction?)
+    payloads = active_labels.filter_map do |label|
+      next if label.label.blank? && label.payload.blank?
+
+      label.payload.presence || label.label.to_s.parameterize
+    end
+
+    return if payloads.uniq.size == payloads.size
+
+    errors.add(:custom_labels, "payload has already been taken")
   end
 end

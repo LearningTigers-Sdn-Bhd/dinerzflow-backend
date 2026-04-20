@@ -8,6 +8,8 @@ module Webhooks
       case context_key.to_sym
       when :active_vouchers
         { active_vouchers: active_vouchers_payload(restaurant) }
+      when :custom_labels
+        { custom_labels: custom_labels_payload(restaurant) }
       else
         nil
       end
@@ -22,6 +24,16 @@ module Webhooks
           name: v.name,
           code: v.code,
           description: v.description
+        }
+      end
+    end
+
+    def self.custom_labels_payload(restaurant)
+      restaurant.custom_labels.map do |label|
+        {
+          public_id: label.payload,
+          name: label.label,
+          description: label.payload
         }
       end
     end
