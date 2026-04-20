@@ -63,9 +63,10 @@ module Webhooks
             name: "string (optional, defaults to 'New Guest')",
             email: "string (optional)",
             age: "integer (optional, 1-99)",
-            gender: "string (optional, male|female|other)"
+            gender: "string (optional, male|female|other)",
+            birth_date: "string (optional, format YYYY-MM-DD)"
           },
-          optional_fields: [ "name", "email", "age", "gender" ],
+          optional_fields: [ "name", "email", "age", "gender", "birth_date" ],
           response_scenarios: [
             {
               label: "Success (Registered)",
@@ -79,6 +80,7 @@ module Webhooks
                   email: "john@example.com",
                   age: 25,
                   gender: "male",
+                  birth_date: "1999-12-31",
                   is_completed_review: false
                 }
               }

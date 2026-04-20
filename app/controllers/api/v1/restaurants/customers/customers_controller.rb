@@ -59,10 +59,10 @@ module Api
                 scope = scope.joins("LEFT OUTER JOIN customer_labels ON customer_labels.customer_id = customers.id AND customer_labels.custom_label_id = #{custom_label.id}")
                 scope = scope.order(Arel.sql("customer_labels.value #{direction} NULLS LAST"))
               else
-                scope = apply_sort(scope, permitted: %w[created_at updated_at name email phone age gender])
+                scope = apply_sort(scope, permitted: %w[created_at updated_at name email phone age gender birth_date])
               end
             else
-              scope = apply_sort(scope, permitted: %w[created_at updated_at name email phone age gender])
+              scope = apply_sort(scope, permitted: %w[created_at updated_at name email phone age gender birth_date])
             end
 
             # Eager-load associations to avoid N+1 in customer_payload
@@ -209,7 +209,7 @@ module Api
 
           def customer_params
             params.require(:customer).permit(
-              :name, :email, :phone, :gender, :age,
+              :name, :email, :phone, :gender, :age, :birth_date,
               customer_labels_attributes: [ :id, :custom_label_id, :value, :_destroy ]
             )
           end
@@ -223,6 +223,7 @@ module Api
               phone: customer.phone,
               gender: customer.gender,
               age: customer.age,
+              birth_date: customer.birth_date,
               is_completed_review: customer.customer_review.present?,
               customer_review: customer_review_payload(customer.customer_review),
               deleted_at: customer.deleted_at,

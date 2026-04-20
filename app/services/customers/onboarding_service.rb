@@ -21,8 +21,16 @@ module Customers
       }
     end
 
-    def register_customer(phone:, name: nil, email: nil, age: nil, gender: nil)
-      customer = find_or_create_customer(phone: phone, name: name, email: email, age: age, gender: gender)
+    def register_customer(phone:, name: nil, email: nil, age: nil, gender: nil, birth_date: nil)
+      customer = find_or_create_customer(
+        phone: phone,
+        name: name,
+        email: email,
+        age: age,
+        gender: gender,
+        birth_date: birth_date
+      )
+
       {
         success: true,
         message: "Customer registered or found successfully.",
@@ -33,6 +41,7 @@ module Customers
           email: customer.email,
           age: customer.age,
           gender: customer.gender,
+          birth_date: customer.birth_date,
           is_completed_review: customer.customer_review.present?,
           customer_review: customer_review_payload(customer)
         }
@@ -73,7 +82,7 @@ module Customers
       { success: false, message: e.message }
     end
 
-    def find_or_create_customer(phone:, name: nil, email: nil, age: nil, gender: nil)
+    def find_or_create_customer(phone:, name: nil, email: nil, age: nil, gender: nil, birth_date: nil)
       customer = @restaurant.customers.find_by(phone: phone)
 
       # Normalize gender if provided
@@ -85,6 +94,7 @@ module Customers
         customer.update(email: email) if email.present? && customer.email.blank?
         customer.update(age: age) if age.present? && customer.age.blank?
         customer.update(gender: gender) if gender.present? && customer.gender.blank?
+        customer.update(birth_date: birth_date) if birth_date.present? && customer.birth_date.blank?
         return customer
       end
 
@@ -94,7 +104,8 @@ module Customers
         name: name.presence || "New Guest",
         email: email,
         age: age,
-        gender: gender
+        gender: gender,
+        birth_date: birth_date
       )
     end
 
