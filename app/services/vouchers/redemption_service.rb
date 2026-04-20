@@ -2,6 +2,8 @@
 
 module Vouchers
   class RedemptionService
+    VOUCHER_REDEEMED_POINTS = 100
+
     def initialize(restaurant_id: nil, authorized_restaurant_ids: nil)
       @restaurant = restaurant_id.present? ? find_restaurant(restaurant_id) : nil
       @authorized_restaurant_ids = authorized_restaurant_ids
@@ -58,6 +60,18 @@ module Vouchers
         )
 
         if redemption.save
+          Customers::LoyaltyPointsService.new(customer: cv.customer).earn_points_once(
+            points: VOUCHER_REDEEMED_POINTS,
+            event: "voucher_redeemed",
+            source: redemption,
+            note: "Voucher redeemed",
+            metadata: {
+              "customer_voucher_id" => cv.id,
+              "voucher_id" => cv.voucher_id,
+              "redemption_id" => redemption.id
+            }
+          )
+
           { success: true, message: "Redemption successful. Remaining: #{cv.available_redemptions}" }
         else
           { success: false, message: redemption.errors.full_messages.to_sentence }

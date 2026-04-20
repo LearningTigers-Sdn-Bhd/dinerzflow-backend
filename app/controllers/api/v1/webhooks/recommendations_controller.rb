@@ -4,6 +4,8 @@ module Api
   module V1
     module Webhooks
       class RecommendationsController < Api::V1::Webhooks::BaseController
+        RECOMMENDATIONS_VIEWED_POINTS = 10
+
         # No Pundit authorization for webhooks — rely on API key and the restaurant identifier
         def index
           restaurant_id = params[:restaurant_id]
@@ -13,6 +15,7 @@ module Api
           end
 
           @restaurant = find_restaurant(restaurant_id)
+          prepare_customer_context
           recommendations = @restaurant.restaurant_recommendations.ordered
 
           render json: {
@@ -24,6 +27,23 @@ module Api
         end
 
         private
+
+        def prepare_customer_context
+          return unless params[:phone].present?
+
+          customer = @restaurant.customers.includes(:customer_loyalty_point).find_by(phone: params[:phone])
+          return unless customer
+
+          award_date = Time.use_zone(@restaurant.timezone) { Time.zone.today }
+
+          Customers::LoyaltyPointsService.new(customer: customer).earn_points_once_per_day(
+            points: RECOMMENDATIONS_VIEWED_POINTS,
+            event: "recommendations_viewed",
+            award_date: award_date,
+            note: "Recommendations viewed",
+            metadata: { "restaurant_id" => @restaurant.id }
+          )
+        end
 
         def find_restaurant(restaurant_identifier)
           if restaurant_identifier.to_s.match?(/\A\d+\z/)

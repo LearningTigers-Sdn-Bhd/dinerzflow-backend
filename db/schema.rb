@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_20_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_20_110005) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -83,6 +83,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_20_100000) do
     t.datetime "created_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
     t.bigint "customer_id", null: false
     t.index ["customer_id"], name: "index_customer_logs_on_customer_id"
+  end
+
+  create_table "customer_loyalty_point_transactions", force: :cascade do |t|
+    t.datetime "created_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
+    t.bigint "customer_id", null: false
+    t.jsonb "metadata", default: {}, null: false
+    t.text "note"
+    t.integer "points", null: false
+    t.string "reference_id", null: false
+    t.bigint "source_id"
+    t.string "source_type"
+    t.string "transaction_type", null: false
+    t.index ["customer_id"], name: "index_customer_loyalty_point_transactions_on_customer_id"
+    t.index ["reference_id"], name: "index_customer_loyalty_point_transactions_on_reference_id", unique: true
+    t.index ["source_type", "source_id"], name: "index_customer_loyalty_point_transactions_on_source"
+    t.index ["transaction_type"], name: "index_customer_loyalty_point_transactions_on_transaction_type"
+  end
+
+  create_table "customer_loyalty_points", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "current_points", default: 0, null: false
+    t.bigint "customer_id", null: false
+    t.integer "lifetime_earned_points", default: 0, null: false
+    t.integer "lifetime_expired_points", default: 0, null: false
+    t.integer "lifetime_redeemed_points", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.index ["customer_id"], name: "index_customer_loyalty_points_on_customer_id", unique: true
   end
 
   create_table "customer_reviews", force: :cascade do |t|
@@ -344,6 +371,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_20_100000) do
   add_foreign_key "customer_labels", "custom_labels"
   add_foreign_key "customer_labels", "customers"
   add_foreign_key "customer_logs", "customers"
+  add_foreign_key "customer_loyalty_point_transactions", "customers"
+  add_foreign_key "customer_loyalty_points", "customers"
   add_foreign_key "customer_reviews", "customers", on_delete: :cascade
   add_foreign_key "customer_voucher_redemptions", "customer_vouchers"
   add_foreign_key "customer_voucher_redemptions", "users", column: "redeemer_id"

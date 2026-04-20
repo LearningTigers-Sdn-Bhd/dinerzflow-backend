@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class AutoReservationService
+  RESERVATION_CREATED_POINTS = 50
+
   def initialize(restaurant_id:)
     @restaurant = find_restaurant(restaurant_id)
     @config = @restaurant.restaurant_features.find_by(feature: :table_reservation)&.feature_config
@@ -355,6 +357,14 @@ class AutoReservationService
       )
       reservation.tables = tables
       reservation.save!
+
+      Customers::LoyaltyPointsService.new(customer: customer).earn_points_once(
+        points: RESERVATION_CREATED_POINTS,
+        event: "reservation_created",
+        source: reservation,
+        note: "Reservation created",
+        metadata: { "reservation_id" => reservation.id }
+      )
 
       start_str = reservation.start_time.strftime("%H:%M")
       end_str = reservation.end_time.strftime("%H:%M")

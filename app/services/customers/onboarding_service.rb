@@ -2,6 +2,9 @@
 
 module Customers
   class OnboardingService
+    REVIEW_SUBMITTED_POINTS = 50
+    FIRST_REVIEW_POINTS = 150
+
     def initialize(restaurant_id:)
       @restaurant = find_restaurant(restaurant_id)
     end
@@ -65,12 +68,16 @@ module Customers
         return { success: false, message: "star must be an integer between 1 and 5" }
       end
 
-      customer.customer_reviews.create!(
+      first_review = customer.customer_reviews.none?
+
+      review = customer.customer_reviews.create!(
         message: review_message,
         proof_img_url: review_proof_img_url,
         star: review_star,
         completed_at: Time.current
       )
+
+      award_review_points(customer: customer, review: review, first_review: first_review)
 
       {
         success: true,
@@ -197,6 +204,33 @@ module Customers
         Restaurant.find_by(slug: id) ||
         Restaurant.find_by(id: id) ||
         raise(ActiveRecord::RecordNotFound, "Restaurant not found with id: #{id}")
+    end
+
+    def award_review_points(customer:, review:, first_review:)
+      loyalty_service = Customers::LoyaltyPointsService.new(customer: customer)
+
+      loyalty_service.earn_points_once(
+        points: REVIEW_SUBMITTED_POINTS,
+        event: "review_submitted",
+        source: review,
+        note: "Review submitted",
+        metadata: {
+          "review_id" => review.id,
+          "restaurant_id" => @restaurant.id
+        }
+      )
+
+      return unless first_review
+
+      loyalty_service.earn_points_once_ever(
+        points: FIRST_REVIEW_POINTS,
+        event: "first_review",
+        note: "First review bonus",
+        metadata: {
+          "review_id" => review.id,
+          "restaurant_id" => @restaurant.id
+        }
+      )
     end
   end
 end

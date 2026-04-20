@@ -56,16 +56,18 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
 
       it "registers a new customer with age, gender, and birth date" do
         new_phone = '5555551234'
-        post "/api/v1/webhooks/onboarding/register",
-             params: {
-               restaurant_public_id: restaurant_public_id,
-               phone: new_phone,
-               name: 'Profile User',
-               age: 30,
-               gender: 'MALE',
-               birth_date: '1995-05-10'
-             },
-             headers: headers
+        expect {
+          post "/api/v1/webhooks/onboarding/register",
+               params: {
+                 restaurant_public_id: restaurant_public_id,
+                 phone: new_phone,
+                 name: 'Profile User',
+                 age: 30,
+                 gender: 'MALE',
+                 birth_date: '1995-05-10'
+               },
+               headers: headers
+        }.to change(CustomerLoyaltyPointTransaction, :count).by(1)
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json['success']).to eq(true)
@@ -74,26 +76,32 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(json['customer']['gender']).to eq('male') # Should be lowercased
         expect(json['customer']['birth_date']).to eq('1995-05-10')
         expect(json['customer']['is_completed_review']).to eq(false)
+        expect(Customer.find_by(phone: new_phone).customer_loyalty_point.current_points).to eq(300)
       end
 
       it "registers a new customer" do
         new_phone = '5555555555'
-        post "/api/v1/webhooks/onboarding/register",
-             params: { restaurant_public_id: restaurant_public_id, phone: new_phone, name: 'New User' },
-             headers: headers
+        expect {
+          post "/api/v1/webhooks/onboarding/register",
+               params: { restaurant_public_id: restaurant_public_id, phone: new_phone, name: 'New User' },
+               headers: headers
+        }.to change(CustomerLoyaltyPointTransaction, :count).by(1)
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json['success']).to eq(true)
         expect(json['customer']['phone']).to eq(new_phone)
         expect(json['customer']['name']).to eq('New User')
         expect(json['customer']['is_completed_review']).to eq(false)
+        expect(Customer.find_by(phone: new_phone).customer_loyalty_point.current_points).to eq(300)
       end
 
       it "returns existing customer if already exists" do
         create(:customer, restaurant: restaurant, phone: phone, name: 'Existing User')
-        post "/api/v1/webhooks/onboarding/register",
-             params: { restaurant_public_id: restaurant_public_id, phone: phone },
-             headers: headers
+        expect {
+          post "/api/v1/webhooks/onboarding/register",
+               params: { restaurant_public_id: restaurant_public_id, phone: phone },
+               headers: headers
+        }.not_to change(CustomerLoyaltyPointTransaction, :count)
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json['success']).to eq(true)
@@ -211,12 +219,14 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
       it "marks customer review as completed" do
         customer = create(:customer, restaurant: restaurant)
 
-        post "/api/v1/webhooks/onboarding/customer_review",
-             params: {
-                restaurant_public_id: restaurant_public_id,
-                customer_public_id: customer.public_id
-              },
-              headers: headers
+        expect {
+          post "/api/v1/webhooks/onboarding/customer_review",
+               params: {
+                  restaurant_public_id: restaurant_public_id,
+                  customer_public_id: customer.public_id
+                },
+                headers: headers
+        }.to change(CustomerLoyaltyPointTransaction, :count).by(2)
 
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
@@ -226,6 +236,7 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(json['customer']['is_completed_review']).to eq(true)
         expect(json['customer']['customer_review']).to be_present
         expect(customer.reload.customer_review).to be_present
+        expect(customer.customer_loyalty_point.current_points).to eq(500)
       end
 
       it "saves star rating when provided" do
@@ -250,28 +261,31 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
       it "creates a new review entry on each submission" do
         customer = create(:customer, restaurant: restaurant)
 
-        post "/api/v1/webhooks/onboarding/customer_review",
-             params: {
-               restaurant_public_id: restaurant_public_id,
-               customer_public_id: customer.public_id,
-               star: 4,
-               message: "First review"
-             },
-             headers: headers
+        expect {
+          post "/api/v1/webhooks/onboarding/customer_review",
+               params: {
+                 restaurant_public_id: restaurant_public_id,
+                 customer_public_id: customer.public_id,
+                 star: 4,
+                 message: "First review"
+               },
+               headers: headers
 
-        post "/api/v1/webhooks/onboarding/customer_review",
-             params: {
-               restaurant_public_id: restaurant_public_id,
-               customer_public_id: customer.public_id,
-               star: 5,
-               message: "Second review"
-             },
-             headers: headers
+          post "/api/v1/webhooks/onboarding/customer_review",
+               params: {
+                 restaurant_public_id: restaurant_public_id,
+                 customer_public_id: customer.public_id,
+                 star: 5,
+                 message: "Second review"
+               },
+               headers: headers
+        }.to change(CustomerLoyaltyPointTransaction, :count).by(3)
 
         expect(response).to have_http_status(:ok)
         customer.reload
         expect(customer.customer_reviews.count).to eq(2)
         expect(customer.customer_review.message).to eq("Second review")
+        expect(customer.customer_loyalty_point.current_points).to eq(550)
       end
 
       it "saves message or proof image fields when provided" do

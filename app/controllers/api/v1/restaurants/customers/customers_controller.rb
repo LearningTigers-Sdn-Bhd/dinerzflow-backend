@@ -66,7 +66,7 @@ module Api
             end
 
             # Eager-load associations to avoid N+1 in customer_payload
-            scope = scope.includes(:customer_review, customer_labels: :custom_label)
+            scope = scope.includes(:customer_loyalty_point, :customer_review, customer_labels: :custom_label)
 
             @pagy, @customers = pagy(scope, limit: params[:per_page] || 10)
 
@@ -224,6 +224,7 @@ module Api
               gender: customer.gender,
               age: customer.age,
               birth_date: customer.birth_date,
+              current_loyalty_points: customer.customer_loyalty_point&.current_points || 0,
               is_completed_review: customer.customer_review.present?,
               customer_review: customer_review_payload(customer.customer_review),
               deleted_at: customer.deleted_at,
