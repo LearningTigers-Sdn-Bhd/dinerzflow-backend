@@ -221,6 +221,7 @@ module SwaggerV1Schemas
             phone: { type: :string, nullable: true },
             gender: { type: :string, enum: [ 'male', 'female', 'other' ], nullable: true },
             age: { type: :integer, nullable: true },
+            birth_date: { type: :string, format: :date, nullable: true },
             deleted_at: { type: :string, format: 'date-time', nullable: true },
             created_at: { type: :string, format: 'date-time' },
             updated_at: { type: :string, format: 'date-time' },
@@ -233,7 +234,8 @@ module SwaggerV1Schemas
             'customer[email]': { type: :string },
             'customer[phone]': { type: :string },
             'customer[gender]': { type: :string, enum: [ 'male', 'female', 'other' ] },
-            'customer[age]': { type: :integer }
+            'customer[age]': { type: :integer },
+            'customer[birth_date]': { type: :string, format: :date }
           }
         },
         custom_label: {

@@ -51,7 +51,7 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
     end
 
     describe "POST /api/v1/webhooks/onboarding/register" do
-      it "registers a new customer with age and gender" do
+      it "registers a new customer with age, gender, and birth date" do
         new_phone = '5555551234'
         post "/api/v1/webhooks/onboarding/register",
              params: {
@@ -59,7 +59,8 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
                phone: new_phone,
                name: 'Profile User',
                age: 30,
-               gender: 'MALE'
+               gender: 'MALE',
+               birth_date: '1995-05-10'
              },
              headers: headers
         expect(response).to have_http_status(:ok)
@@ -68,6 +69,7 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(json['customer']['phone']).to eq(new_phone)
         expect(json['customer']['age']).to eq(30)
         expect(json['customer']['gender']).to eq('male') # Should be lowercased
+        expect(json['customer']['birth_date']).to eq('1995-05-10')
         expect(json['customer']['is_completed_review']).to eq(false)
       end
 
