@@ -3,8 +3,6 @@
 class Customer < ApplicationRecord
   include Discardable
 
-  ACCOUNT_CREATED_POINTS = 300
-
   belongs_to :restaurant
   has_many :reservations, dependent: :destroy
   has_many :customer_labels, dependent: :destroy
@@ -31,14 +29,6 @@ class Customer < ApplicationRecord
   private
 
   def award_account_created_points
-    Customers::LoyaltyPointsService.new(customer: self).earn_points_once_ever(
-      points: ACCOUNT_CREATED_POINTS,
-      event: "customer_account_created",
-      note: "Customer account created",
-      metadata: { "restaurant_id" => restaurant_id },
-      log: true,
-      log_action_name: "received welcome bonus",
-      log_action_description: "Received #{ACCOUNT_CREATED_POINTS} loyalty points for new customer signup"
-    )
+    Customers::LoyaltyPointsService.new(customer: self).trigger_action(:account_created)
   end
 end

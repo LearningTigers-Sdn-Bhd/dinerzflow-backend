@@ -2,9 +2,6 @@
 
 module Customers
   class OnboardingService
-    REVIEW_SUBMITTED_POINTS = 50
-    FIRST_REVIEW_POINTS = 150
-
     def initialize(restaurant_id:)
       @restaurant = find_restaurant(restaurant_id)
     end

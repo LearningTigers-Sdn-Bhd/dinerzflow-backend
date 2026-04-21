@@ -45,8 +45,31 @@ module Api
               scope = scope.where(gender: params[:gender])
             end
 
+            if params[:age].present?
+              case params[:age]
+              when "below_18"
+                scope = scope.where("age < ?", 18)
+              when "20s"
+                scope = scope.where(age: 20..29)
+              when "30s"
+                scope = scope.where(age: 30..39)
+              when "40s"
+                scope = scope.where(age: 40..49)
+              when "above_50"
+                scope = scope.where("age >= ?", 50)
+              end
+            end
+
+            if params[:birth_month].present?
+              scope = scope.where("EXTRACT(MONTH FROM birth_date) = ?", params[:birth_month])
+            end
+
             # Handle dynamic sorting for custom labels
-            if params[:sort_by]&.start_with?("custom_label_")
+            if params[:sort_by] == "loyalty_points"
+              direction = %w[asc desc].include?(params[:sort_order]&.downcase) ? params[:sort_order].downcase : "desc"
+              scope = scope.left_joins(:customer_loyalty_point)
+              scope = scope.order(Arel.sql("customer_loyalty_points.current_points #{direction} NULLS LAST, customers.created_at DESC"))
+            elsif params[:sort_by]&.start_with?("custom_label_")
               payload = params[:sort_by].delete_prefix("custom_label_")
               custom_label = @restaurant.custom_labels.find_by(payload: payload)
 
@@ -59,10 +82,10 @@ module Api
                 scope = scope.joins("LEFT OUTER JOIN customer_labels ON customer_labels.customer_id = customers.id AND customer_labels.custom_label_id = #{custom_label.id}")
                 scope = scope.order(Arel.sql("customer_labels.value #{direction} NULLS LAST"))
               else
-                scope = apply_sort(scope, permitted: %w[created_at updated_at name email phone age gender birth_date])
+                scope = apply_sort(scope, permitted: %w[created_at updated_at name email phone age gender birth_date loyalty_points])
               end
             else
-              scope = apply_sort(scope, permitted: %w[created_at updated_at name email phone age gender birth_date])
+              scope = apply_sort(scope, permitted: %w[created_at updated_at name email phone age gender birth_date loyalty_points])
             end
 
             # Eager-load associations to avoid N+1 in customer_payload

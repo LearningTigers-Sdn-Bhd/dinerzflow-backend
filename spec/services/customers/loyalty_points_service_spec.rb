@@ -6,7 +6,40 @@ RSpec.describe Customers::LoyaltyPointsService, type: :service do
   let(:restaurant) { create(:restaurant) }
   let(:customer) { create(:customer, restaurant: restaurant) }
 
+  # Customer starts with 5 points due to account_created bonus
+  let(:initial_points) { 5 }
+
   subject(:service) { described_class.new(customer: customer) }
+
+  describe '#trigger_action' do
+    it 'awards points based on registry' do
+      customer
+      expect {
+        result = service.trigger_action(:account_created) # already awarded once
+        expect(result[:success]).to be true
+        expect(result[:awarded]).to be false
+      }.not_to change(CustomerLoyaltyPointTransaction, :count)
+    end
+
+    it 'awards dynamic points for voucher_redeemed' do
+      customer
+      redemption = create(:customer_voucher_redemption)
+      expect {
+        result = service.trigger_action(:voucher_redeemed, source: redemption, points: 50)
+        expect(result[:success]).to be true
+        expect(result[:loyalty_points][:current_points]).to eq(initial_points + 50)
+      }.to change(CustomerLoyaltyPointTransaction, :count).by(1)
+    end
+
+    it 'skips actions with 0 points' do
+      customer
+      expect {
+        result = service.trigger_action(:review_submitted)
+        expect(result[:success]).to be true
+        expect(result[:message]).to eq("Action skipped (0 points)")
+      }.not_to change(CustomerLoyaltyPointTransaction, :count)
+    end
+  end
 
   describe '#earn_points' do
     it 'creates a loyalty transaction, summary row, and customer log' do
@@ -17,8 +50,8 @@ RSpec.describe Customers::LoyaltyPointsService, type: :service do
 
         expect(result[:success]).to be true
         expect(result[:loyalty_points]).to include(
-          current_points: 325,
-          lifetime_earned_points: 325,
+          current_points: initial_points + 25,
+          lifetime_earned_points: initial_points + 25,
           lifetime_redeemed_points: 0,
           lifetime_expired_points: 0
         )
@@ -26,7 +59,7 @@ RSpec.describe Customers::LoyaltyPointsService, type: :service do
         .and change(CustomerLoyaltyPoint, :count).by(0)
         .and change(CustomerLog, :count).by(1)
 
-      expect(customer.reload.customer_loyalty_point.current_points).to eq(325)
+      expect(customer.reload.customer_loyalty_point.current_points).to eq(initial_points + 25)
       expect(customer.customer_logs.order(created_at: :desc).first.action_name).to eq('loyalty_points_earned')
     end
 
@@ -155,7 +188,7 @@ RSpec.describe Customers::LoyaltyPointsService, type: :service do
     it 'awards points only once for the same source event' do
       first_result = service.earn_points_once(
         points: 50,
-        event: 'reservation_created',
+        event: 'reservation_created_custom',
         source: reservation,
         note: 'Reservation created'
       )
@@ -166,7 +199,7 @@ RSpec.describe Customers::LoyaltyPointsService, type: :service do
       expect {
         second_result = service.earn_points_once(
           points: 50,
-          event: 'reservation_created',
+          event: 'reservation_created_custom',
           source: reservation,
           note: 'Reservation created'
         )
@@ -175,7 +208,7 @@ RSpec.describe Customers::LoyaltyPointsService, type: :service do
         expect(second_result[:awarded]).to be false
       }.not_to change(CustomerLoyaltyPointTransaction, :count)
 
-      expect(customer.reload.customer_loyalty_point.current_points).to eq(350)
+      expect(customer.reload.customer_loyalty_point.current_points).to eq(initial_points + 50)
     end
   end
 
@@ -183,7 +216,7 @@ RSpec.describe Customers::LoyaltyPointsService, type: :service do
     it 'awards points only once per customer event' do
       first_result = service.earn_points_once_ever(
         points: 300,
-        event: 'welcome_bonus',
+        event: 'welcome_bonus_custom',
         note: 'Welcome bonus'
       )
 
@@ -193,7 +226,7 @@ RSpec.describe Customers::LoyaltyPointsService, type: :service do
       expect {
         second_result = service.earn_points_once_ever(
           points: 300,
-          event: 'welcome_bonus',
+          event: 'welcome_bonus_custom',
           note: 'Welcome bonus'
         )
 
@@ -201,7 +234,7 @@ RSpec.describe Customers::LoyaltyPointsService, type: :service do
         expect(second_result[:awarded]).to be false
       }.not_to change(CustomerLoyaltyPointTransaction, :count)
 
-      expect(customer.reload.customer_loyalty_point.current_points).to eq(600)
+      expect(customer.reload.customer_loyalty_point.current_points).to eq(initial_points + 300)
     end
   end
 
@@ -209,7 +242,7 @@ RSpec.describe Customers::LoyaltyPointsService, type: :service do
     it 'awards points once per day for the same event' do
       first_result = service.earn_points_once_per_day(
         points: 10,
-        event: 'recommendations_viewed',
+        event: 'recommendations_viewed_custom',
         award_date: Date.new(2026, 4, 20),
         note: 'Recommendations viewed'
       )
@@ -220,7 +253,7 @@ RSpec.describe Customers::LoyaltyPointsService, type: :service do
       expect {
         second_result = service.earn_points_once_per_day(
           points: 10,
-          event: 'recommendations_viewed',
+          event: 'recommendations_viewed_custom',
           award_date: '2026-04-20',
           note: 'Recommendations viewed'
         )
@@ -232,7 +265,7 @@ RSpec.describe Customers::LoyaltyPointsService, type: :service do
       expect {
         next_day_result = service.earn_points_once_per_day(
           points: 10,
-          event: 'recommendations_viewed',
+          event: 'recommendations_viewed_custom',
           award_date: '2026-04-21',
           note: 'Recommendations viewed'
         )
@@ -241,7 +274,7 @@ RSpec.describe Customers::LoyaltyPointsService, type: :service do
         expect(next_day_result[:awarded]).to be true
       }.to change(CustomerLoyaltyPointTransaction, :count).by(1)
 
-      expect(customer.reload.customer_loyalty_point.current_points).to eq(320)
+      expect(customer.reload.customer_loyalty_point.current_points).to eq(initial_points + 20)
     end
   end
 end

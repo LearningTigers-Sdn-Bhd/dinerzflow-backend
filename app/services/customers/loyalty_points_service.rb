@@ -4,8 +4,45 @@ module Customers
   class LoyaltyPointsService
     INSUFFICIENT_POINTS_MESSAGE = "Insufficient loyalty points.".freeze
 
+    # Centralized configuration for loyalty actions
+    # This acts as our "enum" and registry.
+    # points: default points (nil if dynamic)
+    # logic: :once, :once_ever, :once_per_day, :always
+    ACTION_CONFIG = {
+      account_created: { points: 5, logic: :once_ever, event: "customer_account_created" },
+      voucher_redeemed: { points: nil, logic: :once, event: "voucher_redeemed" }, # points passed dynamically from spend
+      review_submitted: { points: 0, logic: :once, event: "review_submitted" },
+      first_review_bonus: { points: 5, logic: :once_ever, event: "first_review" },
+      reservation_created: { points: 0, logic: :once, event: "reservation_created" },
+      reservation_seated: { points: 0, logic: :once, event: "reservation_seated" },
+      recommendations_viewed: { points: 0, logic: :once_per_day, event: "recommendations_viewed" }
+    }.freeze
+
     def initialize(customer:)
       @customer = customer
+    end
+
+    # Single entry point for awarding points based on an action
+    def trigger_action(action_name, source: nil, points: nil, metadata: {}, note: nil)
+      config = ACTION_CONFIG[action_name.to_sym]
+      return { success: false, message: "Unknown action: #{action_name}" } unless config
+
+      # Allow overriding points, otherwise use config
+      award_points = points || config[:points]
+
+      # Skip if points is 0 or nil (effectively unsetting/disabling the action)
+      return { success: true, message: "Action skipped (0 points)" } if award_points.to_i <= 0
+
+      case config[:logic]
+      when :once_ever
+        handle_once_ever(action_name, award_points, config, note, metadata)
+      when :once
+        handle_once(action_name, award_points, config, source, note, metadata)
+      when :once_per_day
+        handle_once_per_day(action_name, award_points, config, source, note, metadata)
+      else
+        handle_always(action_name, award_points, config, source, note, metadata)
+      end
     end
 
     def earn_points(points:, source: nil, note: nil, metadata: {}, log: true, log_action_name: nil, log_action_description: nil)
@@ -150,6 +187,58 @@ module Customers
     private
 
     attr_reader :customer
+
+    # --- Action Handlers ---
+
+    def handle_once_ever(action_name, points, config, note, metadata)
+      earn_points_once_ever(
+        points: points,
+        event: config[:event],
+        note: note || action_name.to_s.humanize,
+        metadata: metadata,
+        log: true,
+        log_action_name: "loyalty_#{action_name}"
+      )
+    end
+
+    def handle_once(action_name, points, config, source, note, metadata)
+      earn_points_once(
+        points: points,
+        event: config[:event],
+        source: source,
+        note: note || action_name.to_s.humanize,
+        metadata: metadata,
+        log: true,
+        log_action_name: "loyalty_#{action_name}"
+      )
+    end
+
+    def handle_once_per_day(action_name, points, config, source, note, metadata)
+      award_date = Time.use_zone(customer.restaurant.timezone) { Time.zone.today }
+      earn_points_once_per_day(
+        points: points,
+        event: config[:event],
+        award_date: award_date,
+        source: source,
+        note: note || action_name.to_s.humanize,
+        metadata: metadata,
+        log: true,
+        log_action_name: "loyalty_#{action_name}"
+      )
+    end
+
+    def handle_always(action_name, points, config, source, note, metadata)
+      earn_points(
+        points: points,
+        source: source,
+        note: note || action_name.to_s.humanize,
+        metadata: metadata.merge("event" => config[:event]),
+        log: true,
+        log_action_name: "loyalty_#{action_name}"
+      )
+    end
+
+    # --- Core Logic ---
 
     def apply_change(transaction_type:, points:, source:, note:, metadata:, log: true, log_action_name: nil, log_action_description: nil)
       result = nil
@@ -307,6 +396,10 @@ module Customers
         lifetime_redeemed_points: 0,
         lifetime_expired_points: 0
       )
+    end
+
+    def find_summary
+      customer.customer_loyalty_point || customer.create_customer_loyalty_point!
     end
 
     def earned_transactions_scope

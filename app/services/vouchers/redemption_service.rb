@@ -2,8 +2,6 @@
 
 module Vouchers
   class RedemptionService
-    VOUCHER_REDEEMED_POINTS = 100
-
     def initialize(restaurant_id: nil, authorized_restaurant_ids: nil)
       @restaurant = restaurant_id.present? ? find_restaurant(restaurant_id) : nil
       @authorized_restaurant_ids = authorized_restaurant_ids
@@ -60,8 +58,9 @@ module Vouchers
         )
 
         if redemption.save
+          points = redemption.final_transaction_amount.to_i
           Customers::LoyaltyPointsService.new(customer: cv.customer).earn_points_once(
-            points: VOUCHER_REDEEMED_POINTS,
+            points: points,
             event: "voucher_redeemed",
             source: redemption,
             note: "Voucher redeemed",
