@@ -5,12 +5,12 @@ module Customers
     INSUFFICIENT_POINTS_MESSAGE = "Insufficient loyalty points.".freeze
 
     # Default point values
-    ACCOUNT_CREATED_POINTS = 300
-    REVIEW_SUBMITTED_POINTS = 100
+    ACCOUNT_CREATED_POINTS = 5
+    REVIEW_SUBMITTED_POINTS = 0
     FIRST_REVIEW_BONUS_POINTS = 5
-    RESERVATION_CREATED_POINTS = 50
-    RESERVATION_SEATED_POINTS = 100
-    RECOMMENDATIONS_VIEWED_POINTS = 100
+    RESERVATION_CREATED_POINTS = 0
+    RESERVATION_SEATED_POINTS = 0
+    RECOMMENDATIONS_VIEWED_POINTS = 0
 
     # Centralized configuration for loyalty actions
     # This acts as our "enum" and registry.
@@ -39,7 +39,13 @@ module Customers
       award_points = points || config[:points]
 
       # Skip if points is 0 or nil (effectively unsetting/disabling the action)
-      return { success: true, message: "Action skipped (0 points)" } if award_points.to_i <= 0
+      if award_points.to_i <= 0
+        return {
+          success: true,
+          message: "Action skipped (0 points)",
+          loyalty_points: loyalty_points_payload(current_summary)
+        }
+      end
 
       case config[:logic]
       when :once_ever

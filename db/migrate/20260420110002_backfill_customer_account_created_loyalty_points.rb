@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class BackfillCustomerAccountCreatedLoyaltyPoints < ActiveRecord::Migration[8.0]
-  ACCOUNT_CREATED_POINTS = 300
+  ACCOUNT_CREATED_POINTS = 5
   ACCOUNT_CREATED_EVENT = "customer_account_created"
 
   class MigrationCustomer < ApplicationRecord
