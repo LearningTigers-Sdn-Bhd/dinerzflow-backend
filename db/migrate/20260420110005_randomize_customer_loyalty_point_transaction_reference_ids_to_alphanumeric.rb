@@ -2,7 +2,7 @@
 
 class RandomizeCustomerLoyaltyPointTransactionReferenceIdsToAlphanumeric < ActiveRecord::Migration[8.0]
   REFERENCE_ID_LENGTH = 10
-  REFERENCE_ID_ALPHABET = [("A".."Z"), ("0".."9")].flat_map(&:to_a).freeze
+  REFERENCE_ID_ALPHABET = [ ("A".."Z"), ("0".."9") ].flat_map(&:to_a).freeze
 
   class MigrationCustomerLoyaltyPointTransaction < ApplicationRecord
     self.table_name = "customer_loyalty_point_transactions"

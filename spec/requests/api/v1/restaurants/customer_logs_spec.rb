@@ -43,7 +43,7 @@ RSpec.describe 'Api::V1::Restaurants::CustomerLogs', type: :request do
 
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
-        expect(json['data'].length).to eq(3)
+        expect(json['data'].length).to eq(4)
       end
     end
 

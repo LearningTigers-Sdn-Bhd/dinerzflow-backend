@@ -15,6 +15,10 @@ module Restaurants
       system_admin? || restaurant_member?
     end
 
+    def validate?
+      create?
+    end
+
     def update?
       system_admin? || restaurant_member?
     end

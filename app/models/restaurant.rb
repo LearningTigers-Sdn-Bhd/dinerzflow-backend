@@ -14,6 +14,7 @@ class Restaurant < ApplicationRecord
   has_many :custom_labels, dependent: :destroy
   has_many :outbound_webhooks, dependent: :destroy
   has_many :voucher_batches, dependent: :destroy
+  has_many :customer_spreadsheet_exports, dependent: :destroy
 
   accepts_nested_attributes_for :custom_labels, allow_destroy: true
   accepts_nested_attributes_for :restaurant_features, allow_destroy: true

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_20_110005) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_20_110006) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -123,6 +123,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_20_110005) do
     t.index ["customer_id", "completed_at", "created_at"], name: "idx_customer_reviews_customer_and_timestamps"
     t.index ["customer_id"], name: "index_customer_reviews_on_customer_id"
     t.check_constraint "star IS NULL OR star >= 1 AND star <= 5", name: "customer_reviews_star_range"
+  end
+
+  create_table "customer_spreadsheet_exports", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "filename"
+    t.bigint "restaurant_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["restaurant_id"], name: "index_customer_spreadsheet_exports_on_restaurant_id"
   end
 
   create_table "customer_voucher_redemptions", force: :cascade do |t|
@@ -374,6 +382,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_20_110005) do
   add_foreign_key "customer_loyalty_point_transactions", "customers"
   add_foreign_key "customer_loyalty_points", "customers"
   add_foreign_key "customer_reviews", "customers", on_delete: :cascade
+  add_foreign_key "customer_spreadsheet_exports", "restaurants"
   add_foreign_key "customer_voucher_redemptions", "customer_vouchers"
   add_foreign_key "customer_voucher_redemptions", "users", column: "redeemer_id"
   add_foreign_key "customer_vouchers", "customers"

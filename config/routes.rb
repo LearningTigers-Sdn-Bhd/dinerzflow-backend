@@ -57,6 +57,10 @@ Rails.application.routes.draw do
               post :bulk_archive
               post :bulk_restore
               delete :bulk_force_delete
+              resources :export_spreadsheets, only: [ :index, :create, :show ]
+              resource :import_spreadsheets, only: [ :create ] do
+                post :validate
+              end
             end
             member do
               patch :restore

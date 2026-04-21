@@ -3,7 +3,7 @@
 class CustomerLoyaltyPointTransaction < ApplicationRecord
   TRANSACTION_TYPES = %w[earned redeemed expired adjusted].freeze
   REFERENCE_ID_LENGTH = 10
-  REFERENCE_ID_ALPHABET = [("A".."Z"), ("0".."9")].flat_map(&:to_a).freeze
+  REFERENCE_ID_ALPHABET = [ ("A".."Z"), ("0".."9") ].flat_map(&:to_a).freeze
 
   before_validation :assign_reference_id, on: :create
 
