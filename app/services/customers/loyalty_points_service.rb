@@ -4,18 +4,26 @@ module Customers
   class LoyaltyPointsService
     INSUFFICIENT_POINTS_MESSAGE = "Insufficient loyalty points.".freeze
 
+    # Default point values
+    ACCOUNT_CREATED_POINTS = 300
+    REVIEW_SUBMITTED_POINTS = 100
+    FIRST_REVIEW_BONUS_POINTS = 5
+    RESERVATION_CREATED_POINTS = 50
+    RESERVATION_SEATED_POINTS = 100
+    RECOMMENDATIONS_VIEWED_POINTS = 100
+
     # Centralized configuration for loyalty actions
     # This acts as our "enum" and registry.
     # points: default points (nil if dynamic)
     # logic: :once, :once_ever, :once_per_day, :always
     ACTION_CONFIG = {
-      account_created: { points: 5, logic: :once_ever, event: "customer_account_created" },
+      account_created: { points: ACCOUNT_CREATED_POINTS, logic: :once_ever, event: "customer_account_created" },
       voucher_redeemed: { points: nil, logic: :once, event: "voucher_redeemed" }, # points passed dynamically from spend
-      review_submitted: { points: 0, logic: :once, event: "review_submitted" },
-      first_review_bonus: { points: 5, logic: :once_ever, event: "first_review" },
-      reservation_created: { points: 0, logic: :once, event: "reservation_created" },
-      reservation_seated: { points: 0, logic: :once, event: "reservation_seated" },
-      recommendations_viewed: { points: 0, logic: :once_per_day, event: "recommendations_viewed" }
+      review_submitted: { points: REVIEW_SUBMITTED_POINTS, logic: :once, event: "review_submitted" },
+      first_review_bonus: { points: FIRST_REVIEW_BONUS_POINTS, logic: :once_ever, event: "first_review" },
+      reservation_created: { points: RESERVATION_CREATED_POINTS, logic: :once, event: "reservation_created" },
+      reservation_seated: { points: RESERVATION_SEATED_POINTS, logic: :once, event: "reservation_seated" },
+      recommendations_viewed: { points: RECOMMENDATIONS_VIEWED_POINTS, logic: :once_per_day, event: "recommendations_viewed" }
     }.freeze
 
     def initialize(customer:)

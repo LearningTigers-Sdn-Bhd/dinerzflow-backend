@@ -218,6 +218,9 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
     describe "POST /api/v1/webhooks/onboarding/customer_review" do
       it "marks customer review as completed" do
         customer = create(:customer, restaurant: restaurant)
+        initial_points = Customers::LoyaltyPointsService::ACCOUNT_CREATED_POINTS
+        review_points = Customers::LoyaltyPointsService::REVIEW_SUBMITTED_POINTS
+        first_review_points = Customers::LoyaltyPointsService::FIRST_REVIEW_BONUS_POINTS
 
         expect {
           post "/api/v1/webhooks/onboarding/customer_review",
@@ -236,7 +239,7 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(json['customer']['is_completed_review']).to eq(true)
         expect(json['customer']['customer_review']).to be_present
         expect(customer.reload.customer_review).to be_present
-        expect(customer.customer_loyalty_point.current_points).to eq(500)
+        expect(customer.customer_loyalty_point.current_points).to eq(initial_points + review_points + first_review_points)
       end
 
       it "saves star rating when provided" do
@@ -260,6 +263,9 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
 
       it "creates a new review entry on each submission" do
         customer = create(:customer, restaurant: restaurant)
+        initial_points = Customers::LoyaltyPointsService::ACCOUNT_CREATED_POINTS
+        review_points = Customers::LoyaltyPointsService::REVIEW_SUBMITTED_POINTS
+        first_review_points = Customers::LoyaltyPointsService::FIRST_REVIEW_BONUS_POINTS
 
         expect {
           post "/api/v1/webhooks/onboarding/customer_review",
@@ -285,7 +291,8 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         customer.reload
         expect(customer.customer_reviews.count).to eq(2)
         expect(customer.customer_review.message).to eq("Second review")
-        expect(customer.customer_loyalty_point.current_points).to eq(550)
+        # points: initial + (2 * review_points) + first_review_points
+        expect(customer.customer_loyalty_point.current_points).to eq(initial_points + (2 * review_points) + first_review_points)
       end
 
       it "saves message or proof image fields when provided" do

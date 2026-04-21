@@ -45,6 +45,7 @@ RSpec.describe 'Api::V1::Webhooks::Recommendations', type: :request do
     end
 
     it 'accepts phone for internal customer lookup without exposing customer data' do
+      points = Customers::LoyaltyPointsService::RECOMMENDATIONS_VIEWED_POINTS
       expect {
         get '/api/v1/webhooks/recommendations', params: { restaurant_id: restaurant.public_id, phone: customer.phone }, headers: headers
       }.to change(CustomerLoyaltyPointTransaction, :count).by(1)
@@ -56,11 +57,12 @@ RSpec.describe 'Api::V1::Webhooks::Recommendations', type: :request do
       expect(json).not_to have_key('customer')
       expect(json.to_s).not_to include(customer.phone)
       expect(json.to_s).not_to include(customer.public_id)
-      expect(customer.reload.customer_loyalty_point.current_points).to eq(90)
+      expect(customer.reload.customer_loyalty_point.current_points).to eq(80 + points)
       expect(customer.customer_loyalty_point_transactions.order(created_at: :desc).first.metadata).to include('event' => 'recommendations_viewed')
     end
 
     it 'awards recommendations_viewed only once per day' do
+      points = Customers::LoyaltyPointsService::RECOMMENDATIONS_VIEWED_POINTS
       travel_to Time.utc(2026, 4, 20, 2, 0, 0) do
         expect {
           get '/api/v1/webhooks/recommendations', params: { restaurant_id: restaurant.public_id, phone: customer.phone }, headers: headers
@@ -77,7 +79,7 @@ RSpec.describe 'Api::V1::Webhooks::Recommendations', type: :request do
         }.to change(CustomerLoyaltyPointTransaction, :count).by(1)
       end
 
-      expect(customer.reload.customer_loyalty_point.current_points).to eq(100)
+      expect(customer.reload.customer_loyalty_point.current_points).to eq(80 + (points * 2))
     end
 
     it 'ignores unknown phone values and still returns recommendations' do

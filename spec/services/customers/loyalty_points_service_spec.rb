@@ -6,8 +6,8 @@ RSpec.describe Customers::LoyaltyPointsService, type: :service do
   let(:restaurant) { create(:restaurant) }
   let(:customer) { create(:customer, restaurant: restaurant) }
 
-  # Customer starts with 5 points due to account_created bonus
-  let(:initial_points) { 5 }
+  # Customer starts with ACCOUNT_CREATED_POINTS due to account_created bonus
+  let(:initial_points) { Customers::LoyaltyPointsService::ACCOUNT_CREATED_POINTS }
 
   subject(:service) { described_class.new(customer: customer) }
 
@@ -31,13 +31,14 @@ RSpec.describe Customers::LoyaltyPointsService, type: :service do
       }.to change(CustomerLoyaltyPointTransaction, :count).by(1)
     end
 
-    it 'skips actions with 0 points' do
+    it 'awards points for registry defined actions' do
       customer
+      points = Customers::LoyaltyPointsService::REVIEW_SUBMITTED_POINTS
       expect {
         result = service.trigger_action(:review_submitted)
         expect(result[:success]).to be true
-        expect(result[:message]).to eq("Action skipped (0 points)")
-      }.not_to change(CustomerLoyaltyPointTransaction, :count)
+        expect(result[:loyalty_points][:current_points]).to eq(initial_points + points)
+      }.to change(CustomerLoyaltyPointTransaction, :count).by(1)
     end
   end
 

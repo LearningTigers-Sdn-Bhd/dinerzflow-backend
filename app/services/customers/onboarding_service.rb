@@ -206,9 +206,8 @@ module Customers
     def award_review_points(customer:, review:, first_review:)
       loyalty_service = Customers::LoyaltyPointsService.new(customer: customer)
 
-      loyalty_service.earn_points_once(
-        points: REVIEW_SUBMITTED_POINTS,
-        event: "review_submitted",
+      loyalty_service.trigger_action(
+        :review_submitted,
         source: review,
         note: "Review submitted",
         metadata: {
@@ -219,9 +218,8 @@ module Customers
 
       return unless first_review
 
-      loyalty_service.earn_points_once_ever(
-        points: FIRST_REVIEW_POINTS,
-        event: "first_review",
+      loyalty_service.trigger_action(
+        :first_review_bonus,
         note: "First review bonus",
         metadata: {
           "review_id" => review.id,
