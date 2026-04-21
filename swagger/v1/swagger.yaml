@@ -316,7 +316,7 @@ paths:
       schema:
         type: string
     get:
-      summary: Lists all features
+      summary: Lists all features with enabled state
       tags:
       - Restaurant Features
       security:
@@ -324,6 +324,29 @@ paths:
       responses:
         '200':
           description: features found
+    post:
+      summary: Creates or re-enables a feature
+      tags:
+      - Restaurant Features
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '201':
+          description: feature re-enabled idempotently
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                feature:
+                  type: object
+                  properties:
+                    feature:
+                      type: string
+                    config:
+                      type: object
   "/api/v1/restaurants/{restaurant_id}/features/{id}":
     parameters:
     - name: restaurant_id
@@ -345,11 +368,9 @@ paths:
       - Bearer: []
       responses:
         '200':
-          description: feature found
-        '404':
-          description: feature not found
+          description: missing feature returns disabled state
     patch:
-      summary: Updates/Enables a feature
+      summary: Updates a feature configuration
       tags:
       - Restaurant Features
       security:
@@ -358,6 +379,8 @@ paths:
       responses:
         '200':
           description: feature updated
+        '404':
+          description: feature not found
         '422':
           description: invalid config
       requestBody:
@@ -377,9 +400,15 @@ paths:
       - Restaurant Features
       security:
       - Bearer: []
+      parameters:
+      - name: wipe
+        in: query
+        required: false
+        schema:
+          type: boolean
       responses:
         '200':
-          description: feature disabled
+          description: feature disabled and wiped
   "/api/v1/restaurants":
     get:
       summary: Retrieves all restaurants
@@ -433,7 +462,7 @@ paths:
           type: integer
       responses:
         '200':
-          description: restaurants found
+          description: per_page is capped at max_limit
           content:
             application/json:
               schema:
@@ -1081,7 +1110,8 @@ paths:
       - name: date
         in: query
         format: date
-        description: Filter by date for derived status
+        description: Restaurant local business date (YYYY-MM-DD) used for derived
+          table status
         schema:
           type: string
       - name: shift
@@ -1180,6 +1210,7 @@ paths:
       - name: date
         in: query
         format: date
+        description: Restaurant local business date (YYYY-MM-DD)
         schema:
           type: string
       - name: section_id
@@ -1348,7 +1379,7 @@ paths:
         '201':
           description: voucher created
         '422':
-          description: invalid request
+          description: invalid datetime timezone format
       requestBody:
         content:
           application/json:
@@ -1583,7 +1614,7 @@ paths:
       - Bearer: []
       responses:
         '200':
-          description: endpoint found with voucher context
+          description: endpoint found with custom label context
         '404':
           description: endpoint not found
 servers:
@@ -1687,6 +1718,9 @@ components:
         description:
           type: string
           nullable: true
+        timezone:
+          type: string
+          example: Asia/Kuala_Lumpur
         active_status:
           type: boolean
         payment_status:
@@ -1714,6 +1748,9 @@ components:
           type: string
         restaurant[description]:
           type: string
+        restaurant[timezone]:
+          type: string
+          example: Asia/Kuala_Lumpur
         restaurant[active_status]:
           type: boolean
         restaurant[custom_labels_attributes]:
@@ -1806,10 +1843,12 @@ components:
           type: string
           format: date-time
           nullable: true
+          description: UTC ISO8601 timestamp with explicit offset (e.g. 2026-04-03T08:00:00Z)
         valid_until:
           type: string
           format: date-time
           nullable: true
+          description: UTC ISO8601 timestamp with explicit offset (e.g. 2026-04-30T15:59:59Z)
         is_limited:
           type: boolean
         count_limit:
@@ -1850,9 +1889,11 @@ components:
         voucher[valid_from]:
           type: string
           format: date-time
+          description: 'Required format: ISO8601 with timezone offset (Z or +/-HH:MM).'
         voucher[valid_until]:
           type: string
           format: date-time
+          description: 'Required format: ISO8601 with timezone offset (Z or +/-HH:MM).'
         voucher[is_limited]:
           type: boolean
         voucher[count_limit]:
@@ -1921,6 +1962,10 @@ components:
         age:
           type: integer
           nullable: true
+        birth_date:
+          type: string
+          format: date
+          nullable: true
         deleted_at:
           type: string
           format: date-time
@@ -1950,6 +1995,9 @@ components:
           - other
         customer[age]:
           type: integer
+        customer[birth_date]:
+          type: string
+          format: date
     custom_label:
       type: object
       properties:
@@ -2131,9 +2179,11 @@ components:
         start_time:
           type: string
           format: date-time
+          description: UTC ISO8601 timestamp with explicit offset (e.g. 2026-04-03T11:30:00Z)
         end_time:
           type: string
           format: date-time
+          description: UTC ISO8601 timestamp with explicit offset (e.g. 2026-04-03T13:00:00Z)
         status:
           type: string
           enum:
@@ -2174,9 +2224,12 @@ components:
         reservation[start_time]:
           type: string
           format: date-time
+          description: 'Required format: ISO8601 with timezone offset (Z or +/-HH:MM).'
         reservation[end_time]:
           type: string
           format: date-time
+          description: Response-calculated by server; if provided, must still be ISO8601
+            with timezone offset.
         reservation[status]:
           type: string
           enum:

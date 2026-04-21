@@ -2,6 +2,8 @@
 
 source "https://rubygems.org"
 
+ruby "4.0.2"
+
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
 gem "rails", "~> 8.1.2"
 # Use postgresql as the database for Active Record
@@ -76,9 +78,9 @@ gem "pagy", "~> 43.5"
 
 gem "prawn", "~> 2.4"
 
-gem "caxlsx", "~> 3.2"
+gem "caxlsx", "~> 4.4"
 
-gem "roo", "~> 2.10"
+gem "roo", "~> 3.0"
 
 gem "csv", "~> 3.3"
 
