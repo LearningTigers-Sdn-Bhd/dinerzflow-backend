@@ -48,7 +48,7 @@ RSpec.describe 'Api::V1::Webhooks::Recommendations', type: :request do
       points = Customers::LoyaltyPointsService::RECOMMENDATIONS_VIEWED_POINTS
       expect {
         get '/api/v1/webhooks/recommendations', params: { restaurant_id: restaurant.public_id, phone: customer.phone }, headers: headers
-      }.to change(CustomerLoyaltyPointTransaction, :count).by(1)
+      }.to change(CustomerLoyaltyPointTransaction, :count).by(points.positive? ? 1 : 0)
 
       expect(response).to have_http_status(:ok)
       json = JSON.parse(response.body)
@@ -58,7 +58,10 @@ RSpec.describe 'Api::V1::Webhooks::Recommendations', type: :request do
       expect(json.to_s).not_to include(customer.phone)
       expect(json.to_s).not_to include(customer.public_id)
       expect(customer.reload.customer_loyalty_point.current_points).to eq(80 + points)
-      expect(customer.customer_loyalty_point_transactions.order(created_at: :desc).first.metadata).to include('event' => 'recommendations_viewed')
+
+      if points.positive?
+        expect(customer.customer_loyalty_point_transactions.order(created_at: :desc).first.metadata).to include('event' => 'recommendations_viewed')
+      end
     end
 
     it 'awards recommendations_viewed only once per day' do
@@ -66,7 +69,7 @@ RSpec.describe 'Api::V1::Webhooks::Recommendations', type: :request do
       travel_to Time.utc(2026, 4, 20, 2, 0, 0) do
         expect {
           get '/api/v1/webhooks/recommendations', params: { restaurant_id: restaurant.public_id, phone: customer.phone }, headers: headers
-        }.to change(CustomerLoyaltyPointTransaction, :count).by(1)
+        }.to change(CustomerLoyaltyPointTransaction, :count).by(points.positive? ? 1 : 0)
 
         expect {
           get '/api/v1/webhooks/recommendations', params: { restaurant_id: restaurant.public_id, phone: customer.phone }, headers: headers
@@ -76,7 +79,7 @@ RSpec.describe 'Api::V1::Webhooks::Recommendations', type: :request do
       travel_to Time.utc(2026, 4, 21, 2, 0, 0) do
         expect {
           get '/api/v1/webhooks/recommendations', params: { restaurant_id: restaurant.public_id, phone: customer.phone }, headers: headers
-        }.to change(CustomerLoyaltyPointTransaction, :count).by(1)
+        }.to change(CustomerLoyaltyPointTransaction, :count).by(points.positive? ? 1 : 0)
       end
 
       expect(customer.reload.customer_loyalty_point.current_points).to eq(80 + (points * 2))

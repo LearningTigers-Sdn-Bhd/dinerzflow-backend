@@ -91,7 +91,7 @@ module Api
             # Eager-load associations to avoid N+1 in customer_payload
             scope = scope.includes(:customer_loyalty_point, :customer_review, customer_labels: :custom_label)
 
-            @pagy, @customers = pagy(scope, limit: params[:per_page] || 10)
+            @pagy, @customers = pagy(scope, page: pagination_params[:page], limit: pagination_params[:per_page] || 10)
 
             render_success(
               data: @customers.map { |c| customer_payload(c) },

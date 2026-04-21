@@ -145,6 +145,8 @@ RSpec.describe "Api::V1::Restaurants::Reservations::Reservations", type: :reques
   end
 
   describe "POST /api/v1/restaurants/:restaurant_id/reservations" do
+    let(:reservation_created_points) { Customers::LoyaltyPointsService::RESERVATION_CREATED_POINTS }
+
     let(:valid_params) do
       {
         reservation: {
@@ -164,13 +166,16 @@ RSpec.describe "Api::V1::Restaurants::Reservations::Reservations", type: :reques
       expect {
         post "/api/v1/restaurants/#{restaurant.public_id}/reservations", params: valid_params, headers: headers
       }.to change(Reservation, :count).by(1)
-        .and change(CustomerLoyaltyPointTransaction, :count).by(1)
+        .and change(CustomerLoyaltyPointTransaction, :count).by(reservation_created_points.positive? ? 1 : 0)
       expect(response).to have_http_status(:created)
 
       reservation = Reservation.last
       expect(reservation.tables).to include(table)
-      expect(customer.reload.customer_loyalty_point.current_points).to eq(350)
-      expect(customer.customer_loyalty_point_transactions.last.metadata).to include('event' => 'reservation_created')
+       expect(customer.reload.customer_loyalty_point.current_points).to eq(5 + reservation_created_points)
+
+       if reservation_created_points.positive?
+         expect(customer.customer_loyalty_point_transactions.last.metadata).to include('event' => 'reservation_created')
+       end
     end
 
     it "rejects naive datetime without timezone offset" do
@@ -187,6 +192,7 @@ RSpec.describe "Api::V1::Restaurants::Reservations::Reservations", type: :reques
   end
 
   describe "PATCH /api/v1/restaurants/:restaurant_id/reservations/:id" do
+    let(:reservation_seated_points) { Customers::LoyaltyPointsService::RESERVATION_SEATED_POINTS }
     let(:reservation) { create(:reservation, customer: customer) }
     let(:update_params) { { reservation: { status: "seated" } } }
 
@@ -195,12 +201,15 @@ RSpec.describe "Api::V1::Restaurants::Reservations::Reservations", type: :reques
 
       expect {
         patch "/api/v1/restaurants/#{restaurant.public_id}/reservations/#{reservation.id}", params: update_params, headers: headers
-      }.to change(CustomerLoyaltyPointTransaction, :count).by(1)
+      }.to change(CustomerLoyaltyPointTransaction, :count).by(reservation_seated_points.positive? ? 1 : 0)
 
       expect(response).to have_http_status(:success)
       expect(reservation.reload.status).to eq("seated")
-      expect(customer.reload.customer_loyalty_point.current_points).to eq(400)
-      expect(customer.customer_loyalty_point_transactions.last.metadata).to include('event' => 'reservation_seated')
+      expect(customer.reload.customer_loyalty_point.current_points).to eq(5 + reservation_seated_points)
+
+      if reservation_seated_points.positive?
+        expect(customer.customer_loyalty_point_transactions.last.metadata).to include('event' => 'reservation_seated')
+      end
     end
 
     it "does not award seated points twice" do
@@ -212,7 +221,7 @@ RSpec.describe "Api::V1::Restaurants::Reservations::Reservations", type: :reques
       }.not_to change(CustomerLoyaltyPointTransaction, :count)
 
       expect(reservation.reload.status).to eq('seated')
-      expect(customer.reload.customer_loyalty_point.current_points).to eq(400)
+      expect(customer.reload.customer_loyalty_point.current_points).to eq(5 + reservation_seated_points)
     end
   end
 

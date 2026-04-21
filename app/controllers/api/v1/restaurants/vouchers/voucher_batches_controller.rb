@@ -23,7 +23,7 @@ module Api
             scope = apply_sort(scope, permitted: %w[created_at updated_at event_message public_id])
 
             # Pagination
-            @pagy, @voucher_batches = pagy(scope, limit: params[:per_page] || 15)
+            @pagy, @voucher_batches = pagy(scope, page: pagination_params[:page], limit: pagination_params[:per_page] || 15)
 
             render_success(
               data: @voucher_batches.map { |vb| voucher_batch_payload(vb) },
