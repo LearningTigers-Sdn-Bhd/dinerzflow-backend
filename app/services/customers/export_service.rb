@@ -25,7 +25,7 @@ module Customers
       p.workbook.add_worksheet(name: "Customers") do |sheet|
         sheet.add_row headers
         @customers.each do |customer|
-          sheet.add_row customer_row(customer)
+          sheet.add_row customer_row(customer), types: xlsx_types
         end
       end
       p.to_stream.read
@@ -57,6 +57,10 @@ module Customers
       dynamic_data = @custom_labels.map { |cl| label_values[cl.id] }
 
       base_data + dynamic_data
+    end
+
+    def xlsx_types
+      [ :string, :string, :string, :string, :string, :string, :integer, :date ] + Array.new(@custom_labels.size, :string)
     end
   end
 end
