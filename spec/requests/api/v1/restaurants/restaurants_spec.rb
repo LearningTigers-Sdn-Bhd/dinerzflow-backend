@@ -36,6 +36,25 @@ RSpec.describe 'Api::V1::Restaurants::Restaurants', type: :request do
           expect(data.first).not_to have_key('custom_labels')
         end
       end
+
+      response '200', 'per_page is capped at max_limit' do
+        schema type: :object,
+               properties: {
+                 success: { type: :boolean },
+                 data: { type: :array, items: { '$ref' => '#/components/schemas/restaurant' } },
+                 meta: { type: :object }
+               }
+
+        let!(:records) { create_list(:restaurant, 101) }
+        let(:per_page) { 200 }
+
+        run_test! do |response|
+          json = JSON.parse(response.body)
+
+          expect(json.dig('meta', 'per_page')).to eq(100)
+          expect(json['data'].size).to eq(100)
+        end
+      end
     end
 
     post 'Creates a restaurant' do

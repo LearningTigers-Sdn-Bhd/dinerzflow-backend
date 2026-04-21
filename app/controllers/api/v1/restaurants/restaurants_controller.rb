@@ -39,7 +39,7 @@ module Api
           scope = scope.includes(:restaurant_users, :restaurant_features)
 
           # Pagination
-          @pagy, @restaurants = pagy(scope, limit: params[:per_page] || 10)
+          @pagy, @restaurants = pagy(scope, page: pagination_params[:page], limit: pagination_params[:per_page] || 10)
 
           render_success(
             data: @restaurants.map { |r| restaurant_payload(r, include_labels: false) },

@@ -42,7 +42,7 @@ module Api
           )
 
           # Pagination
-          @pagy, @assignments = pagy(scope, limit: params[:per_page] || 10)
+          @pagy, @assignments = pagy(scope, page: pagination_params[:page], limit: pagination_params[:per_page] || 10)
 
           render_success(
             data: @assignments.map { |a| assignment_payload(a) },

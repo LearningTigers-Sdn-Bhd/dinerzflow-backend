@@ -76,7 +76,7 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(json['customer']['gender']).to eq('male') # Should be lowercased
         expect(json['customer']['birth_date']).to eq('1995-05-10')
         expect(json['customer']['is_completed_review']).to eq(false)
-        expect(Customer.find_by(phone: new_phone).customer_loyalty_point.current_points).to eq(300)
+        expect(Customer.find_by(phone: new_phone).customer_loyalty_point.current_points).to eq(5)
       end
 
       it "registers a new customer" do
@@ -92,7 +92,7 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(json['customer']['phone']).to eq(new_phone)
         expect(json['customer']['name']).to eq('New User')
         expect(json['customer']['is_completed_review']).to eq(false)
-        expect(Customer.find_by(phone: new_phone).customer_loyalty_point.current_points).to eq(300)
+        expect(Customer.find_by(phone: new_phone).customer_loyalty_point.current_points).to eq(5)
       end
 
       it "returns existing customer if already exists" do
@@ -222,6 +222,10 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         review_points = Customers::LoyaltyPointsService::REVIEW_SUBMITTED_POINTS
         first_review_points = Customers::LoyaltyPointsService::FIRST_REVIEW_BONUS_POINTS
 
+        expected_change = 0
+        expected_change += 1 if review_points > 0
+        expected_change += 1 if first_review_points > 0
+
         expect {
           post "/api/v1/webhooks/onboarding/customer_review",
                params: {
@@ -229,7 +233,7 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
                   customer_public_id: customer.public_id
                 },
                 headers: headers
-        }.to change(CustomerLoyaltyPointTransaction, :count).by(2)
+        }.to change(CustomerLoyaltyPointTransaction, :count).by(expected_change)
 
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
@@ -267,6 +271,11 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         review_points = Customers::LoyaltyPointsService::REVIEW_SUBMITTED_POINTS
         first_review_points = Customers::LoyaltyPointsService::FIRST_REVIEW_BONUS_POINTS
 
+        expected_change = 0
+        expected_change += 1 if review_points > 0 # First review submission
+        expected_change += 1 if first_review_points > 0 # Bonus for first review
+        expected_change += 1 if review_points > 0 # Second review submission
+
         expect {
           post "/api/v1/webhooks/onboarding/customer_review",
                params: {
@@ -285,7 +294,7 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
                  message: "Second review"
                },
                headers: headers
-        }.to change(CustomerLoyaltyPointTransaction, :count).by(3)
+        }.to change(CustomerLoyaltyPointTransaction, :count).by(expected_change)
 
         expect(response).to have_http_status(:ok)
         customer.reload

@@ -13,7 +13,7 @@ module Api
 
             scope = @customer.customer_logs.order(created_at: :desc)
 
-            @pagy, @logs = pagy(scope, limit: params[:per_page] || 10)
+            @pagy, @logs = pagy(scope, page: pagination_params[:page], limit: pagination_params[:per_page] || 10)
 
             render_success(
               data: @logs.map { |log| customer_log_payload(log) },

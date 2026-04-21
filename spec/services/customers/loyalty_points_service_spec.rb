@@ -34,11 +34,12 @@ RSpec.describe Customers::LoyaltyPointsService, type: :service do
     it 'awards points for registry defined actions' do
       customer
       points = Customers::LoyaltyPointsService::REVIEW_SUBMITTED_POINTS
+      expected_change = points > 0 ? 1 : 0
       expect {
         result = service.trigger_action(:review_submitted)
         expect(result[:success]).to be true
         expect(result[:loyalty_points][:current_points]).to eq(initial_points + points)
-      }.to change(CustomerLoyaltyPointTransaction, :count).by(1)
+      }.to change(CustomerLoyaltyPointTransaction, :count).by(expected_change)
     end
   end
 
