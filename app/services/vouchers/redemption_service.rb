@@ -58,6 +58,19 @@ module Vouchers
         )
 
         if redemption.save
+          points = redemption.final_transaction_amount.to_i
+          Customers::LoyaltyPointsService.new(customer: cv.customer).earn_points_once(
+            points: points,
+            event: "voucher_redeemed",
+            source: redemption,
+            note: "Voucher redeemed",
+            metadata: {
+              "customer_voucher_id" => cv.id,
+              "voucher_id" => cv.voucher_id,
+              "redemption_id" => redemption.id
+            }
+          )
+
           { success: true, message: "Redemption successful. Remaining: #{cv.available_redemptions}" }
         else
           { success: false, message: redemption.errors.full_messages.to_sentence }

@@ -11,7 +11,7 @@ module Api
           authorize @restaurant, policy_class: ::Restaurants::OutboundWebhookPolicy
 
           webhooks = @restaurant.outbound_webhooks.index_by(&:feature)
-          enabled_features = @restaurant.restaurant_features.pluck(:feature)
+          enabled_features = @restaurant.enabled_restaurant_features.pluck(:feature)
 
           data = OutboundWebhook.features.keys.reject do |feature|
             feature == "table_reservation" && !enabled_features.include?("table_reservation")

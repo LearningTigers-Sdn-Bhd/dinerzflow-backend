@@ -11,6 +11,14 @@ module Webhooks
         example: "50 | rest-abc123"
       }.freeze
 
+      PHONE_QUERY_PARAM = {
+        name: "phone",
+        type: "string",
+        required: false,
+        description: "Optional customer phone number used internally for future loyalty-aware recommendation handling. The response does not expose customer data.",
+        example: "+60123456789"
+      }.freeze
+
       ENDPOINTS = [
         {
           slug: "recommendations-list",
@@ -21,7 +29,7 @@ module Webhooks
           method: "GET",
           path: "/api/v1/webhooks/recommendations",
           payload_example: nil,
-          query_params: [ RESTAURANT_ID_QUERY_PARAM ],
+          query_params: [ RESTAURANT_ID_QUERY_PARAM, PHONE_QUERY_PARAM ],
           response_scenarios: [
             {
               label: "Success (Image)",

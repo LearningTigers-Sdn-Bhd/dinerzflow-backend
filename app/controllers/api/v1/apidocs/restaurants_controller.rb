@@ -22,7 +22,7 @@ module Api
             public_id: restaurant.public_id,
             name: restaurant.name,
             slug: restaurant.slug,
-            features: restaurant.restaurant_features.map { |rf| { feature: rf.feature } }
+            features: restaurant.enabled_restaurant_features.map { |rf| { feature: rf.feature } }
           }
         end
       end

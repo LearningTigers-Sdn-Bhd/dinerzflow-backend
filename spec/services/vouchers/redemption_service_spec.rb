@@ -58,17 +58,26 @@ RSpec.describe Vouchers::RedemptionService, type: :service do
   describe '#redeem' do
     context 'when redemption is valid' do
       it 'creates a redemption record by public_id' do
+        initial = Customers::LoyaltyPointsService::ACCOUNT_CREATED_POINTS
         expect {
-          result = subject.redeem(identifier: cv.public_id)
+          result = subject.redeem(identifier: cv.public_id, final_amount: 100)
           expect(result[:success]).to be true
         }.to change(CustomerVoucherRedemption, :count).by(1)
+          .and change(CustomerLoyaltyPointTransaction, :count).by(1)
+
+        expect(customer.reload.customer_loyalty_point.current_points).to eq(initial + 100)
+        expect(customer.customer_loyalty_point_transactions.last.metadata).to include('event' => 'voucher_redeemed')
       end
 
       it 'creates a redemption record by code' do
+        initial = Customers::LoyaltyPointsService::ACCOUNT_CREATED_POINTS
         expect {
-          result = subject.redeem(identifier: cv.code)
+          result = subject.redeem(identifier: cv.code, final_amount: 50)
           expect(result[:success]).to be true
         }.to change(CustomerVoucherRedemption, :count).by(1)
+          .and change(CustomerLoyaltyPointTransaction, :count).by(1)
+
+        expect(customer.reload.customer_loyalty_point.current_points).to eq(initial + 50)
       end
     end
 
@@ -81,6 +90,7 @@ RSpec.describe Vouchers::RedemptionService, type: :service do
         result = subject.redeem(identifier: cv.public_id)
         expect(result[:success]).to be false
         expect(result[:message]).to eq("Maximum redemptions reached.")
+        expect(customer.customer_loyalty_point_transactions.pluck(:metadata)).not_to include(include('event' => 'voucher_redeemed'))
       end
     end
   end

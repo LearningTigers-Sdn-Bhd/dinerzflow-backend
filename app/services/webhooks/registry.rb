@@ -23,7 +23,7 @@ module Webhooks
     end
 
     def self.endpoints(restaurant: nil)
-      enabled_features = restaurant&.restaurant_features&.pluck(:feature) || []
+      enabled_features = restaurant&.enabled_restaurant_features&.pluck(:feature) || []
 
       active_definitions(enabled_features).flat_map { |mod| mod::ENDPOINTS }
     end
