@@ -54,7 +54,8 @@ module Webhooks
           name: "Register Customer",
           description: "Creates a new customer record (or returns the existing one).",
           category: "onboarding",
-          selection_mode: "none",
+          selection_mode: "multi",
+          context_key: :custom_labels,
           method: "POST",
           path: "/api/v1/webhooks/onboarding/register",
           payload_example: {
@@ -63,9 +64,14 @@ module Webhooks
             name: "string (optional, defaults to 'New Guest')",
             email: "string (optional)",
             age: "integer (optional, 1-99)",
-            gender: "string (optional, male|female|other)"
+            gender: "string (optional, male|female|other)",
+            birth_date: "string (optional, format YYYY-MM-DD)",
+            labels: {
+              "favorite-dish": "string (optional)",
+              "birthday-month": "string (optional)"
+            }
           },
-          optional_fields: [ "name", "email", "age", "gender" ],
+          optional_fields: [ "name", "email", "age", "gender", "birth_date", "labels" ],
           response_scenarios: [
             {
               label: "Success (Registered)",
@@ -75,14 +81,24 @@ module Webhooks
                 customer: {
                   public_id: "cust_123",
                   name: "John Doe",
-                  phone: "+1234567890",
-                  email: "john@example.com",
-                  age: 25,
-                  gender: "male",
-                  is_completed_review: false
+                    phone: "+1234567890",
+                    email: "john@example.com",
+                    age: 25,
+                    gender: "male",
+                    birth_date: "1999-12-31",
+                    is_completed_review: false,
+                    labels: [
+                      {
+                        id: 1,
+                        custom_label_id: 1,
+                        label: "Favorite Dish",
+                        payload: "favorite-dish",
+                        value: "Pizza"
+                      }
+                    ]
+                  }
                 }
-              }
-            },
+              },
             {
               label: "Unauthorized",
               body: { error: "Invalid or expired API key" }

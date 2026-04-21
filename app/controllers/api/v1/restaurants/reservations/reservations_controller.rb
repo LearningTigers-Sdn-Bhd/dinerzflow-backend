@@ -6,6 +6,7 @@ module Api
       module Reservations
         class ReservationsController < BaseController
           include ShiftHelpers
+
           before_action :set_reservation, only: [ :show, :update, :destroy, :extend_duration ]
           before_action :set_reservation_config, only: [ :index, :create, :update ]
 
@@ -92,6 +93,7 @@ module Api
             end
 
             if @reservation.save
+              award_reservation_points(@reservation, :reservation_created, note: "Reservation created")
               render_success(data: reservation_payload(@reservation), status: :created)
             else
               render_error(errors: @reservation.errors.full_messages)
@@ -136,8 +138,13 @@ module Api
 
             attrs = reservation_params.to_h.symbolize_keys
             attrs[:end_time] = @config.calculate_end_time(attrs[:start_time]) if attrs[:start_time].present?
+            previous_status = @reservation.status
 
             if @reservation.update(attrs)
+              if previous_status != "seated" && @reservation.seated?
+                award_reservation_points(@reservation, :reservation_seated, note: "Reservation seated")
+              end
+
               render_success(data: reservation_payload(@reservation))
             else
               render_error(errors: @reservation.errors.full_messages)
@@ -210,8 +217,17 @@ module Api
           end
 
           def set_reservation_config
-            @config = @restaurant.restaurant_features.find_by(feature: :table_reservation)&.feature_config ||
+            @config = @restaurant.enabled_restaurant_features.find_by(feature: :table_reservation)&.feature_config ||
                       Features::TableReservationConfig.new({})
+          end
+
+          def award_reservation_points(reservation, event_action, note:)
+            ::Customers::LoyaltyPointsService.new(customer: reservation.customer).trigger_action(
+              event_action,
+              source: reservation,
+              note: note,
+              metadata: { "reservation_id" => reservation.id }
+            )
           end
         end
       end

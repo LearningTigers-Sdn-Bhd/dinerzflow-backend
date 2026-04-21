@@ -43,9 +43,9 @@ RSpec.describe Restaurants::OverviewService do
       expect(result[:metrics][:new_customers]).to eq(1)
 
       activity = result[:recent_activity]
-      expect(activity.size).to eq(2)
+      expect(activity.size).to eq(3)
       expect(activity.first[:timestamp]).to be > activity.last[:timestamp]
-      expect(activity.map { |a| a[:type] }).to contain_exactly("customer_log", "voucher_redemption")
+      expect(activity.map { |a| a[:type] }).to contain_exactly("customer_log", "voucher_redemption", "customer_log")
     end
   end
 end

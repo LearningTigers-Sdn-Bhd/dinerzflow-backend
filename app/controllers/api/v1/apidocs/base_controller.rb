@@ -19,7 +19,7 @@ module Api
         end
 
         def ensure_api_docs_exposed!
-          feature = @restaurant.restaurant_features.find_by(feature: "expose_api_docs")
+          feature = @restaurant.enabled_restaurant_features.find_by(feature: "expose_api_docs")
           return if feature.present?
 
           render_error(errors: [ "API documentation is not exposed for this restaurant" ], status: :forbidden)

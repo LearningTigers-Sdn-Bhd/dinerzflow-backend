@@ -159,13 +159,18 @@ RSpec.describe "Api::V1::Restaurants::Reservations::Reservations", type: :reques
     end
 
     it "creates a new reservation and assigns tables" do
+      customer
+
       expect {
         post "/api/v1/restaurants/#{restaurant.public_id}/reservations", params: valid_params, headers: headers
       }.to change(Reservation, :count).by(1)
+        .and change(CustomerLoyaltyPointTransaction, :count).by(1)
       expect(response).to have_http_status(:created)
 
       reservation = Reservation.last
       expect(reservation.tables).to include(table)
+      expect(customer.reload.customer_loyalty_point.current_points).to eq(350)
+      expect(customer.customer_loyalty_point_transactions.last.metadata).to include('event' => 'reservation_created')
     end
 
     it "rejects naive datetime without timezone offset" do
@@ -186,9 +191,28 @@ RSpec.describe "Api::V1::Restaurants::Reservations::Reservations", type: :reques
     let(:update_params) { { reservation: { status: "seated" } } }
 
     it "updates the reservation status" do
-      patch "/api/v1/restaurants/#{restaurant.public_id}/reservations/#{reservation.id}", params: update_params, headers: headers
+      reservation
+
+      expect {
+        patch "/api/v1/restaurants/#{restaurant.public_id}/reservations/#{reservation.id}", params: update_params, headers: headers
+      }.to change(CustomerLoyaltyPointTransaction, :count).by(1)
+
       expect(response).to have_http_status(:success)
       expect(reservation.reload.status).to eq("seated")
+      expect(customer.reload.customer_loyalty_point.current_points).to eq(400)
+      expect(customer.customer_loyalty_point_transactions.last.metadata).to include('event' => 'reservation_seated')
+    end
+
+    it "does not award seated points twice" do
+      patch "/api/v1/restaurants/#{restaurant.public_id}/reservations/#{reservation.id}", params: update_params, headers: headers
+      expect(response).to have_http_status(:success)
+
+      expect {
+        patch "/api/v1/restaurants/#{restaurant.public_id}/reservations/#{reservation.id}", params: { reservation: { notes: 'Window seat' } }, headers: headers
+      }.not_to change(CustomerLoyaltyPointTransaction, :count)
+
+      expect(reservation.reload.status).to eq('seated')
+      expect(customer.reload.customer_loyalty_point.current_points).to eq(400)
     end
   end
 

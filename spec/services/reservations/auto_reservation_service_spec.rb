@@ -56,9 +56,14 @@ RSpec.describe AutoReservationService, type: :service do
 
       it 'uses the existing customer and does not change their name' do
         result = subject.auto_book(customer_params: minimal_customer_params, reservation_params: reservation_params)
+        puts "DEBUG MESSAGE: #{result[:message]}" if !result[:success]
         expect(result[:success]).to be true
         expect(result[:reservation].customer).to eq(existing_customer)
         expect(existing_customer.reload.name).to eq('Original Name')
+
+        initial = Customers::LoyaltyPointsService::ACCOUNT_CREATED_POINTS
+        res_points = Customers::LoyaltyPointsService::RESERVATION_CREATED_POINTS
+        expect(existing_customer.customer_loyalty_point.current_points).to eq(initial + res_points)
       end
     end
 
@@ -70,6 +75,10 @@ RSpec.describe AutoReservationService, type: :service do
           subject.auto_book(customer_params: no_name_params, reservation_params: reservation_params)
         }.to change(Customer, :count).by(1)
         expect(Customer.last.name).to eq('New Guest')
+
+        initial = Customers::LoyaltyPointsService::ACCOUNT_CREATED_POINTS
+        res_points = Customers::LoyaltyPointsService::RESERVATION_CREATED_POINTS
+        expect(Customer.last.customer_loyalty_point.current_points).to eq(initial + res_points)
       end
     end
 
@@ -80,6 +89,10 @@ RSpec.describe AutoReservationService, type: :service do
         expect(result[:reservation].tables).to include(table1)
         expect(result[:reservation].start_time.hour).to eq(11) # Should pick the first slot of lunch
         expect(result[:message]).to match(/successful/)
+
+        initial = Customers::LoyaltyPointsService::ACCOUNT_CREATED_POINTS
+        res_points = Customers::LoyaltyPointsService::RESERVATION_CREATED_POINTS
+        expect(result[:reservation].customer.customer_loyalty_point.current_points).to eq(initial + res_points)
       end
     end
 

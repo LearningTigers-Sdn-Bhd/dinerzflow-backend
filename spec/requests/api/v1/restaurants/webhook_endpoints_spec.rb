@@ -63,6 +63,24 @@ RSpec.describe 'Api::V1::Restaurants::WebhookEndpoints', type: :request do
         end
       end
 
+      response '200', 'endpoint found with custom label context' do
+        let(:slug) { 'onboarding-register' }
+        let!(:custom_label) { create(:custom_label, restaurant: restaurant, label: 'Favorite Dish') }
+
+        run_test! do |response|
+          json = JSON.parse(response.body)
+          expect(json["data"]["slug"]).to eq(slug)
+          expect(json["data"]["selection_mode"]).to eq("multi")
+          expect(json["data"]["context"]["custom_labels"]).to include(
+            include(
+              "public_id" => custom_label.payload,
+              "name" => custom_label.label,
+              "description" => custom_label.payload
+            )
+          )
+        end
+      end
+
       response '404', 'endpoint not found' do
         let(:slug) { 'non-existent' }
         run_test!

@@ -3,6 +3,8 @@
 require 'rails_helper'
 
 RSpec.describe 'Api::V1::Webhooks::Recommendations', type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+
   let(:restaurant) { create(:restaurant) }
   let(:api_key) { create(:api_key) } # Ensure an api_key exists for auth
   let(:headers) { { 'Authorization' => "Bearer #{api_key.raw_token}" } }
@@ -10,6 +12,16 @@ RSpec.describe 'Api::V1::Webhooks::Recommendations', type: :request do
   describe 'GET /api/v1/webhooks/recommendations' do
     let!(:first_recommendation) { create(:restaurant_recommendation, restaurant: restaurant) }
     let!(:second_recommendation) { create(:restaurant_recommendation, restaurant: restaurant) }
+    let!(:customer) { create(:customer, restaurant: restaurant, phone: '+60123456789') }
+
+    before do
+      customer.customer_loyalty_point.update!(
+        current_points: 80,
+        lifetime_earned_points: 80,
+        lifetime_redeemed_points: 0,
+        lifetime_expired_points: 0
+      )
+    end
 
     it 'returns recommendations for a restaurant by public_id in restaurant_id param' do
       get '/api/v1/webhooks/recommendations', params: { restaurant_id: restaurant.public_id }, headers: headers
@@ -30,6 +42,54 @@ RSpec.describe 'Api::V1::Webhooks::Recommendations', type: :request do
       json = JSON.parse(response.body)
       expect(json['success']).to be true
       expect(json['data'].length).to eq(2)
+    end
+
+    it 'accepts phone for internal customer lookup without exposing customer data' do
+      points = Customers::LoyaltyPointsService::RECOMMENDATIONS_VIEWED_POINTS
+      expect {
+        get '/api/v1/webhooks/recommendations', params: { restaurant_id: restaurant.public_id, phone: customer.phone }, headers: headers
+      }.to change(CustomerLoyaltyPointTransaction, :count).by(1)
+
+      expect(response).to have_http_status(:ok)
+      json = JSON.parse(response.body)
+      expect(json['success']).to be true
+      expect(json['data'].length).to eq(2)
+      expect(json).not_to have_key('customer')
+      expect(json.to_s).not_to include(customer.phone)
+      expect(json.to_s).not_to include(customer.public_id)
+      expect(customer.reload.customer_loyalty_point.current_points).to eq(80 + points)
+      expect(customer.customer_loyalty_point_transactions.order(created_at: :desc).first.metadata).to include('event' => 'recommendations_viewed')
+    end
+
+    it 'awards recommendations_viewed only once per day' do
+      points = Customers::LoyaltyPointsService::RECOMMENDATIONS_VIEWED_POINTS
+      travel_to Time.utc(2026, 4, 20, 2, 0, 0) do
+        expect {
+          get '/api/v1/webhooks/recommendations', params: { restaurant_id: restaurant.public_id, phone: customer.phone }, headers: headers
+        }.to change(CustomerLoyaltyPointTransaction, :count).by(1)
+
+        expect {
+          get '/api/v1/webhooks/recommendations', params: { restaurant_id: restaurant.public_id, phone: customer.phone }, headers: headers
+        }.not_to change(CustomerLoyaltyPointTransaction, :count)
+      end
+
+      travel_to Time.utc(2026, 4, 21, 2, 0, 0) do
+        expect {
+          get '/api/v1/webhooks/recommendations', params: { restaurant_id: restaurant.public_id, phone: customer.phone }, headers: headers
+        }.to change(CustomerLoyaltyPointTransaction, :count).by(1)
+      end
+
+      expect(customer.reload.customer_loyalty_point.current_points).to eq(80 + (points * 2))
+    end
+
+    it 'ignores unknown phone values and still returns recommendations' do
+      get '/api/v1/webhooks/recommendations', params: { restaurant_id: restaurant.public_id, phone: '+60999999999' }, headers: headers
+
+      expect(response).to have_http_status(:ok)
+      json = JSON.parse(response.body)
+      expect(json['success']).to be true
+      expect(json['data'].length).to eq(2)
+      expect(json).not_to have_key('customer')
     end
 
     it 'returns 404 when restaurant is not found' do

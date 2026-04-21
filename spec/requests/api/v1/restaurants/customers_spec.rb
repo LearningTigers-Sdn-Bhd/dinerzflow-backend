@@ -45,6 +45,7 @@ RSpec.describe 'Api::V1::Restaurants::Customers', type: :request do
         json = JSON.parse(response.body)
         expect(json['success']).to be true
         expect(json['data'].length).to eq(3)
+        expect(json['data'].first).to have_key('current_loyalty_points')
       end
 
       it 'returns archived customers with status=archived' do
@@ -117,6 +118,7 @@ RSpec.describe 'Api::V1::Restaurants::Customers', type: :request do
         json = JSON.parse(response.body)
         expect(json['data']['public_id']).to eq(customer.public_id)
         expect(json['data']).to have_key('labels')
+        expect(json['data']['current_loyalty_points']).to eq(customer.customer_loyalty_point.current_points)
       end
     end
 
@@ -187,6 +189,105 @@ RSpec.describe 'Api::V1::Restaurants::Customers', type: :request do
           headers: auth_header(super_admin)
 
       expect(response).to have_http_status(:not_found)
+    end
+  end
+
+  describe 'GET /api/v1/restaurants/:restaurant_id/customers/:customer_id/customer_loyalty_points' do
+    let!(:customer) { create(:customer, restaurant: restaurant) }
+
+    context 'as super_admin' do
+      it 'returns loyalty summary and transactions ordered newest first' do
+        customer.customer_loyalty_point.update!(
+          current_points: 440,
+          lifetime_earned_points: 600,
+          lifetime_redeemed_points: 120,
+          lifetime_expired_points: 40
+        )
+
+        older_transaction = create(
+          :customer_loyalty_point_transaction,
+          customer: customer,
+          transaction_type: 'earned',
+          points: 50,
+          note: 'Reservation created',
+          metadata: { event: 'reservation_created' },
+          created_at: 1.hour.from_now
+        )
+        newer_transaction = create(
+          :customer_loyalty_point_transaction,
+          customer: customer,
+          transaction_type: 'redeemed',
+          points: 100,
+          note: 'Voucher redeemed',
+          metadata: { event: 'voucher_redeemed' },
+          created_at: 2.hours.from_now
+        )
+
+        get "/api/v1/restaurants/#{restaurant_id}/customers/#{customer.public_id}/customer_loyalty_points",
+            headers: auth_header(super_admin)
+
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+
+        expect(json['success']).to be true
+        expect(json['data']['summary']).to eq(
+          {
+            'current_points' => 440,
+            'lifetime_earned_points' => 600,
+            'lifetime_redeemed_points' => 120,
+            'lifetime_expired_points' => 40
+          }
+        )
+        expect(json['data']['transactions'].first(2).map { |transaction| transaction['id'] }).to eq(
+          [ newer_transaction.id, older_transaction.id ]
+        )
+        expect(json['data']['transactions'].first).to include(
+          'reference_id' => newer_transaction.reference_id,
+          'transaction_type' => 'redeemed',
+          'points' => 100,
+          'note' => 'Voucher redeemed',
+          'metadata' => include('event' => 'voucher_redeemed')
+        )
+      end
+
+      it 'returns zero summary and empty transactions when no loyalty rows exist' do
+        customer.customer_loyalty_point_transactions.delete_all
+        customer.customer_loyalty_point&.delete
+
+        get "/api/v1/restaurants/#{restaurant_id}/customers/#{customer.public_id}/customer_loyalty_points",
+            headers: auth_header(super_admin)
+
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+
+        expect(json['data']['summary']).to eq(
+          {
+            'current_points' => 0,
+            'lifetime_earned_points' => 0,
+            'lifetime_redeemed_points' => 0,
+            'lifetime_expired_points' => 0
+          }
+        )
+        expect(json['data']['transactions']).to eq([])
+      end
+    end
+
+    context 'as restaurant member' do
+      it 'returns customer loyalty points' do
+        get "/api/v1/restaurants/#{restaurant_id}/customers/#{customer.public_id}/customer_loyalty_points",
+            headers: auth_header(member_user)
+
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
+    context 'with invalid customer id' do
+      it 'returns 404' do
+        get "/api/v1/restaurants/#{restaurant_id}/customers/nonexistent/customer_loyalty_points",
+            headers: auth_header(super_admin)
+
+        expect(response).to have_http_status(:not_found)
+      end
     end
   end
 

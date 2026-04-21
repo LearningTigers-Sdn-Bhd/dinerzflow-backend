@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_18_080810) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_21_000100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -62,6 +62,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_18_080810) do
     t.string "payload", null: false
     t.bigint "restaurant_id", null: false
     t.datetime "updated_at", null: false
+    t.index ["restaurant_id", "payload"], name: "index_custom_labels_on_restaurant_id_and_payload", unique: true
     t.index ["restaurant_id"], name: "index_custom_labels_on_restaurant_id"
   end
 
@@ -84,6 +85,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_18_080810) do
     t.index ["customer_id"], name: "index_customer_logs_on_customer_id"
   end
 
+  create_table "customer_loyalty_point_transactions", force: :cascade do |t|
+    t.datetime "created_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
+    t.bigint "customer_id", null: false
+    t.jsonb "metadata", default: {}, null: false
+    t.text "note"
+    t.integer "points", null: false
+    t.string "reference_id", null: false
+    t.bigint "source_id"
+    t.string "source_type"
+    t.string "transaction_type", null: false
+    t.index ["customer_id"], name: "index_customer_loyalty_point_transactions_on_customer_id"
+    t.index ["reference_id"], name: "index_customer_loyalty_point_transactions_on_reference_id", unique: true
+    t.index ["source_type", "source_id"], name: "index_customer_loyalty_point_transactions_on_source"
+    t.index ["transaction_type"], name: "index_customer_loyalty_point_transactions_on_transaction_type"
+  end
+
+  create_table "customer_loyalty_points", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "current_points", default: 0, null: false
+    t.bigint "customer_id", null: false
+    t.integer "lifetime_earned_points", default: 0, null: false
+    t.integer "lifetime_expired_points", default: 0, null: false
+    t.integer "lifetime_redeemed_points", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.index ["customer_id"], name: "index_customer_loyalty_points_on_customer_id", unique: true
+  end
+
   create_table "customer_reviews", force: :cascade do |t|
     t.datetime "completed_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
     t.datetime "created_at", null: false
@@ -95,6 +123,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_18_080810) do
     t.index ["customer_id", "completed_at", "created_at"], name: "idx_customer_reviews_customer_and_timestamps"
     t.index ["customer_id"], name: "index_customer_reviews_on_customer_id"
     t.check_constraint "star IS NULL OR star >= 1 AND star <= 5", name: "customer_reviews_star_range"
+  end
+
+  create_table "customer_spreadsheet_exports", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "filename"
+    t.bigint "restaurant_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["restaurant_id"], name: "index_customer_spreadsheet_exports_on_restaurant_id"
   end
 
   create_table "customer_voucher_redemptions", force: :cascade do |t|
@@ -128,6 +164,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_18_080810) do
 
   create_table "customers", force: :cascade do |t|
     t.integer "age"
+    t.date "birth_date"
     t.datetime "created_at", null: false
     t.datetime "deleted_at"
     t.string "email"
@@ -178,6 +215,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_18_080810) do
     t.jsonb "config", default: {}, null: false
     t.datetime "created_at", null: false
     t.integer "feature", null: false
+    t.boolean "is_enabled", default: true, null: false
     t.bigint "restaurant_id", null: false
     t.datetime "updated_at", null: false
     t.index ["restaurant_id", "feature"], name: "index_restaurant_features_on_restaurant_id_and_feature", unique: true
@@ -342,7 +380,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_18_080810) do
   add_foreign_key "customer_labels", "custom_labels"
   add_foreign_key "customer_labels", "customers"
   add_foreign_key "customer_logs", "customers"
+  add_foreign_key "customer_loyalty_point_transactions", "customers"
+  add_foreign_key "customer_loyalty_points", "customers"
   add_foreign_key "customer_reviews", "customers", on_delete: :cascade
+  add_foreign_key "customer_spreadsheet_exports", "restaurants"
   add_foreign_key "customer_voucher_redemptions", "customer_vouchers"
   add_foreign_key "customer_voucher_redemptions", "users", column: "redeemer_id"
   add_foreign_key "customer_vouchers", "customers"
