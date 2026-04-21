@@ -67,6 +67,28 @@ RSpec.describe 'Api::V1::Restaurants::Restaurants', type: :request do
         run_test!
       end
 
+      response '422', 'duplicate custom label payloads within a restaurant' do
+        let(:restaurant) do
+          {
+            restaurant: {
+              name: 'Duplicate Labels',
+              slug: 'duplicate-labels',
+              custom_labels_attributes: [
+                { label: 'Favorite Dish' },
+                { label: 'Favorite-Dish' }
+              ]
+            }
+          }
+        end
+
+        run_test! do |response|
+          json = JSON.parse(response.body)
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(json['success']).to eq(false)
+          expect(json['errors']).to include(a_string_matching(/payload has already been taken/i))
+        end
+      end
+
       response '422', 'invalid request' do
         let(:restaurant) { { restaurant: { name: '' } } }
         run_test!

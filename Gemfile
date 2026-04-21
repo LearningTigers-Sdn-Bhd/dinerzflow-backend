@@ -76,4 +76,10 @@ gem "pagy", "~> 43.2"
 
 gem "prawn", "~> 2.4"
 
+gem "caxlsx", "~> 3.2"
+
+gem "roo", "~> 2.10"
+
+gem "csv", "~> 3.3"
+
 gem "matrix", "~> 0.4.3"

@@ -15,7 +15,7 @@ Rails.application.routes.draw do
             post :bulk_restore
             delete :bulk_force_delete
           end
-          resources :restaurant_features, path: :features, only: [ :index, :show, :update, :destroy ]
+          resources :restaurant_features, path: :features, only: [ :index, :show, :create, :update, :destroy ]
           resources :webhook_endpoints, only: [ :index, :show ], param: :slug
           resources :outbound_endpoints, only: [ :index ] do
             patch :update, on: :collection
@@ -57,6 +57,10 @@ Rails.application.routes.draw do
               post :bulk_archive
               post :bulk_restore
               delete :bulk_force_delete
+              resources :export_spreadsheets, only: [ :index, :create, :show ]
+              resource :import_spreadsheets, only: [ :create ] do
+                post :validate
+              end
             end
             member do
               patch :restore
@@ -65,6 +69,7 @@ Rails.application.routes.draw do
               delete :remove_label
             end
             resources :customer_logs, only: [ :index, :create ]
+            resources :customer_loyalty_points, only: [ :index ]
             resources :customer_reviews, only: [ :index, :show ]
           end
 

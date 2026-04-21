@@ -3,10 +3,14 @@
 class RestaurantFeature < ApplicationRecord
   belongs_to :restaurant
 
+  scope :enabled, -> { where(is_enabled: true) }
+  scope :disabled, -> { where(is_enabled: false) }
+
   enum :feature, {
     table_reservation: 0,
     surprise_mechanics: 1,
-    expose_api_docs: 2
+    expose_api_docs: 2,
+    pos_system_integration: 3
   }
 
   validates :feature, presence: true, uniqueness: { scope: :restaurant_id }
@@ -23,6 +27,10 @@ class RestaurantFeature < ApplicationRecord
                           # We can return a simple OpenStruct or the raw config
                           OpenStruct.new(config || {})
     end
+  end
+
+  def enabled?
+    is_enabled
   end
 
   private

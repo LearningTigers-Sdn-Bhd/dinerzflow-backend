@@ -7,9 +7,10 @@ class CustomLabel < ApplicationRecord
   has_many :customer_labels, dependent: :destroy
 
   validates :label, presence: true
+  validates :payload, uniqueness: { scope: :restaurant_id }
   validate :restaurant_custom_labels_limit, on: :create
 
-  slugify :label, target_column: :payload, uniqueness: true
+  slugify :label, target_column: :payload, uniqueness: false
 
   private
 

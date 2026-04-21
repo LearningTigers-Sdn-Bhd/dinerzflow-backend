@@ -51,44 +51,57 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
     end
 
     describe "POST /api/v1/webhooks/onboarding/register" do
-      it "registers a new customer with age and gender" do
+      let!(:favorite_dish_label) { create(:custom_label, restaurant: restaurant, label: 'Favorite Dish') }
+      let!(:birthday_month_label) { create(:custom_label, restaurant: restaurant, label: 'Birthday Month') }
+
+      it "registers a new customer with age, gender, and birth date" do
         new_phone = '5555551234'
-        post "/api/v1/webhooks/onboarding/register",
-             params: {
-               restaurant_public_id: restaurant_public_id,
-               phone: new_phone,
-               name: 'Profile User',
-               age: 30,
-               gender: 'MALE'
-             },
-             headers: headers
+        expect {
+          post "/api/v1/webhooks/onboarding/register",
+               params: {
+                 restaurant_public_id: restaurant_public_id,
+                 phone: new_phone,
+                 name: 'Profile User',
+                 age: 30,
+                 gender: 'MALE',
+                 birth_date: '1995-05-10'
+               },
+               headers: headers
+        }.to change(CustomerLoyaltyPointTransaction, :count).by(1)
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json['success']).to eq(true)
         expect(json['customer']['phone']).to eq(new_phone)
         expect(json['customer']['age']).to eq(30)
         expect(json['customer']['gender']).to eq('male') # Should be lowercased
+        expect(json['customer']['birth_date']).to eq('1995-05-10')
         expect(json['customer']['is_completed_review']).to eq(false)
+        expect(Customer.find_by(phone: new_phone).customer_loyalty_point.current_points).to eq(300)
       end
 
       it "registers a new customer" do
         new_phone = '5555555555'
-        post "/api/v1/webhooks/onboarding/register",
-             params: { restaurant_public_id: restaurant_public_id, phone: new_phone, name: 'New User' },
-             headers: headers
+        expect {
+          post "/api/v1/webhooks/onboarding/register",
+               params: { restaurant_public_id: restaurant_public_id, phone: new_phone, name: 'New User' },
+               headers: headers
+        }.to change(CustomerLoyaltyPointTransaction, :count).by(1)
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json['success']).to eq(true)
         expect(json['customer']['phone']).to eq(new_phone)
         expect(json['customer']['name']).to eq('New User')
         expect(json['customer']['is_completed_review']).to eq(false)
+        expect(Customer.find_by(phone: new_phone).customer_loyalty_point.current_points).to eq(300)
       end
 
       it "returns existing customer if already exists" do
         create(:customer, restaurant: restaurant, phone: phone, name: 'Existing User')
-        post "/api/v1/webhooks/onboarding/register",
-             params: { restaurant_public_id: restaurant_public_id, phone: phone },
-             headers: headers
+        expect {
+          post "/api/v1/webhooks/onboarding/register",
+               params: { restaurant_public_id: restaurant_public_id, phone: phone },
+               headers: headers
+        }.not_to change(CustomerLoyaltyPointTransaction, :count)
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
         expect(json['success']).to eq(true)
@@ -96,18 +109,127 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(json['customer']['name']).to eq('Existing User')
         expect(json['customer']['is_completed_review']).to eq(false)
       end
+
+      it "creates labels from payload values" do
+        post "/api/v1/webhooks/onboarding/register",
+             params: {
+               restaurant_public_id: restaurant_public_id,
+               phone: '5551000001',
+               labels: {
+                  favorite_dish_label.payload => 'Pizza',
+                  birthday_month_label.payload => 'April'
+                }
+              },
+              headers: headers
+
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+        customer = restaurant.customers.find_by(phone: '5551000001')
+
+        expect(customer.customer_labels.count).to eq(2)
+        expect(customer.customer_labels.find_by(custom_label: favorite_dish_label)&.value).to eq('Pizza')
+        expect(json['customer']['labels']).to include(include('payload' => favorite_dish_label.payload, 'value' => 'Pizza'))
+        expect(json['customer']['labels']).to include(include('payload' => birthday_month_label.payload, 'value' => 'April'))
+      end
+
+      it "updates existing labels and leaves unspecified labels unchanged" do
+        customer = create(:customer, restaurant: restaurant, phone: '5551000002')
+        create(:customer_label, customer: customer, custom_label: favorite_dish_label, value: 'Pasta')
+        create(:customer_label, customer: customer, custom_label: birthday_month_label, value: 'March')
+
+        post "/api/v1/webhooks/onboarding/register",
+             params: {
+               restaurant_public_id: restaurant_public_id,
+               phone: '5551000002',
+               labels: {
+                  favorite_dish_label.payload => 'Pizza'
+                }
+              },
+              headers: headers
+
+        expect(response).to have_http_status(:ok)
+        expect(customer.reload.customer_labels.find_by(custom_label: favorite_dish_label)&.value).to eq('Pizza')
+        expect(customer.customer_labels.find_by(custom_label: birthday_month_label)&.value).to eq('March')
+      end
+
+      it "clears labels on null values and omits them from the response" do
+        customer = create(:customer, restaurant: restaurant, phone: '5551000003')
+        create(:customer_label, customer: customer, custom_label: favorite_dish_label, value: 'Pasta')
+
+        post "/api/v1/webhooks/onboarding/register",
+             params: {
+               restaurant_public_id: restaurant_public_id,
+               phone: '5551000003',
+               labels: {
+                  favorite_dish_label.payload => nil
+                }
+              },
+              headers: headers
+
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+        expect(customer.reload.customer_labels.find_by(custom_label: favorite_dish_label)).to be_nil
+        expect(json['customer']['labels']).not_to include(include('payload' => favorite_dish_label.payload))
+      end
+
+      it "clears labels on empty string values and preserves whitespace-only strings" do
+        customer = create(:customer, restaurant: restaurant, phone: '5551000004')
+        create(:customer_label, customer: customer, custom_label: favorite_dish_label, value: 'Pasta')
+
+        post "/api/v1/webhooks/onboarding/register",
+             params: {
+               restaurant_public_id: restaurant_public_id,
+               phone: '5551000004',
+               labels: {
+                  favorite_dish_label.payload => '',
+                  birthday_month_label.payload => '   '
+                }
+              },
+              headers: headers
+
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+        customer.reload
+
+        expect(customer.customer_labels.find_by(custom_label: favorite_dish_label)).to be_nil
+        expect(customer.customer_labels.find_by(custom_label: birthday_month_label)&.value).to eq('   ')
+        expect(json['customer']['labels']).not_to include(include('payload' => favorite_dish_label.payload))
+        expect(json['customer']['labels']).to include(include('payload' => birthday_month_label.payload, 'value' => '   '))
+      end
+
+      it "ignores unknown payload keys" do
+        post "/api/v1/webhooks/onboarding/register",
+             params: {
+               restaurant_public_id: restaurant_public_id,
+               phone: '5551000005',
+               labels: {
+                  unknown_label: 'Ignored',
+                  favorite_dish_label.payload => 'Pizza'
+                }
+              },
+              headers: headers
+
+        expect(response).to have_http_status(:ok)
+        json = JSON.parse(response.body)
+        expect(json['customer']['labels']).to contain_exactly(include('payload' => favorite_dish_label.payload, 'value' => 'Pizza'))
+      end
     end
 
     describe "POST /api/v1/webhooks/onboarding/customer_review" do
       it "marks customer review as completed" do
         customer = create(:customer, restaurant: restaurant)
+        initial_points = Customers::LoyaltyPointsService::ACCOUNT_CREATED_POINTS
+        review_points = Customers::LoyaltyPointsService::REVIEW_SUBMITTED_POINTS
+        first_review_points = Customers::LoyaltyPointsService::FIRST_REVIEW_BONUS_POINTS
 
-        post "/api/v1/webhooks/onboarding/customer_review",
-             params: {
-                restaurant_public_id: restaurant_public_id,
-                customer_public_id: customer.public_id
-              },
-              headers: headers
+        expect {
+          post "/api/v1/webhooks/onboarding/customer_review",
+               params: {
+                  restaurant_public_id: restaurant_public_id,
+                  customer_public_id: customer.public_id
+                },
+                headers: headers
+        }.to change(CustomerLoyaltyPointTransaction, :count).by(2)
 
         expect(response).to have_http_status(:ok)
         json = JSON.parse(response.body)
@@ -117,6 +239,7 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
         expect(json['customer']['is_completed_review']).to eq(true)
         expect(json['customer']['customer_review']).to be_present
         expect(customer.reload.customer_review).to be_present
+        expect(customer.customer_loyalty_point.current_points).to eq(initial_points + review_points + first_review_points)
       end
 
       it "saves star rating when provided" do
@@ -140,29 +263,36 @@ RSpec.describe "Api::V1::Webhooks", type: :request do
 
       it "creates a new review entry on each submission" do
         customer = create(:customer, restaurant: restaurant)
+        initial_points = Customers::LoyaltyPointsService::ACCOUNT_CREATED_POINTS
+        review_points = Customers::LoyaltyPointsService::REVIEW_SUBMITTED_POINTS
+        first_review_points = Customers::LoyaltyPointsService::FIRST_REVIEW_BONUS_POINTS
 
-        post "/api/v1/webhooks/onboarding/customer_review",
-             params: {
-               restaurant_public_id: restaurant_public_id,
-               customer_public_id: customer.public_id,
-               star: 4,
-               message: "First review"
-             },
-             headers: headers
+        expect {
+          post "/api/v1/webhooks/onboarding/customer_review",
+               params: {
+                 restaurant_public_id: restaurant_public_id,
+                 customer_public_id: customer.public_id,
+                 star: 4,
+                 message: "First review"
+               },
+               headers: headers
 
-        post "/api/v1/webhooks/onboarding/customer_review",
-             params: {
-               restaurant_public_id: restaurant_public_id,
-               customer_public_id: customer.public_id,
-               star: 5,
-               message: "Second review"
-             },
-             headers: headers
+          post "/api/v1/webhooks/onboarding/customer_review",
+               params: {
+                 restaurant_public_id: restaurant_public_id,
+                 customer_public_id: customer.public_id,
+                 star: 5,
+                 message: "Second review"
+               },
+               headers: headers
+        }.to change(CustomerLoyaltyPointTransaction, :count).by(3)
 
         expect(response).to have_http_status(:ok)
         customer.reload
         expect(customer.customer_reviews.count).to eq(2)
         expect(customer.customer_review.message).to eq("Second review")
+        # points: initial + (2 * review_points) + first_review_points
+        expect(customer.customer_loyalty_point.current_points).to eq(initial_points + (2 * review_points) + first_review_points)
       end
 
       it "saves message or proof image fields when provided" do

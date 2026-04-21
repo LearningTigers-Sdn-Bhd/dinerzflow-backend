@@ -194,7 +194,7 @@ module Api
             created_at: restaurant.created_at,
             updated_at: restaurant.updated_at,
             current_user_role: role,
-            features: restaurant.restaurant_features.map { |f| { id: f.id, feature: f.feature, config: f.config } }
+            features: restaurant.enabled_restaurant_features.map { |f| { id: f.id, feature: f.feature, config: f.config } }
           }
 
           if include_labels

@@ -13,6 +13,7 @@ module Api
           end
 
           @restaurant = find_restaurant(restaurant_id)
+          prepare_customer_context
           recommendations = @restaurant.restaurant_recommendations.ordered
 
           render json: {
@@ -24,6 +25,19 @@ module Api
         end
 
         private
+
+        def prepare_customer_context
+          return unless params[:phone].present?
+
+          customer = @restaurant.customers.includes(:customer_loyalty_point).find_by(phone: params[:phone])
+          return unless customer
+
+          Customers::LoyaltyPointsService.new(customer: customer).trigger_action(
+            :recommendations_viewed,
+            note: "Recommendations viewed",
+            metadata: { "restaurant_id" => @restaurant.id }
+          )
+        end
 
         def find_restaurant(restaurant_identifier)
           if restaurant_identifier.to_s.match?(/\A\d+\z/)
