@@ -11,6 +11,7 @@ class Restaurant < ApplicationRecord
   has_many :sections, dependent: :destroy
   has_many :customers, dependent: :destroy
   has_many :restaurant_features, dependent: :destroy
+  has_many :enabled_restaurant_features, -> { enabled }, class_name: "RestaurantFeature"
   has_many :custom_labels, dependent: :destroy
   has_many :outbound_webhooks, dependent: :destroy
   has_many :voucher_batches, dependent: :destroy

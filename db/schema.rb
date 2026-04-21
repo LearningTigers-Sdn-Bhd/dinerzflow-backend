@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_20_110006) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_21_000100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -215,6 +215,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_20_110006) do
     t.jsonb "config", default: {}, null: false
     t.datetime "created_at", null: false
     t.integer "feature", null: false
+    t.boolean "is_enabled", default: true, null: false
     t.bigint "restaurant_id", null: false
     t.datetime "updated_at", null: false
     t.index ["restaurant_id", "feature"], name: "index_restaurant_features_on_restaurant_id_and_feature", unique: true

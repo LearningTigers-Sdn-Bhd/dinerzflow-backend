@@ -182,7 +182,7 @@ module Api
           end
 
           def set_reservation_config
-            @config = @restaurant.restaurant_features.find_by(feature: :table_reservation)&.feature_config
+            @config = @restaurant.enabled_restaurant_features.find_by(feature: :table_reservation)&.feature_config
           end
         end
       end
