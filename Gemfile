@@ -76,7 +76,7 @@ end
 
 gem "pagy", "~> 43.5"
 
-gem "prawn", "~> 2.4"
+gem "prawn", "~> 2.5"
 
 gem "caxlsx", "~> 4.4"
 
