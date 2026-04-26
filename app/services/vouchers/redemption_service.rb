@@ -11,7 +11,7 @@ module Vouchers
       cv = find_customer_voucher(identifier)
 
       return { success: false, message: "Voucher not found." } unless cv
-      return { success: false, message: "Voucher is expired or inactive." } unless cv.voucher.active_status && cv.voucher.kept?
+      return { success: false, message: "Voucher is expired or inactive." } unless cv.voucher.active? && cv.voucher.kept?
 
       if cv.can_redeem?
         {
@@ -47,7 +47,7 @@ module Vouchers
     def redeem(identifier:, redeemer_id: nil, original_amount: nil, final_amount: nil, discounted_amount: nil)
       cv = find_customer_voucher(identifier)
       return { success: false, message: "Voucher not found." } unless cv
-      return { success: false, message: "Voucher is expired or inactive." } unless cv.voucher.active_status && cv.voucher.kept?
+      return { success: false, message: "Voucher is expired or inactive." } unless cv.voucher.active? && cv.voucher.kept?
 
       if cv.can_redeem?
         redemption = cv.redemptions.new(

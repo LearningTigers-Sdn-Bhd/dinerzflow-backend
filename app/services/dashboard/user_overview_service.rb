@@ -39,7 +39,7 @@ module Dashboard
       {
         total_restaurants: restaurant_ids.size,
         weekly_bookings: weekly_bookings_count(restaurant_ids),
-        active_vouchers: Voucher.active.where(restaurant_id: restaurant_ids).count,
+        active_vouchers: Voucher.lifecycle_active.where(restaurant_id: restaurant_ids).count,
         unread_alerts: 0
       }
     end
@@ -53,7 +53,7 @@ module Dashboard
       role_by_restaurant_id = RestaurantUser.where(user_id: user.id, restaurant_id: restaurant_ids).pluck(:restaurant_id, :role).to_h
 
       customer_counts = Customer.kept.where(restaurant_id: restaurant_ids).group(:restaurant_id).count
-      voucher_counts = Voucher.active.where(restaurant_id: restaurant_ids).group(:restaurant_id).count
+      voucher_counts = Voucher.lifecycle_active.where(restaurant_id: restaurant_ids).group(:restaurant_id).count
       reservation_counts = today_reservations_by_restaurant(restaurant_ids)
 
       restaurants.map do |restaurant|

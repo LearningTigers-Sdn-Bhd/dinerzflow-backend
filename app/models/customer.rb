@@ -2,6 +2,8 @@
 
 class Customer < ApplicationRecord
   include Discardable
+  include V2::LifecycleManagement
+  include V2::PublicIdGenerator
 
   belongs_to :restaurant
   has_many :reservations, dependent: :destroy
@@ -19,6 +21,14 @@ class Customer < ApplicationRecord
   accepts_nested_attributes_for :customer_labels, allow_destroy: true
 
   after_create_commit :award_account_created_points
+
+  def active_status
+    active?
+  end
+
+  def active_status=(value)
+    self.lifecycle_state = value ? "active" : "archived"
+  end
 
   validates :public_id, presence: true, uniqueness: true, on: :update
   validates :name, presence: true

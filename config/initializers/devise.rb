@@ -19,9 +19,15 @@ Devise.setup do |config|
     jwt.dispatch_requests = [
       [ "POST", %r{^/api/v1/auth/login$} ],
       [ "POST", %r{^/api/v1/auth/register$} ],
-      [ "POST", %r{^/api/v1/auth/refresh$} ]
+      [ "POST", %r{^/api/v1/auth/refresh$} ],
+      [ "POST", %r{^/api/v2/auth/login$} ],
+      [ "POST", %r{^/api/v2/auth/register$} ],
+      [ "POST", %r{^/api/v2/auth/refresh$} ]
     ]
-    jwt.revocation_requests = [ [ "DELETE", %r{^/api/v1/auth/logout$} ] ]
+    jwt.revocation_requests = [
+      [ "DELETE", %r{^/api/v1/auth/logout$} ],
+      [ "DELETE", %r{^/api/v2/auth/logout$} ]
+    ]
     jwt.expiration_time = 30.minutes.to_i
   end
 

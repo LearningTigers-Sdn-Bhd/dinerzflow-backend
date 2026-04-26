@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_21_000100) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_24_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -169,25 +169,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_21_000100) do
     t.datetime "deleted_at"
     t.string "email"
     t.string "gender"
+    t.string "lifecycle_state", default: "active", null: false
     t.string "name", null: false
     t.string "phone"
     t.uuid "public_id", default: -> { "gen_random_uuid()" }, null: false
     t.bigint "restaurant_id", null: false
     t.datetime "updated_at", null: false
     t.index ["deleted_at"], name: "index_customers_on_deleted_at"
+    t.index ["lifecycle_state"], name: "index_customers_on_lifecycle_state"
     t.index ["phone"], name: "index_customers_on_phone"
     t.index ["public_id"], name: "index_customers_on_public_id", unique: true
     t.index ["restaurant_id", "email"], name: "index_customers_on_restaurant_id_and_email", unique: true, where: "(email IS NOT NULL)"
     t.index ["restaurant_id"], name: "index_customers_on_restaurant_id"
-  end
-
-  create_table "outbound_webhooks", force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.integer "feature"
-    t.bigint "restaurant_id", null: false
-    t.datetime "updated_at", null: false
-    t.string "webhook_url"
-    t.index ["restaurant_id"], name: "index_outbound_webhooks_on_restaurant_id"
   end
 
   create_table "reservation_tables", force: :cascade do |t|
@@ -205,10 +198,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_21_000100) do
     t.datetime "end_time", null: false
     t.text "notes"
     t.integer "party_size", null: false
+    t.uuid "public_id", default: -> { "gen_random_uuid()" }, null: false
     t.datetime "start_time", null: false
     t.integer "status", default: 0, null: false
     t.datetime "updated_at", null: false
     t.index ["customer_id"], name: "index_reservations_on_customer_id"
+    t.index ["public_id"], name: "index_reservations_on_public_id", unique: true
   end
 
   create_table "restaurant_features", force: :cascade do |t|
@@ -250,10 +245,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_21_000100) do
   end
 
   create_table "restaurants", force: :cascade do |t|
-    t.boolean "active_status", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "deleted_at"
     t.text "description"
+    t.string "lifecycle_state", default: "active", null: false
     t.string "name", null: false
     t.boolean "payment_status", default: false, null: false
     t.uuid "public_id", default: -> { "gen_random_uuid()" }, null: false
@@ -261,6 +256,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_21_000100) do
     t.string "timezone", default: "Asia/Kuala_Lumpur", null: false
     t.datetime "updated_at", null: false
     t.index ["deleted_at"], name: "index_restaurants_on_deleted_at"
+    t.index ["lifecycle_state"], name: "index_restaurants_on_lifecycle_state"
     t.index ["public_id"], name: "index_restaurants_on_public_id", unique: true
     t.index ["slug"], name: "index_restaurants_on_slug", unique: true
   end
@@ -349,7 +345,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_21_000100) do
   end
 
   create_table "vouchers", force: :cascade do |t|
-    t.boolean "active_status", default: true, null: false
     t.string "code", null: false
     t.integer "count_limit"
     t.datetime "created_at", null: false
@@ -357,6 +352,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_21_000100) do
     t.text "description"
     t.boolean "is_limited", default: false, null: false
     t.boolean "is_public", default: false, null: false
+    t.string "lifecycle_state", default: "active", null: false
     t.integer "max_redemption", default: 1, null: false
     t.string "name", null: false
     t.uuid "public_id", default: -> { "gen_random_uuid()" }, null: false
@@ -367,10 +363,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_21_000100) do
     t.decimal "value", precision: 10, scale: 2
     t.integer "voucher_type", default: 0, null: false
     t.index ["deleted_at"], name: "index_vouchers_on_deleted_at"
+    t.index ["lifecycle_state"], name: "index_vouchers_on_lifecycle_state"
     t.index ["public_id"], name: "index_vouchers_on_public_id", unique: true
-    t.index ["restaurant_id", "active_status", "deleted_at"], name: "index_vouchers_on_active_status_scope"
     t.index ["restaurant_id", "code"], name: "index_vouchers_on_restaurant_id_and_code", unique: true
     t.index ["restaurant_id"], name: "index_vouchers_on_restaurant_id"
+  end
+
+  create_table "webhook_integrations", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "feature"
+    t.bigint "restaurant_id", null: false
+    t.datetime "updated_at", null: false
+    t.string "webhook_url"
+    t.index ["restaurant_id"], name: "index_webhook_integrations_on_restaurant_id"
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
@@ -389,7 +394,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_21_000100) do
   add_foreign_key "customer_vouchers", "customers"
   add_foreign_key "customer_vouchers", "vouchers"
   add_foreign_key "customers", "restaurants"
-  add_foreign_key "outbound_webhooks", "restaurants"
   add_foreign_key "reservation_tables", "reservations"
   add_foreign_key "reservation_tables", "tables"
   add_foreign_key "reservations", "customers"
@@ -406,4 +410,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_21_000100) do
   add_foreign_key "voucher_batch_vouchers", "vouchers"
   add_foreign_key "voucher_batches", "restaurants"
   add_foreign_key "vouchers", "restaurants"
+  add_foreign_key "webhook_integrations", "restaurants"
 end

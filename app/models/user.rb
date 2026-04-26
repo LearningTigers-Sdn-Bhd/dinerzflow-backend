@@ -14,8 +14,5 @@ class User < ApplicationRecord
          :recoverable, :rememberable, :validatable,
          :jwt_authenticatable, jwt_revocation_strategy: Devise::JWT::RevocationStrategies::Null
 
-  # organizer (3) is reserved for a future role with distinct permissions.
-  # Currently it behaves identically to member — no extra access is granted.
-  # When activating it, add explicit policy branches for organizer? in the relevant policies.
-  enum :role, { member: 0, super_admin: 1, admin: 2, organizer: 3 }
+  enum :role, { member: 0, super_admin: 1, admin: 2 }
 end

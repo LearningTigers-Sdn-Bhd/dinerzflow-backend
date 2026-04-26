@@ -15,6 +15,13 @@ class UserSession < ApplicationRecord
     expires_at < Time.current
   end
 
+  def slide_expiration!
+    update_columns(
+      expires_at: 30.days.from_now,
+      last_active_at: Time.current
+    )
+  end
+
   private
 
   def generate_token

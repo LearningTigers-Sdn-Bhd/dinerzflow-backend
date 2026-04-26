@@ -31,7 +31,7 @@ puts "Created Super Admin: s@s.com"
   puts "Created Admin: #{email}"
 end
 
-# 3. Organizers
+# 3. Members
 [ "fancyfood@example.com", "sweetbakery@example.com", "teapotdrink@example.com" ].each do |email|
   name = email.split('@').first.capitalize
   User.create!(
@@ -39,9 +39,9 @@ end
     password: password,
     password_confirmation: password,
     name: name,
-    role: :organizer
+    role: :member
   )
-  puts "Created Organizer: #{email}"
+  puts "Created Member: #{email}"
 end
 
 puts "Database seeding completed successfully!"

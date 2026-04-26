@@ -46,12 +46,11 @@ gem "sidekiq"
 gem "sidekiq-cron"
 
 # API Documentation
-gem "rswag-api"
-gem "rswag-ui"
 gem "ostruct"
 
 
 group :development, :test do
+  gem "rspec-openapi"
   gem "dotenv-rails"
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
@@ -67,7 +66,6 @@ group :development, :test do
 
   # Testing
   gem "rspec-rails"
-  gem "rswag-specs"
   gem "factory_bot_rails"
   gem "shoulda-matchers"
   gem "faker"
@@ -85,3 +83,4 @@ gem "roo", "~> 3.0"
 gem "csv", "~> 3.3"
 
 gem "matrix", "~> 0.4.3"
+gem "alba"

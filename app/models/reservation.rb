@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Reservation < ApplicationRecord
+  include V2::PublicIdGenerator
+
   belongs_to :customer
   has_many :reservation_tables, dependent: :destroy
   has_many :tables, through: :reservation_tables
