@@ -50,3 +50,68 @@ jobs:
       - name: Lint code for consistent style
         run: bin/rubocop -f github
 
+  openapi_docs:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: dinerzflow_backend_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d dinerzflow_backend_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/dinerzflow_backend_test
+      RAILS_ENV: test
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Prepare test database
+        run: bin/rails db:prepare
+
+      - name: Generate base OpenAPI schema from request specs
+        run: bundle exec rspec spec/requests/api/v2
+
+      - name: Generate public and internal OpenAPI variants
+        run: bundle exec rake openapi:variants
+
+      - name: Verify generated OpenAPI files exist
+        run: |
+          test -f public/openapi_public.yaml
+          test -f public/openapi_internal.yaml
+
+      - name: Preview generated public OpenAPI
+        run: |
+          head -5 public/openapi_public.yaml
+          tail -5 public/openapi_public.yaml
+
+      - name: Preview generated internal OpenAPI
+        run: |
+          head -5 public/openapi_internal.yaml
+          tail -5 public/openapi_internal.yaml
+
+      - name: Sync OpenAPI files to API Docs Repository
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          API_DOCS_PAT: ${{ secrets.API_DOCS_PAT }}
+        run: |
+          git clone https://x-access-token:${API_DOCS_PAT}@github.com/LearningTigers-Sdn-Bhd/dinerzflow-api-docs.git target_repo
+          cp public/openapi_public.yaml target_repo/public/openapi_public.yaml
+          cp public/openapi_internal.yaml target_repo/public/openapi_internal.yaml
+          cd target_repo
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add public/openapi_public.yaml public/openapi_internal.yaml
+          git diff --quiet && git diff --staged --quiet || (git commit -m "docs: sync OpenAPI specs from backend" && git push)

@@ -25,8 +25,8 @@ module Openapi
 
     def initialize(source_path: self.class.source_path, public_path: self.class.public_path, internal_path: self.class.internal_path)
       @source_path = Pathname(source_path)
-      @public_path = Pathname(public_path)
-      @internal_path = Pathname(internal_path)
+      @public_path = Pathname(public_path).sub_ext(".json")
+      @internal_path = Pathname(internal_path).sub_ext(".json")
     end
 
     def call
@@ -44,7 +44,7 @@ module Openapi
 
     def write_variant(path, schema)
       FileUtils.mkdir_p(path.dirname)
-      path.write(YAML.dump(schema))
+      path.write(JSON.pretty_generate(schema))
     end
 
     def filter_schema(schema, allowed_access_levels)

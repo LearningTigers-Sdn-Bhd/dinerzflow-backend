@@ -1644,7 +1644,6 @@ components:
           - member
           - super_admin
           - admin
-          - organizer
     login_input:
       type: object
       properties:

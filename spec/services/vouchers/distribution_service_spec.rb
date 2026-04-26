@@ -4,7 +4,7 @@ require 'rails_helper'
 
 RSpec.describe Vouchers::DistributionService, type: :service do
   let(:restaurant) { create(:restaurant) }
-  let!(:voucher) { create(:voucher, restaurant: restaurant, code: 'WELCOME10', active_status: true, count_limit: 10) }
+  let!(:voucher) { create(:voucher, restaurant: restaurant, code: 'WELCOME10', lifecycle_state: :active, count_limit: 10) }
   let(:phone) { '1234567890' }
 
   subject { described_class.new(restaurant_id: restaurant.id) }
@@ -80,7 +80,7 @@ RSpec.describe Vouchers::DistributionService, type: :service do
   end
 
   describe '#bulk_distribute_to_customer' do
-    let!(:voucher2) { create(:voucher, restaurant: restaurant, code: 'PROMO20', active_status: true) }
+    let!(:voucher2) { create(:voucher, restaurant: restaurant, code: 'PROMO20', lifecycle_state: :active) }
 
     it 'distributes multiple vouchers by codes and ids to one customer' do
       expect {
@@ -106,10 +106,10 @@ RSpec.describe Vouchers::DistributionService, type: :service do
   end
 
   describe '#distribute_all_to_customer' do
-    let!(:voucher2) { create(:voucher, restaurant: restaurant, active_status: true) }
+    let!(:voucher2) { create(:voucher, restaurant: restaurant, lifecycle_state: :active) }
 
     it 'fails and does NOT create a customer if no active vouchers exist' do
-      Voucher.update_all(active_status: false)
+      Voucher.update_all(lifecycle_state: :archived)
       expect {
         result = subject.distribute_all_to_customer(phone: '1111111111')
         expect(result[:success]).to be false
@@ -140,7 +140,7 @@ RSpec.describe Vouchers::DistributionService, type: :service do
   end
 
   describe '#distribute_to_selected_customers' do
-    let!(:voucher2) { create(:voucher, restaurant: restaurant, active_status: true) }
+    let!(:voucher2) { create(:voucher, restaurant: restaurant, lifecycle_state: :active) }
     let!(:customer1) { create(:customer, restaurant: restaurant) }
     let!(:customer2) { create(:customer, restaurant: restaurant) }
 
@@ -231,7 +231,7 @@ RSpec.describe Vouchers::DistributionService, type: :service do
     end
 
     it 'filters out inactive vouchers' do
-      voucher.update(active_status: false)
+      voucher.update(lifecycle_state: :archived)
       result = subject.get_customer_vouchers(phone: phone)
       expect(result[:customer_vouchers]).to be_empty
     end

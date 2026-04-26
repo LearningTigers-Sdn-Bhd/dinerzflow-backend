@@ -16,7 +16,7 @@ RSpec.describe Vouchers::DistributionService do
 
   context "with webhook configured" do
     before do
-      create(:outbound_webhook, restaurant: restaurant, feature: :voucher, webhook_url: webhook_url)
+      create(:webhook_integration, restaurant: restaurant, feature: :voucher, webhook_url: webhook_url)
     end
 
     describe "#distribute_to_selected_customers" do
