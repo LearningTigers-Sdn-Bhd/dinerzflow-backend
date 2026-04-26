@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 Rails.application.routes.draw do
+  devise_for :users, skip: :all
+
   namespace :api do
     namespace :v1 do
       scope module: :restaurants do
@@ -104,23 +106,16 @@ Rails.application.routes.draw do
         get "generate-image/:id", to: "voucher_images#show"
         get "generate-preview/:id", to: "voucher_images#preview"
       end
+
+      # V1 Auth explicit routes
+      devise_scope :user do
+        post "auth/login", to: "users/sessions#create"
+        delete "auth/logout", to: "users/sessions#destroy"
+        post "auth/register", to: "users/registrations#create"
+      end
     end
 
     draw(:v2)
-  end
-
-  devise_for :users,
-    skip: [ :sessions, :registrations ],
-    controllers: {
-      sessions: "api/v1/users/sessions",
-      registrations: "api/v1/users/registrations"
-    }
-
-  # V1 Auth explicit routes
-  devise_scope :user do
-    post "api/v1/auth/login", to: "api/v1/users/sessions#create"
-    delete "api/v1/auth/logout", to: "api/v1/users/sessions#destroy"
-    post "api/v1/auth/register", to: "api/v1/users/registrations#create"
   end
 
   get "up" => "rails/health#show", as: :rails_health_check
