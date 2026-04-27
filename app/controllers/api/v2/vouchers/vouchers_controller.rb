@@ -44,12 +44,15 @@ module Api
           authorize @voucher, policy_class: ::Restaurants::VoucherPolicy
           return unless valid_voucher_datetime_params?
 
-          @voucher.image.purge if voucher_image_param == ""
+          Voucher.transaction do
+            @voucher.image.purge if voucher_image_param == ""
 
-          if @voucher.update(processed_voucher_params)
-            render_success(data: serialize_voucher(@voucher))
-          else
-            render_error(errors: @voucher.errors)
+            if @voucher.update(processed_voucher_params)
+              render_success(data: serialize_voucher(@voucher))
+            else
+              render_error(errors: @voucher.errors)
+              raise ActiveRecord::Rollback
+            end
           end
         end
 
@@ -129,7 +132,11 @@ module Api
 
         def processed_voucher_params
           permitted = voucher_params.except(:restaurant_id)
-          voucher_image_param.is_a?(ActionDispatch::Http::UploadedFile) ? permitted : permitted.except(:image)
+          if voucher_image_param.respond_to?(:original_filename)
+            permitted
+          else
+            permitted.except(:image)
+          end
         end
 
         def voucher_image_param
