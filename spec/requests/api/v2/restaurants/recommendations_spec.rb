@@ -34,9 +34,9 @@ RSpec.describe "Api::V2::Restaurants::Recommendations", type: :request do
   describe "POST /api/v2/recommendations" do
     it "creates a recommendation", openapi: { summary: "Create Recommendation", "x-access-level": "public" } do
       post "/api/v2/recommendations",
-        params: { 
+        params: {
           restaurant_id: restaurant.public_id,
-          name: "New Recommendation", media_type: "image", message: "Check this out" 
+          name: "New Recommendation", media_type: "image", message: "Check this out"
         },
         headers: auth_headers
 
@@ -50,9 +50,9 @@ RSpec.describe "Api::V2::Restaurants::Recommendations", type: :request do
     it "updates a recommendation", openapi: { summary: "Update Recommendation", "x-access-level": "public" } do
       recommendation = recommendations.first
       patch "/api/v2/recommendations/#{recommendation.public_id}",
-        params: { 
+        params: {
           restaurant_id: restaurant.public_id,
-          name: "Updated Name" 
+          name: "Updated Name"
         },
         headers: auth_headers
 
@@ -65,7 +65,7 @@ RSpec.describe "Api::V2::Restaurants::Recommendations", type: :request do
     it "deletes a recommendation", openapi: { summary: "Delete Recommendation", "x-access-level": "public" } do
       recommendation = recommendations.first
       expect {
-        delete "/api/v2/recommendations/#{recommendation.public_id}", 
+        delete "/api/v2/recommendations/#{recommendation.public_id}",
           params: { restaurant_id: restaurant.public_id },
           headers: auth_headers
       }.to change(RestaurantRecommendation, :count).by(-1)

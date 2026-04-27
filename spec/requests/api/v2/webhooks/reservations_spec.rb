@@ -14,7 +14,7 @@ RSpec.describe "Api::V2::Webhooks::Reservations", type: :request do
   let!(:table) { create(:table, section: section, capacity: 4) }
 
   describe "POST /api/v2/webhooks/reservations/reserve-table" do
-    it "creates a reservation for an existing customer with a flat payload", openapi: { summary: "Reserve Table (Webhook)", tags: ["Webhooks"], "x-access-level": "public" } do
+    it "creates a reservation for an existing customer with a flat payload", openapi: { summary: "Reserve Table (Webhook)", tags: [ "Webhooks" ], "x-access-level": "public" } do
       post "/api/v2/webhooks/reservations/reserve-table",
         params: {
           restaurant_id: restaurant.public_id,
@@ -32,7 +32,7 @@ RSpec.describe "Api::V2::Webhooks::Reservations", type: :request do
       expect(Reservation.find_by(public_id: json.dig("data", "reservation", "id"))).to be_present
     end
 
-    it "fails when phone does not match an existing customer", openapi: { summary: "Reserve Table (Webhook)", tags: ["Webhooks"], "x-access-level": "public", description: "Error: Customer not found" } do
+    it "fails when phone does not match an existing customer", openapi: { summary: "Reserve Table (Webhook)", tags: [ "Webhooks" ], "x-access-level": "public", description: "Error: Customer not found" } do
       post "/api/v2/webhooks/reservations/reserve-table",
         params: { restaurant_id: restaurant.public_id, phone: "missing", party_size: 2, date: 1.day.from_now.to_date.to_s, shift: "lunch" },
         headers: headers
@@ -42,7 +42,7 @@ RSpec.describe "Api::V2::Webhooks::Reservations", type: :request do
   end
 
   describe "GET /api/v2/webhooks/reservations" do
-    it "returns active reservations by phone", openapi: { summary: "List Active Reservations (Webhook)", tags: ["Webhooks"], "x-access-level": "public" } do
+    it "returns active reservations by phone", openapi: { summary: "List Active Reservations (Webhook)", tags: [ "Webhooks" ], "x-access-level": "public" } do
       reservation = create(:reservation, customer: customer)
 
       get "/api/v2/webhooks/reservations",
@@ -55,7 +55,7 @@ RSpec.describe "Api::V2::Webhooks::Reservations", type: :request do
   end
 
   describe "POST /api/v2/webhooks/reservations/cancel-table" do
-    it "cancels a reservation by reservation public_id", openapi: { summary: "Cancel Reservation (Webhook)", tags: ["Webhooks"], "x-access-level": "public" } do
+    it "cancels a reservation by reservation public_id", openapi: { summary: "Cancel Reservation (Webhook)", tags: [ "Webhooks" ], "x-access-level": "public" } do
       reservation = create(:reservation, customer: customer)
 
       post "/api/v2/webhooks/reservations/cancel-table",

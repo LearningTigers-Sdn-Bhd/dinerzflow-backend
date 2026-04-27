@@ -18,7 +18,7 @@ class AddLifecycleStateToModels < ActiveRecord::Migration[8.1]
 
     # Add lifecycle_state to customers
     add_column :customers, :lifecycle_state, :string, default: "active", null: false
-    # Customers might not have active_status, but they have deleted_at. 
+    # Customers might not have active_status, but they have deleted_at.
     # V2 says "lifecycle_state for archive/restore visibility semantics"
     execute <<-SQL
       UPDATE customers SET lifecycle_state = CASE WHEN deleted_at IS NULL THEN 'active' ELSE 'archived' END;

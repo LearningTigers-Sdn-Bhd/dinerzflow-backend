@@ -45,9 +45,9 @@ RSpec::OpenAPI.tags_builder = ->(example) {
   end
   if controller_name
     parts = controller_name.sub(/^Api::V2::/, "").split("::")
-    [parts.first]
+    [ parts.first ]
   else
-    ["Default"]
+    [ "Default" ]
   end
 }
 

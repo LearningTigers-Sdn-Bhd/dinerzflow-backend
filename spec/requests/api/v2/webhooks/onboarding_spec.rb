@@ -10,7 +10,7 @@ RSpec.describe "Api::V2::Webhooks::Onboarding", type: :request do
   let(:headers) { { "Authorization" => "Bearer #{api_key.raw_token}" } }
 
   describe "POST /api/v2/webhooks/onboarding/validate-customer" do
-    it "validates a customer by restaurant public_id and phone", openapi: { summary: "Validate Customer (Webhook)", tags: ["Webhooks"], "x-access-level": "public" } do
+    it "validates a customer by restaurant public_id and phone", openapi: { summary: "Validate Customer (Webhook)", tags: [ "Webhooks" ], "x-access-level": "public" } do
       customer = create(:customer, restaurant: restaurant, phone: "1234567890", name: "John Doe")
 
       post "/api/v2/webhooks/onboarding/validate-customer",
@@ -24,7 +24,7 @@ RSpec.describe "Api::V2::Webhooks::Onboarding", type: :request do
   end
 
   describe "POST /api/v2/webhooks/onboarding/register" do
-    it "registers a customer and normalizes labels", openapi: { summary: "Register Customer (Webhook)", tags: ["Webhooks"], "x-access-level": "public" } do
+    it "registers a customer and normalizes labels", openapi: { summary: "Register Customer (Webhook)", tags: [ "Webhooks" ], "x-access-level": "public" } do
       custom_label = create(:custom_label, restaurant: restaurant, label: "Favorite Dish", payload: "favorite-dish")
 
       post "/api/v2/webhooks/onboarding/register",
@@ -44,7 +44,7 @@ RSpec.describe "Api::V2::Webhooks::Onboarding", type: :request do
   end
 
   describe "POST /api/v2/webhooks/onboarding/customer-review" do
-    it "creates a review using phone lookup instead of customer_public_id", openapi: { summary: "Create Customer Review (Webhook)", tags: ["Webhooks"], "x-access-level": "public" } do
+    it "creates a review using phone lookup instead of customer_public_id", openapi: { summary: "Create Customer Review (Webhook)", tags: [ "Webhooks" ], "x-access-level": "public" } do
       customer = create(:customer, restaurant: restaurant, phone: "1112223333")
 
       post "/api/v2/webhooks/onboarding/customer-review",
@@ -58,7 +58,7 @@ RSpec.describe "Api::V2::Webhooks::Onboarding", type: :request do
       expect(customer.customer_review.star).to eq(4)
     end
 
-    it "fails when phone does not match an existing customer", openapi: { summary: "Create Customer Review (Webhook)", tags: ["Webhooks"], "x-access-level": "public" } do
+    it "fails when phone does not match an existing customer", openapi: { summary: "Create Customer Review (Webhook)", tags: [ "Webhooks" ], "x-access-level": "public" } do
       post "/api/v2/webhooks/onboarding/customer-review",
         params: { restaurant_id: restaurant.public_id, phone: "missing" },
         headers: headers

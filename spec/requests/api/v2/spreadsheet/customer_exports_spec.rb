@@ -24,8 +24,8 @@ RSpec.describe "Api::V2::Spreadsheet::CustomerExports", type: :request do
 
   describe "POST /api/v2/spreadsheet/customer-exports" do
     it "initiates export and returns file data", openapi: { summary: "Create Customer Export", "x-access-level": "system_admin" } do
-      post "/api/v2/spreadsheet/customer-exports", 
-        params: { restaurant_id: restaurant.public_id, format: "csv" }, 
+      post "/api/v2/spreadsheet/customer-exports",
+        params: { restaurant_id: restaurant.public_id, format: "csv" },
         headers: auth_headers
 
       expect(response).to have_http_status(:ok)
@@ -36,8 +36,8 @@ RSpec.describe "Api::V2::Spreadsheet::CustomerExports", type: :request do
 
   describe "GET /api/v2/spreadsheet/customer-exports/:id" do
     it "downloads the export", openapi: { summary: "Download Customer Export", "x-access-level": "system_admin" } do
-      get "/api/v2/spreadsheet/customer-exports/#{export.id}", 
-        params: { restaurant_id: restaurant.public_id }, 
+      get "/api/v2/spreadsheet/customer-exports/#{export.id}",
+        params: { restaurant_id: restaurant.public_id },
         headers: auth_headers
 
       expect(response).to have_http_status(:ok)

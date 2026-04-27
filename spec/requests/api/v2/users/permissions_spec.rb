@@ -51,7 +51,7 @@ RSpec.describe "Api::V2::Users::Permissions", type: :request do
       expect(restaurant_permissions.fetch("role")).to eq("owner")
       expect(restaurant_permissions.fetch("assignable_roles")).to match_array(%w[owner admin member])
       expect(restaurant_permissions.fetch("manageable_roles")).to match_array(%w[admin member])
-      
+
       permissions = restaurant_permissions.fetch("permissions")
       expect(permissions).to include(
         "feature:table_reservation",
@@ -72,7 +72,7 @@ RSpec.describe "Api::V2::Users::Permissions", type: :request do
         "feature:pos_system_integration",
         "feature:surprise_mechanics"
       )
-      
+
       # Ensure features key is GONE
       expect(restaurant_permissions).not_to have_key("features")
     end
@@ -91,7 +91,7 @@ RSpec.describe "Api::V2::Users::Permissions", type: :request do
       restaurant_permissions = json.fetch("data").fetch("restaurants").fetch(restaurant.public_id)
 
       expect(restaurant_permissions.fetch("role")).to eq("admin")
-      
+
       permissions = restaurant_permissions.fetch("permissions")
       expect(permissions).to include(
         "members:create",
@@ -128,7 +128,7 @@ RSpec.describe "Api::V2::Users::Permissions", type: :request do
       restaurant_permissions = json.fetch("data").fetch("restaurants").fetch(restaurant.public_id)
 
       expect(restaurant_permissions.fetch("role")).to eq("member")
-      
+
       permissions = restaurant_permissions.fetch("permissions")
       expect(permissions).to include(
         "restaurant:view",

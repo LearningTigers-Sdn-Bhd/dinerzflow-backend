@@ -59,12 +59,12 @@ module Users
       voucher = restaurant.vouchers.build
       voucher_batch = restaurant.voucher_batches.build
       recommendation = restaurant.restaurant_recommendations.build
-      
+
       # Check if features are enabled
       is_table_reservation_enabled = restaurant.restaurant_features.enabled.exists?(feature: :table_reservation)
       is_pos_enabled = restaurant.restaurant_features.enabled.exists?(feature: :pos_system_integration)
       is_surprise_mechanics_enabled = restaurant.restaurant_features.enabled.exists?(feature: :surprise_mechanics)
-      
+
       feature_record = restaurant.restaurant_features.find_by(feature: :table_reservation) ||
         restaurant.restaurant_features.build(feature: :table_reservation)
       custom_label = restaurant.custom_labels.build

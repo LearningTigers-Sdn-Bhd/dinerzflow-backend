@@ -14,7 +14,7 @@ RSpec.describe "Api::V2::Dashboard::Overviews", type: :request do
       it "returns a successful response with standard envelope", openapi: { summary: "Get Dashboard Overview", "x-access-level": "public" } do
         get overview_url, headers: auth_headers
         expect(response).to have_http_status(:success)
-        
+
         json = JSON.parse(response.body)
         expect(json).to include("data", "meta", "errors")
         expect(json["errors"]).to be_nil
@@ -39,7 +39,7 @@ RSpec.describe "Api::V2::Dashboard::Overviews", type: :request do
       it "returns unauthorized in V2 format" do
         get overview_url, headers: { "Accept" => "application/json" }
         expect(response).to have_http_status(:unauthorized)
-        
+
         json = JSON.parse(response.body)
         expect(json["errors"]).to be_present
         expect(json["errors"].first["code"]).to eq("unauthorized")

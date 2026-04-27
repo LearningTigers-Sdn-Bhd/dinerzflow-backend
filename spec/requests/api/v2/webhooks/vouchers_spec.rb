@@ -12,7 +12,7 @@ RSpec.describe "Api::V2::Webhooks::Vouchers", type: :request do
   let(:voucher) { create(:voucher, restaurant: restaurant, code: "TESTVOUCHER") }
 
   describe "POST /api/v2/webhooks/vouchers/distribute" do
-    it "distributes vouchers for an existing customer only", openapi: { summary: "Distribute Vouchers (Webhook)", tags: ["Webhooks"], "x-access-level": "public" } do
+    it "distributes vouchers for an existing customer only", openapi: { summary: "Distribute Vouchers (Webhook)", tags: [ "Webhooks" ], "x-access-level": "public" } do
       expect do
         post "/api/v2/webhooks/vouchers/distribute",
           params: { restaurant_id: restaurant.public_id, phone: customer.phone, voucher_codes: [ voucher.code ] },
@@ -23,7 +23,7 @@ RSpec.describe "Api::V2::Webhooks::Vouchers", type: :request do
       expect(JSON.parse(response.body).dig("data", "customer_vouchers", 0, "public_id")).to be_present
     end
 
-    it "rejects profile fields on the webhook", openapi: { summary: "Distribute Vouchers (Webhook)", tags: ["Webhooks"], "x-access-level": "public" } do
+    it "rejects profile fields on the webhook", openapi: { summary: "Distribute Vouchers (Webhook)", tags: [ "Webhooks" ], "x-access-level": "public" } do
       post "/api/v2/webhooks/vouchers/distribute",
         params: { restaurant_id: restaurant.public_id, phone: customer.phone, name: "John", voucher_codes: [ voucher.code ] },
         headers: headers
@@ -33,7 +33,7 @@ RSpec.describe "Api::V2::Webhooks::Vouchers", type: :request do
   end
 
   describe "GET /api/v2/webhooks/vouchers/customer-vouchers" do
-    it "returns customer vouchers by restaurant_id and phone", openapi: { summary: "List Customer Vouchers (Webhook)", tags: ["Webhooks"], "x-access-level": "public" } do
+    it "returns customer vouchers by restaurant_id and phone", openapi: { summary: "List Customer Vouchers (Webhook)", tags: [ "Webhooks" ], "x-access-level": "public" } do
       assigned = create(:customer_voucher, customer: customer, voucher: voucher)
 
       get "/api/v2/webhooks/vouchers/customer-vouchers",
@@ -46,7 +46,7 @@ RSpec.describe "Api::V2::Webhooks::Vouchers", type: :request do
   end
 
   describe "GET /api/v2/webhooks/vouchers/batch-claim" do
-    it "claims a batch without explicit restaurant_id", openapi: { summary: "Claim Voucher Batch (Webhook)", tags: ["Webhooks"], "x-access-level": "public" } do
+    it "claims a batch without explicit restaurant_id", openapi: { summary: "Claim Voucher Batch (Webhook)", tags: [ "Webhooks" ], "x-access-level": "public" } do
       customer_voucher = create(:customer_voucher, customer: customer, voucher: voucher)
       batch = create(:voucher_batch, restaurant: restaurant, scope: "selective", event_message: "festives")
       batch.vouchers << voucher

@@ -22,5 +22,4 @@ RSpec.describe "Api::V2::Vouchers::Distributions", type: :request do
       expect(JSON.parse(response.body)["errors"]).to be_nil
     end
   end
-
 end

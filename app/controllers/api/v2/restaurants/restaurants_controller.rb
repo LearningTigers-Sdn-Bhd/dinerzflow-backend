@@ -170,7 +170,6 @@ module Api
         def reload_restaurants(restaurants)
           Restaurant.includes(:custom_labels, :enabled_restaurant_features, :restaurant_users).where(id: restaurants.map(&:id))
         end
-
       end
     end
   end

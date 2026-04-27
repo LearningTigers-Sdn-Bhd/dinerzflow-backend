@@ -37,14 +37,17 @@ module Api
         end
 
         def create
-          restaurant_id = params.key?(:restaurant_membership) ? params.dig(:restaurant_membership, :restaurant_id) : params[:restaurant_id]
+          restaurant_id = membership_base_params.dig(:restaurant_id) || params[:restaurant_id]
           restaurant = Restaurant.find_by(public_id: restaurant_id)
           return render_error(message: "Restaurant not found", status: :not_found) unless restaurant
 
           user = resolve_membership_user
           return if performed?
 
-          membership = RestaurantUser.new(restaurant: restaurant, user: user, role: membership_create_params[:role].presence || :member)
+          role = membership_base_params[:role]
+          role = :member unless RestaurantUser.roles.key?(role.to_s)
+
+          membership = RestaurantUser.new(restaurant: restaurant, user: user, role: role)
           authorize membership, policy_class: ::Restaurants::RestaurantUserPolicy
 
           if membership.save
@@ -83,14 +86,16 @@ module Api
           @membership = RestaurantUser.includes(:user, :restaurant).find(params[:id])
         end
 
+        def membership_base_params
+          params.key?(:restaurant_membership) ? params.require(:restaurant_membership) : params
+        end
+
         def membership_create_params
-          p = params.key?(:restaurant_membership) ? params.require(:restaurant_membership) : params
-          p.permit(:restaurant_id, :user_id, :email, :role)
+          membership_base_params.permit(:user_id, :email)
         end
 
         def membership_update_params
-          p = params.key?(:restaurant_membership) ? params.require(:restaurant_membership) : params
-          role = p[:role]
+          role = membership_base_params[:role]
           return {} if role.blank? || !RestaurantUser.roles.key?(role.to_s)
 
           { role: role }
