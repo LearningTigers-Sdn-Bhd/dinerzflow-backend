@@ -67,7 +67,7 @@ module Restaurants
         if user.super_admin? || user.admin?
           scope.all
         else
-          # For regular users (organizers/members), show vouchers of restaurants they are assigned to
+          # For regular users, show vouchers of restaurants they are assigned to
           scope.joins(restaurant: :restaurant_users).where(restaurant_users: { user_id: user.id })
         end
       end

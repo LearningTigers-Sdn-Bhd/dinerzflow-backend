@@ -3,6 +3,8 @@
 class Restaurant < ApplicationRecord
   include Discardable
   include Slugify
+  include V2::LifecycleManagement
+  include V2::PublicIdGenerator
 
   has_many :restaurant_users, dependent: :destroy
   has_many :users, through: :restaurant_users
@@ -13,7 +15,7 @@ class Restaurant < ApplicationRecord
   has_many :restaurant_features, dependent: :destroy
   has_many :enabled_restaurant_features, -> { enabled }, class_name: "RestaurantFeature"
   has_many :custom_labels, dependent: :destroy
-  has_many :outbound_webhooks, dependent: :destroy
+  has_many :webhook_integrations, dependent: :destroy
   has_many :voucher_batches, dependent: :destroy
   has_many :customer_spreadsheet_exports, dependent: :destroy
 
@@ -28,6 +30,14 @@ class Restaurant < ApplicationRecord
   validate :custom_labels_payloads_must_be_unique
 
   slugify :name
+
+  def active_status
+    active?
+  end
+
+  def active_status=(value)
+    self.lifecycle_state = value ? "active" : "archived"
+  end
 
   private
 

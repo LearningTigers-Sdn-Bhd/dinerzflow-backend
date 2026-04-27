@@ -8,7 +8,7 @@ FactoryBot.define do
     description { "Get 10% off your next order." }
     voucher_type { :percentage }
     value { 10.0 }
-    active_status { true }
+    lifecycle_state { :active }
     valid_from { Time.current }
     valid_until { 1.month.from_now }
     is_limited { false }

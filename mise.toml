@@ -2,4 +2,5 @@
 ruby = "4.0.2"
 
 [env]
+OPENAPI = "1"
 RUBYOPT = "-W0"

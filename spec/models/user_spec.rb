@@ -4,7 +4,11 @@ require 'rails_helper'
 
 RSpec.describe User, type: :model do
   describe 'associations' do
-    it { should have_many(:user_sessions) }
+    it 'has many user_sessions' do
+      association = described_class.reflect_on_association(:user_sessions)
+
+      expect(association&.macro).to eq(:has_many)
+    end
   end
 
   describe 'jwt revocation strategy' do
@@ -18,8 +22,7 @@ RSpec.describe User, type: :model do
       expect(described_class.roles).to eq(
         'member' => 0,
         'super_admin' => 1,
-        'admin' => 2,
-        'organizer' => 3
+        'admin' => 2
       )
     end
   end

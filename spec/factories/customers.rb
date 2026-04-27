@@ -9,6 +9,7 @@ FactoryBot.define do
     gender { "male" }
     age { rand(18..80) }
     birth_date { Faker::Date.birthday(min_age: 18, max_age: 80) }
+    lifecycle_state { :active }
 
     trait :archived do
       deleted_at { Time.current }

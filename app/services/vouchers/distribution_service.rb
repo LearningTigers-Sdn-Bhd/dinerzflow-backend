@@ -187,7 +187,7 @@ module Vouchers
     private
 
     def dispatch_send_voucher(batch:, customers:)
-      webhook = @restaurant.outbound_webhooks.find_by(feature: :voucher)
+      webhook = @restaurant.webhook_integrations.find_by(feature: :voucher)
       return unless webhook&.webhook_url.present?
 
       receivers = customers.map { |c| { name: c.name, phone: c.phone } }
@@ -335,7 +335,7 @@ module Vouchers
     def fetch_redeemable_vouchers_for_customer(customer)
       customer_vouchers = CustomerVoucher.joins(:voucher)
                               .where(customer: customer)
-                              .where(vouchers: { restaurant_id: @restaurant.id, active_status: true, deleted_at: nil })
+                               .where(vouchers: { restaurant_id: @restaurant.id, lifecycle_state: "active", deleted_at: nil })
 
       redeemable = customer_vouchers.includes(:redemptions, :voucher).select(&:can_redeem?)
 
