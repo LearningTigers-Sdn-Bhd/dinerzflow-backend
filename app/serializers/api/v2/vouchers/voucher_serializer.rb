@@ -34,7 +34,7 @@ class Api::V2::Vouchers::VoucherSerializer < Api::V2::BaseSerializer
     next nil unless voucher.image.attached?
 
     params ||= {}
-    base_url = params[:base_url] || Alba.metadata[:base_url]
+    base_url = safe_base_url(params)
     base_url ? "#{base_url}#{Rails.application.routes.url_helpers.rails_blob_path(voucher.image, only_path: true)}" : nil
   end
 
