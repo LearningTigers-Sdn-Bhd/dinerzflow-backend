@@ -2,6 +2,8 @@
 
 class Voucher < ApplicationRecord
   include Discardable
+  include V2::LifecycleManagement
+  include V2::PublicIdGenerator
 
   belongs_to :restaurant
   has_one_attached :image
@@ -9,6 +11,8 @@ class Voucher < ApplicationRecord
   has_many :customers, through: :customer_vouchers
 
   enum :voucher_type, { percentage: 0, fixed: 1, free_items: 2 }
+
+  scope :active, -> { lifecycle_active.kept }
 
   before_validation :upcase_code
 
@@ -19,7 +23,13 @@ class Voucher < ApplicationRecord
   validates :max_redemption, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 1 }
   validates :value, numericality: { greater_than_or_equal_to: 0 }, if: -> { percentage? || fixed? }
 
-  scope :active, -> { kept.where(active_status: true) }
+  def active_status
+    active?
+  end
+
+  def active_status=(value)
+    self.lifecycle_state = value ? "active" : "archived"
+  end
 
   private
 

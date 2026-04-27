@@ -18,7 +18,7 @@ namespace :restaurants do
       "Awang Tajuddin", "Dayang Aminah", "Pengiran Matusin", "Kassim Awang", "Mariam Pengiran"
     ]
 
-    organizers = []
+    owners = []
     10.times do |i|
       name = malaysian_names[i]
       email = "#{name.parameterize.gsub('-', '_')}@dinerzflow.my"
@@ -29,7 +29,7 @@ namespace :restaurants do
       u.phone_number = "+601#{rand(2..9)}#{rand(1000000..9999999)}"
       u.role = :member
       u.save!
-      organizers << u
+      owners << u
       puts "Owner: #{email} / 12345678"
     end
 
@@ -51,9 +51,8 @@ namespace :restaurants do
         timezone: "Asia/Kuala_Lumpur"
       )
 
-      # 0. Create Restaurant Features (Skip table_reservation as requested)
-      RestaurantFeature.create!(restaurant: restaurant, feature: :surprise_mechanics, config: { enabled: true })
-      RestaurantFeature.create!(restaurant: restaurant, feature: :expose_api_docs, config: { enabled: [ true, false ].sample })
+      # 0. Create Restaurant Features (Default: All disabled, opted-in via settings)
+      # No features enabled by default to ensure permission gating is active.
 
       # 0.1 Create Custom Labels
       labels = [
@@ -87,10 +86,10 @@ namespace :restaurants do
         end
       end
 
-      # 1. Assign Organizer as Owner
+      # 1. Assign Owner as Owner
       RestaurantUser.create!(
         restaurant: restaurant,
-        user: organizers[i],
+        user: owners[i],
         role: :owner
       )
 
@@ -208,7 +207,7 @@ namespace :restaurants do
           redeems.times do
             CustomerVoucherRedemption.create!(
               customer_voucher: cv,
-              redeemer: [ organizers[i], admin_user, member_users.sample ].sample,
+              redeemer: [ owners[i], admin_user, member_users.sample ].sample,
               redeemed_at: Time.current - rand(1..30).days
             )
           end

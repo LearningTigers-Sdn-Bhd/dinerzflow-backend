@@ -3,7 +3,7 @@
 module Restaurants
   class RestaurantPolicy < ApplicationPolicy
     def index?
-      user.super_admin? || user.admin? || user.organizer? || user.member?
+      user.super_admin? || user.admin? || user.member?
     end
 
     def show?
@@ -19,7 +19,7 @@ module Restaurants
     end
 
     def destroy?
-      user.super_admin? || user.admin? || record_associated_with_user_as_owner?
+      user.super_admin? || user.admin?
     end
 
     def restore?
@@ -47,7 +47,7 @@ module Restaurants
         if user.super_admin? || user.admin?
           scope.all
         else
-          # For regular users (organizers/members), show restaurants they are assigned to
+          # For regular users, show restaurants they are assigned to
           scope.joins(:restaurant_users).where(restaurant_users: { user_id: user.id })
         end
       end

@@ -1,64 +1,43 @@
 # Dinerzflow Backend
 
-## Swagger Spec Workflow
+## OpenAPI Documentation Workflow
 
-This project uses `rswag` to generate OpenAPI docs from request specs.
+This project uses `rspec-openapi` to generate OpenAPI docs from request specs.
 
 ### Where things live
 
-- Swagger config: `spec/swagger_helper.rb`
-- Shared schemas/components: `spec/swagger/v1/schemas.rb`
-- API specs used for generation: `spec/integration/**/*_spec.rb`
-- Generated OpenAPI file: `swagger/v1/swagger.yaml`
+- Main OpenAPI spec: `doc/openapi.yaml`
+- Generated Variants (Public/Internal): `public/openapi_public.json` and `public/openapi_internal.json`
+- Generator Service: `app/services/openapi/schema_variant_generator.rb`
 
-### Run spec tests
+### Generate OpenAPI documentation
 
-Run all specs:
-
-```bash
-bundle exec rspec
-```
-
-Run only integration specs:
+To generate the base documentation, run the request specs with the `OPENAPI=1` environment variable:
 
 ```bash
-bundle exec rspec spec/integration
+OPENAPI=1 mise exec -- bundle exec rspec spec/requests/api/v2
 ```
 
-Run a single spec file:
+### Generate Variants (Public/Internal)
+
+After generating the base spec, run the rake task to create the filtered JSON variants:
 
 ```bash
-bundle exec rspec spec/integration/authentication_spec.rb
+mise exec -- bundle exec rake openapi:variants
 ```
 
-### Generate Swagger/OpenAPI file
+These variants are what get synced to the documentation repository.
 
-```bash
-bundle exec rake rswag:specs:swaggerize
-```
+### Rules for Documentation
 
-This command reads request specs and writes `swagger/v1/swagger.yaml`.
-
-## Adding New Request/Input Schemas
-
-`rswag` does not auto-create reusable input components under `components.schemas`.
-To keep docs reproducible and consistent:
-
-1. Add input schema in `spec/swagger/v1/schemas.rb`
-2. Reference it from specs with `$ref`
-3. Regenerate docs with `bundle exec rake rswag:specs:swaggerize`
-
-Example reference in a spec:
-
-```ruby
-parameter name: :user, in: :body, schema: { '$ref' => '#/components/schemas/login_input' }
-```
+1. **Keep it clean:** We limit the size of response examples in `spec/rails_helper.rb` to prevent file bloat.
+2. **Access Levels:** Use `openapi: { "x-access-level": "public" }` (or `"system_admin"`) in your specs to control which variant an endpoint appears in.
 
 ## Recommended PR Checklist
 
 - [ ] Specs pass (`bundle exec rspec`)
-- [ ] Swagger regenerated (`bundle exec rake rswag:specs:swaggerize`)
-- [ ] Updated `swagger/v1/swagger.yaml` committed
+- [ ] OpenAPI regenerated (`OPENAPI=1 bundle exec rspec spec/requests/api/v2`)
+- [ ] Variants generated (`bundle exec rake openapi:variants`)
 
 ## Authentication
 

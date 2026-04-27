@@ -31,3 +31,11 @@
 # Ignore key files for decrypting credentials and more.
 /config/*.key
 
+# OpenAPI generated files
+/doc/openapi_internal.yaml
+/doc/openapi_public.yaml
+/public/openapi_internal.json
+/public/openapi_public.json
+/public/openapi_internal.yaml
+/public/openapi_public.yaml
+

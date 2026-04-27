@@ -9,7 +9,6 @@ class RestaurantFeature < ApplicationRecord
   enum :feature, {
     table_reservation: 0,
     surprise_mechanics: 1,
-    expose_api_docs: 2,
     pos_system_integration: 3
   }
 

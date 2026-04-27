@@ -7,6 +7,6 @@ FactoryBot.define do
     password_confirmation { 'password123' }
     name { Faker::Name.name }
     phone_number { '0123456789' }
-    role { :organizer }
+    role { :member }
   end
 end
