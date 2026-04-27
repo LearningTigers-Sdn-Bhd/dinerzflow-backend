@@ -6,7 +6,7 @@ FactoryBot.define do
     slug { Faker::Internet.unique.slug }
     description { Faker::Lorem.sentence }
     timezone { "Asia/Kuala_Lumpur" }
-    active_status { true }
+    lifecycle_state { :active }
     payment_status { false }
 
     trait :utc_timezone do

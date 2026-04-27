@@ -8,7 +8,7 @@ RSpec.describe RestaurantFeature, type: :model do
   end
 
   describe 'enums' do
-    it { should define_enum_for(:feature).with_values(table_reservation: 0, surprise_mechanics: 1, expose_api_docs: 2, pos_system_integration: 3) }
+    it { should define_enum_for(:feature).with_values(table_reservation: 0, surprise_mechanics: 1, pos_system_integration: 3) }
   end
 
   describe 'validations' do

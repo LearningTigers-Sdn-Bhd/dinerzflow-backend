@@ -27,9 +27,9 @@ module Api
 
           # Activity Filter
           if params[:active_status] == "active"
-            scope = scope.where(active_status: true)
+            scope = scope.lifecycle_active
           elsif params[:active_status] == "inactive"
-            scope = scope.where(active_status: false)
+            scope = scope.lifecycle_archived
           end
 
           # Sorting

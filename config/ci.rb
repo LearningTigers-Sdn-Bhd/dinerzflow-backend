@@ -10,6 +10,9 @@ CI.run do
   step "Security: Gem audit", "bin/bundler-audit"
   step "Security: Brakeman code analysis", "bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error -i .brakeman.ignore"
 
+  step "Docs: Generate base OpenAPI", "bundle exec rspec spec/requests/api/v2"
+  step "Docs: Build OpenAPI variants", "bundle exec rake openapi:variants"
+
 
   # Optional: set a green GitHub commit status to unblock PR merge.
   # Requires the `gh` CLI and `gh extension install basecamp/gh-signoff`.
