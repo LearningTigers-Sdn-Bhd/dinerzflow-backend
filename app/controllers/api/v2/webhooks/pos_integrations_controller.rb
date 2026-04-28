@@ -32,13 +32,13 @@ module Api
         end
 
         def process_loyverse_webhook
-          # Loyverse sends the event type in the JSON body: { "type": "customers.created", "data": { ... } }
+          # Loyverse sends the event type in the JSON body: { "type": "customers.update", "data": { ... } }
           event_type = params[:type]
 
           case event_type
-          when "customers.created"
+          when "customers.update", "customers.created"
             customer_data = params[:data]
-            ::PosIntegrations::ProcessWebhookJob.perform_later(@restaurant.id, "loyverse", event_type, customer_data.to_unsafe_h)
+            ::PosIntegrations::ProcessWebhookJob.perform_later(@restaurant.id, "loyverse", "customers.created", customer_data.to_unsafe_h)
             render_success(data: { message: "Webhook received and queued" })
           else
             # We might receive other events if we subscribe to them later
@@ -55,7 +55,7 @@ module Api
 
           signature = request.headers["X-Loyverse-Signature"]
           payload = request.raw_post
-          computed_signature = OpenSSL::HMAC.hexdigest("SHA256", secret, payload)
+          computed_signature = OpenSSL::HMAC.hexdigest("SHA1", secret, payload)
 
           unless Rack::Utils.secure_compare(signature.to_s, computed_signature)
             render_error(message: "Invalid signature", status: :unauthorized)

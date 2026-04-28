@@ -35,7 +35,7 @@ module PosIntegrations
       base_url = ENV["APP_BASE_URL"] || "https://api.dinerzflow.com"
       webhook_url = "#{base_url}/api/v2/webhooks/pos-integrations/#{brand}/#{@restaurant_feature.restaurant.public_id}"
 
-      response = client.subscribe_webhook(webhook_url, "customers.created")
+      response = client.subscribe_webhook(webhook_url, "customers.update")
       webhook_id = response["id"]
 
       # Update the feature config with the webhook_id

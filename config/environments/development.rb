@@ -76,9 +76,9 @@ Rails.application.configure do
   # Uncomment if you wish to allow Action Cable access from any origin.
   # config.action_cable.disable_request_forgery_protection = true
 
-  # Allow ngrok hosts for webhook testing.
-  config.hosts << "pivotally-nonflagrance-margherita.ngrok-free.dev"
+  # Allow ngrok and cloudflared hosts for webhook testing.
   config.hosts << /[a-z0-9-]+\.ngrok-free\.dev/
+  config.hosts << /[a-z0-9-]+\.trycloudflare\.com/
 
   # Raise error when a before_action's only/except options reference missing actions.
   config.action_controller.raise_on_missing_callback_actions = true

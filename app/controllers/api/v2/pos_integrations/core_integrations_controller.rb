@@ -49,8 +49,9 @@ module Api
           authorize @restaurant, :sync?, policy_class: ::Restaurants::PosIntegrationPolicy
 
           ::PosIntegrations::MainService.new(@pos_feature).subscribe_customers_created
-          render_success(message: "Real-time synchronization enabled successfully.")
+          render_success(data: { message: "Real-time synchronization enabled successfully." })
         rescue StandardError => e
+          Rails.logger.error "Real-time sync subscription failed: #{e.message}\n#{e.backtrace.join("\n")}"
           render_error(message: "Failed to enable real-time sync: #{e.message}", status: :unprocessable_content)
         end
 
@@ -58,8 +59,9 @@ module Api
           authorize @restaurant, :sync?, policy_class: ::Restaurants::PosIntegrationPolicy
 
           ::PosIntegrations::MainService.new(@pos_feature).unsubscribe_customers_created
-          render_success(message: "Real-time synchronization disabled successfully.")
+          render_success(data: { message: "Real-time synchronization disabled successfully." })
         rescue StandardError => e
+          Rails.logger.error "Real-time sync unsubscription failed: #{e.message}\n#{e.backtrace.join("\n")}"
           render_error(message: "Failed to disable real-time sync: #{e.message}", status: :unprocessable_content)
         end
       end

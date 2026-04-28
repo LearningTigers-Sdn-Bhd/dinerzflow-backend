@@ -10,7 +10,8 @@
 allowed_origins = if Rails.env.production?
   ENV.fetch("FRONTEND_URL").split(",").map(&:strip)
 else
-  "*"
+  # Allow localhost and cloudflare tunnels in development
+  [ "http://localhost:3001", "http://localhost:3000", /https?:\/\/.*\.trycloudflare\.com/ ]
 end
 
 Rails.application.config.middleware.insert_before 0, Rack::Cors do

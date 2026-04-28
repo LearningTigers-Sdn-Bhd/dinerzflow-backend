@@ -7,7 +7,7 @@ RSpec.describe "Api::V2::Webhooks::PosIntegrations", type: :request do
   let(:secret) { "test_webhook_secret" }
   let(:payload) do
     {
-      type: "customers.created",
+      type: "customers.update",
       data: {
         id: "loy_123",
         name: "Loyverse User",
@@ -15,7 +15,7 @@ RSpec.describe "Api::V2::Webhooks::PosIntegrations", type: :request do
       }
     }.to_json
   end
-  let(:signature) { OpenSSL::HMAC.hexdigest("SHA256", secret, payload) }
+  let(:signature) { OpenSSL::HMAC.hexdigest("SHA1", secret, payload) }
   let(:headers) do
     {
       "Content-Type" => "application/json",
@@ -56,7 +56,7 @@ RSpec.describe "Api::V2::Webhooks::PosIntegrations", type: :request do
 
     it "ignores unhandled event types" do
       unhandled_payload = { type: "other.event", data: {} }.to_json
-      unhandled_signature = OpenSSL::HMAC.hexdigest("SHA256", secret, unhandled_payload)
+      unhandled_signature = OpenSSL::HMAC.hexdigest("SHA1", secret, unhandled_payload)
       
       expect(PosIntegrations::ProcessWebhookJob).not_to receive(:perform_later)
 
