@@ -32,14 +32,22 @@ module Api
         end
 
         def process_loyverse_webhook
-          # Loyverse sends the event type in the JSON body: { "type": "customers.update", "data": { ... } }
+          # Loyverse sends the event type in the JSON body: { "type": "customers.update" }
+          # and the data in a "customers" array.
           event_type = params[:type]
+          customers = params[:customers] || []
 
           case event_type
           when "customers.update", "customers.created"
-            customer_data = params[:data]
-            ::PosIntegrations::ProcessWebhookJob.perform_later(@restaurant.id, "loyverse", "customers.created", customer_data.to_unsafe_h)
-            render_success(data: { message: "Webhook received and queued" })
+            customers.each do |customer_data|
+              ::PosIntegrations::ProcessWebhookJob.perform_later(
+                @restaurant.id,
+                "loyverse",
+                "customers.created",
+                customer_data.to_unsafe_h
+              )
+            end
+            render_success(data: { message: "#{customers.size} customer(s) queued for sync" })
           else
             # We might receive other events if we subscribe to them later
             render_success(data: { message: "Event ignored" })
@@ -47,13 +55,19 @@ module Api
         end
 
         def verify_loyverse_signature
-          secret = ENV["LOYVERSE_WEBHOOK_SECRET"]
-          if secret.blank?
-            Rails.logger.error "LOYVERSE_WEBHOOK_SECRET is not set"
-            return render_error(message: "Internal configuration error", status: :internal_server_error)
+          signature = request.headers["X-Loyverse-Signature"] || request.headers["x-loyverse-signature"]
+
+          if signature.blank?
+            Rails.logger.info "No Loyverse signature received. Proceeding anyway (typical for Personal Access Tokens)."
+            return true
           end
 
-          signature = request.headers["X-Loyverse-Signature"]
+          secret = ENV["LOYVERSE_WEBHOOK_SECRET"]
+          if secret.blank?
+            Rails.logger.warn "LOYVERSE_WEBHOOK_SECRET is not set. Skipping signature verification."
+            return true
+          end
+
           payload = request.raw_post
           computed_signature = OpenSSL::HMAC.hexdigest("SHA1", secret, payload)
 

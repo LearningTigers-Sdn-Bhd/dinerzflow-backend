@@ -42,19 +42,28 @@ module PosIntegrations
     private
 
     def find_customer_by_identity(email, phone)
-      Rails.logger.debug "PosIntegrations::CustomerSyncService: finding by email=#{email}, phone=#{phone}"
-      customer = @restaurant.customers.find_by(email: email) if email.present?
+      customer = @restaurant.customers.find_by(email: email.to_s.downcase.strip) if email.present?
       return customer if customer
 
-      @restaurant.customers.find_by(phone: phone) if phone.present?
+      if phone.present?
+        # Normalize phone: strip everything except digits and take the last 9-10 digits 
+        # to match regardless of country code or leading zeros.
+        normalized_phone = phone.gsub(/\D/, "").last(10)
+        @restaurant.customers.where("phone LIKE ?", "%#{normalized_phone}").first
+      end
     end
 
     def update_existing_customer(customer, ext_data)
-      customer.update(
-        name: ext_data["name"] || customer.name,
-        email: ext_data["email"] || customer.email,
-        phone: ext_data["phone_number"] || customer.phone
-      )
+      # Update missing or changed fields
+      updates = {}
+      updates[:name] = ext_data["name"] if ext_data["name"].present? && customer.name.blank?
+      updates[:email] = ext_data["email"] if ext_data["email"].present? && customer.email.blank?
+      updates[:phone] = ext_data["phone_number"] if ext_data["phone_number"].present? && customer.phone.blank?
+
+      # If we want to always sync the name from POS to DinerzFlow:
+      updates[:name] = ext_data["name"] if ext_data["name"].present?
+
+      customer.update(updates) if updates.any?
     end
 
     def create_new_customer(ext_data)
