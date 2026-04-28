@@ -45,6 +45,8 @@ namespace :v2 do
       resource :config, only: [ :show, :update ], controller: :configs
       post "health-check", to: "core_integrations#health_check"
       post "sync-customers", to: "core_integrations#sync_customers"
+      post "subscribe-realtime", to: "core_integrations#subscribe_realtime"
+      delete "unsubscribe-realtime", to: "core_integrations#unsubscribe_realtime"
     end
 
     member do
@@ -158,6 +160,8 @@ namespace :v2 do
       get "", action: :index
       post "cancel-table", action: :cancel_table
     end
+
+    post "pos-integrations/:brand/:restaurant_public_id", to: "pos_integrations#handle"
 
     get :recommendations, to: "recommendations#index"
   end

@@ -12,7 +12,8 @@ module Api
           render_success(data: {
             brand_name: @pos_feature.config&.dig("brand_name"),
             is_connected: is_connected,
-            updated_at: @pos_feature.updated_at
+            updated_at: @pos_feature.updated_at,
+            webhook_id: @pos_feature.config&.dig("webhook_id")
           })
         end
 
@@ -28,7 +29,8 @@ module Api
               render_success(data: {
                 brand_name: @pos_feature.config["brand_name"],
                 is_connected: true,
-                updated_at: @pos_feature.updated_at
+                updated_at: @pos_feature.updated_at,
+                webhook_id: @pos_feature.config["webhook_id"]
               })
             else
               render_error(errors: @pos_feature.errors)

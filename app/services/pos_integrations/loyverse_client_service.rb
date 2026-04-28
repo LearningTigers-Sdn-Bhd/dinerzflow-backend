@@ -30,6 +30,21 @@ module PosIntegrations
       handle_response(response)
     end
 
+    def subscribe_webhook(url, type)
+      payload = {
+        url: url,
+        type: type,
+        status: "ENABLED"
+      }
+      response = connection.post("webhooks", payload)
+      handle_response(response)
+    end
+
+    def unsubscribe_webhook(webhook_id)
+      response = connection.delete("webhooks/#{webhook_id}")
+      handle_response(response)
+    end
+
     private
 
     def handle_response(response)

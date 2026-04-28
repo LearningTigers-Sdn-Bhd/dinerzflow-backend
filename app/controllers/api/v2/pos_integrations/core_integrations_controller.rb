@@ -44,6 +44,24 @@ module Api
 
           render_success(data: { message: "Customer synchronization (#{sync_type}) triggered successfully." })
         end
+
+        def subscribe_realtime
+          authorize @restaurant, :sync?, policy_class: ::Restaurants::PosIntegrationPolicy
+
+          ::PosIntegrations::MainService.new(@pos_feature).subscribe_customers_created
+          render_success(message: "Real-time synchronization enabled successfully.")
+        rescue StandardError => e
+          render_error(message: "Failed to enable real-time sync: #{e.message}", status: :unprocessable_content)
+        end
+
+        def unsubscribe_realtime
+          authorize @restaurant, :sync?, policy_class: ::Restaurants::PosIntegrationPolicy
+
+          ::PosIntegrations::MainService.new(@pos_feature).unsubscribe_customers_created
+          render_success(message: "Real-time synchronization disabled successfully.")
+        rescue StandardError => e
+          render_error(message: "Failed to disable real-time sync: #{e.message}", status: :unprocessable_content)
+        end
       end
     end
   end
