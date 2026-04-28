@@ -84,3 +84,4 @@ gem "csv", "~> 3.3"
 
 gem "matrix", "~> 0.4.3"
 gem "alba"
+gem 'faraday'

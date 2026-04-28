@@ -41,6 +41,12 @@ namespace :v2 do
     resources :features, only: [ :index, :show, :update, :destroy ], controller: "restaurants/features", param: :feature
     resources :custom_labels, only: [ :index ], controller: "restaurants/custom_labels", path: "custom-labels"
 
+    namespace :pos_integrations, path: "pos-integrations" do
+      resource :config, only: [ :show, :update ], controller: :configs
+      post "health-check", to: "core_integrations#health_check"
+      post "sync-customers", to: "core_integrations#sync_customers"
+    end
+
     member do
       get "available-users", to: "restaurants/available_users#index"
       post :members, to: "restaurants/members#create"

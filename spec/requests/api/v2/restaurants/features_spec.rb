@@ -7,7 +7,7 @@ RSpec.describe "Api::V2::Restaurants::Features", type: :request do
   let(:auth_headers) { Devise::JWT::TestHelpers.auth_headers({ "Accept" => "application/json" }, user) }
   let(:restaurant) { create(:restaurant) }
   let!(:feature) do
-    create(:restaurant_feature, restaurant: restaurant, feature: :pos_system_integration, is_enabled: false, config: { domain_name: "saved.example.com" })
+    create(:restaurant_feature, restaurant: restaurant, feature: :pos_system_integration, is_enabled: false, config: { brand_name: "loyverse" })
   end
 
   describe "GET /api/v2/restaurants/:restaurant_id/features" do
@@ -35,14 +35,14 @@ RSpec.describe "Api::V2::Restaurants::Features", type: :request do
   describe "PUT /api/v2/restaurants/:restaurant_id/features/:feature" do
     it "upserts a feature", openapi: { summary: "Enable/Update Restaurant Feature", "x-access-level": "public" } do
       put "/api/v2/restaurants/#{restaurant.public_id}/features/pos_system_integration",
-        params: { config: { domain_name: "new.example.com" } },
+        params: { config: { brand_name: "loyverse" } },
         headers: auth_headers
 
       expect(response).to have_http_status(:ok)
       json = JSON.parse(response.body)
       expect(json.dig("data", "feature")).to eq("pos_system_integration")
       expect(json.dig("data", "enabled")).to eq(true)
-      expect(json.dig("data", "config", "domain_name")).to eq("new.example.com")
+      expect(json.dig("data", "config", "brand_name")).to eq("loyverse")
     end
   end
 

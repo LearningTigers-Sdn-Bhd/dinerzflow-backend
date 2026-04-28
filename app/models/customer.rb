@@ -15,6 +15,7 @@ class Customer < ApplicationRecord
   has_many :customer_vouchers, dependent: :destroy
   has_many :vouchers, through: :customer_vouchers
   has_many :voucher_batch_customers, dependent: :destroy
+  has_many :customer_synced_ids, dependent: :destroy
   has_many :customer_reviews, dependent: :destroy
   has_one :customer_review, -> { order(completed_at: :desc, created_at: :desc, id: :desc) }, class_name: "CustomerReview"
 

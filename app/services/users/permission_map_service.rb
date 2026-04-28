@@ -132,6 +132,14 @@ module Users
 
       # NOTE: surprise_mechanics is not yet implemented, so no permissions are granted here yet.
 
+      # POS Integration permissions
+      if is_pos_enabled
+        permissions << "pos_integration:view" if allowed?(::Restaurants::PosIntegrationPolicy, restaurant, :show?)
+        permissions << "pos_integration:update" if allowed?(::Restaurants::PosIntegrationPolicy, restaurant, :update?)
+        permissions << "pos_integration:sync" if allowed?(::Restaurants::PosIntegrationPolicy, restaurant, :sync?)
+        permissions << "pos_integration:unsync" if allowed?(::Restaurants::PosIntegrationPolicy, restaurant, :unsync?)
+      end
+
       permissions << "webhook_integrations:view" if allowed?(::Restaurants::WebhookIntegrationPolicy, restaurant, :index?)
       permissions << "webhook_integrations:update" if allowed?(::Restaurants::WebhookIntegrationPolicy, restaurant, :update?)
 

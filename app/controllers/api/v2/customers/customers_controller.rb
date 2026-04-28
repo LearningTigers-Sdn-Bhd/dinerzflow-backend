@@ -16,6 +16,10 @@ module Api
           scope = filter_by_restaurant(scope)
           return if performed?
 
+          if @restaurant&.restaurant_features&.enabled&.exists?(feature: :pos_system_integration)
+            scope = scope.includes(:customer_synced_ids)
+          end
+
           scope = scope.where("customers.name ILIKE :q OR customers.email ILIKE :q OR customers.phone ILIKE :q", q: "%#{params[:q]}%") if params[:q].present?
           scope = apply_lifecycle_filter(scope)
           scope = scope.where(gender: params[:gender]) if params[:gender].present?
@@ -41,6 +45,7 @@ module Api
           authorize customer, policy_class: ::Restaurants::CustomerPolicy
 
           if customer.save
+            ::PosIntegrations::PushCustomerJob.perform_later(customer.id)
             render_success(data: serialize_customer(reload_customer(customer)), status: :created)
           else
             render_error(errors: customer.errors)
@@ -185,11 +190,17 @@ module Api
         end
 
         def reload_customer(customer)
-          Customer.includes(:customer_loyalty_point, :customer_review, customer_labels: :custom_label).find(customer.id)
+          scope = Customer.includes(:customer_loyalty_point, :customer_review, customer_labels: :custom_label)
+          scope = scope.includes(:customer_synced_ids) if customer.restaurant.restaurant_features.enabled.exists?(feature: :pos_system_integration)
+          scope.find(customer.id)
         end
 
         def reload_customers(customers)
-          Customer.where(id: customers.map(&:id)).includes(:customer_loyalty_point, :customer_review, customer_labels: :custom_label)
+          return [] if customers.empty?
+          
+          scope = Customer.where(id: customers.map(&:id)).includes(:customer_loyalty_point, :customer_review, customer_labels: :custom_label)
+          scope = scope.includes(:customer_synced_ids) if customers.first.restaurant.restaurant_features.enabled.exists?(feature: :pos_system_integration)
+          scope
         end
       end
     end

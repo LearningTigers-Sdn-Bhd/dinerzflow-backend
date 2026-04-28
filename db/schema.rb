@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_24_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_27_070052) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -131,6 +131,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_24_000000) do
     t.bigint "restaurant_id", null: false
     t.datetime "updated_at", null: false
     t.index ["restaurant_id"], name: "index_customer_spreadsheet_exports_on_restaurant_id"
+  end
+
+  create_table "customer_synced_ids", force: :cascade do |t|
+    t.string "brand_name", null: false
+    t.datetime "created_at", null: false
+    t.bigint "customer_id", null: false
+    t.string "external_id", null: false
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "updated_at", null: false
+    t.index ["brand_name", "external_id"], name: "index_customer_synced_ids_on_brand_name_and_external_id", unique: true
+    t.index ["customer_id", "brand_name"], name: "index_customer_synced_ids_on_customer_id_and_brand_name", unique: true
+    t.index ["customer_id"], name: "index_customer_synced_ids_on_customer_id"
   end
 
   create_table "customer_voucher_redemptions", force: :cascade do |t|
@@ -389,6 +401,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_24_000000) do
   add_foreign_key "customer_loyalty_points", "customers"
   add_foreign_key "customer_reviews", "customers", on_delete: :cascade
   add_foreign_key "customer_spreadsheet_exports", "restaurants"
+  add_foreign_key "customer_synced_ids", "customers"
   add_foreign_key "customer_voucher_redemptions", "customer_vouchers"
   add_foreign_key "customer_voucher_redemptions", "users", column: "redeemer_id"
   add_foreign_key "customer_vouchers", "customers"

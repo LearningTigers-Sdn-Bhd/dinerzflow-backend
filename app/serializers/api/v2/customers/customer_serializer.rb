@@ -44,5 +44,18 @@ class Api::V2::Customers::CustomerSerializer < Api::V2::BaseSerializer
     end
   end
 
+  attribute :synced_ids do |customer|
+    if customer.association(:customer_synced_ids).loaded?
+      customer.customer_synced_ids.map do |synced_id|
+        {
+          brand_name: synced_id.brand_name,
+          external_id: synced_id.external_id
+        }
+      end
+    else
+      []
+    end
+  end
+
   timestamp_attributes :created_at, :updated_at
 end
