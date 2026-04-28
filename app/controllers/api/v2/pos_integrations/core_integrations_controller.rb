@@ -24,6 +24,14 @@ module Api
 
           if sync_type == "delete"
             authorize @restaurant, :unsync?, policy_class: ::Restaurants::PosIntegrationPolicy
+            
+            # When unsyncing all, we also want to stop real-time synchronization
+            begin
+              ::PosIntegrations::MainService.new(@pos_feature).unsubscribe_customers_created
+            rescue StandardError => e
+              Rails.logger.warn "Failed to unsubscribe real-time during bulk unsync: #{e.message}"
+            end
+
             ::PosIntegrations::UnsyncCustomersJob.perform_later(@restaurant.id)
             return render_success(data: { message: "Customer unsync process triggered successfully." })
           end
