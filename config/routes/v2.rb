@@ -45,6 +45,7 @@ namespace :v2 do
       resource :config, only: [ :show, :update ], controller: :configs
       post "health-check", to: "core_integrations#health_check"
       post "sync-customers", to: "core_integrations#sync_customers"
+      post "toggle-webhooks", to: "core_integrations#toggle_webhooks"
       post "subscribe-realtime", to: "core_integrations#subscribe_realtime"
       delete "unsubscribe-realtime", to: "core_integrations#unsubscribe_realtime"
     end
@@ -85,7 +86,13 @@ namespace :v2 do
 
     member do
       post :purge, to: "vouchers/vouchers#purge"
-      resources :redemptions, only: [ :create ], controller: "vouchers/redemptions"
+      resources :redemptions, only: [ :create ], controller: "vouchers/redemptions" do
+        collection do
+          get :prepare, action: :status
+          post :prepare
+          delete :prepare, action: :cancel_prepare
+        end
+      end
     end
   end
 

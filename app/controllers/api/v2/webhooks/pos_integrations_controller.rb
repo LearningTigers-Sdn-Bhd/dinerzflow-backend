@@ -4,23 +4,47 @@ module Api
   module V2
     module Webhooks
       class PosIntegrationsController < BaseController
-        # Loyverse webhooks don't support API keys in the URL or custom headers
-        # We use signature verification instead.
+        include ::PosIntegrations::Errors
+
+        # POS webhooks don't support API keys in the URL or custom headers
         skip_before_action :authenticate_request!
         skip_before_action :authorize_restaurant_access
 
         before_action :set_restaurant_from_public_id
-        before_action :verify_loyverse_signature, if: -> { params[:brand] == "loyverse" }
 
         def handle
           brand = params[:brand]
 
-          case brand
-          when "loyverse"
-            process_loyverse_webhook
-          else
-            render_error(message: "Unsupported POS brand", status: :unprocessable_content)
+          # Check if webhooks are enabled for this restaurant
+          pos_feature = @restaurant.restaurant_features.find_by(feature: :pos_system_integration)
+          unless pos_feature&.config&.dig("webhooks", "enabled")
+            # If the old structure is used (webhook_id present), we treat it as enabled for backward compatibility
+            unless pos_feature&.config&.dig("webhook_id")
+              return render_success(data: { message: "Webhooks are disabled for this restaurant" })
+            end
           end
+
+          strategy = ::PosIntegrations::Webhooks::StrategyFactory.build(brand, @restaurant, request)
+          strategy.verify_signature!
+
+          events = strategy.normalize_events
+          events.each do |event|
+            ::PosIntegrations::ProcessWebhookJob.perform_later(
+              @restaurant.id,
+              brand,
+              event[:type],
+              event[:data]
+            )
+          end
+
+          render_success(data: { message: "#{events.size} event(s) queued for processing" })
+        rescue UnsupportedBrandError => e
+          render_error(message: e.message, status: :unprocessable_content)
+        rescue SignatureVerificationError => e
+          render_error(message: e.message, status: :unauthorized)
+        rescue StandardError => e
+          Rails.logger.error "POS Webhook Error: #{e.message}\n#{e.backtrace.join("\n")}"
+          render_error(message: "An error occurred while processing the webhook", status: :internal_server_error)
         end
 
         private
@@ -29,51 +53,6 @@ module Api
           @restaurant = Restaurant.find_by!(public_id: params[:restaurant_public_id])
         rescue ActiveRecord::RecordNotFound
           render_error(message: "Restaurant not found", status: :not_found)
-        end
-
-        def process_loyverse_webhook
-          # Loyverse sends the event type in the JSON body: { "type": "customers.update" }
-          # and the data in a "customers" array.
-          event_type = params[:type]
-          customers = params[:customers] || []
-
-          case event_type
-          when "customers.update", "customers.created"
-            customers.each do |customer_data|
-              ::PosIntegrations::ProcessWebhookJob.perform_later(
-                @restaurant.id,
-                "loyverse",
-                "customers.created",
-                customer_data.to_unsafe_h
-              )
-            end
-            render_success(data: { message: "#{customers.size} customer(s) queued for sync" })
-          else
-            # We might receive other events if we subscribe to them later
-            render_success(data: { message: "Event ignored" })
-          end
-        end
-
-        def verify_loyverse_signature
-          signature = request.headers["X-Loyverse-Signature"] || request.headers["x-loyverse-signature"]
-
-          if signature.blank?
-            Rails.logger.info "No Loyverse signature received. Proceeding anyway (typical for Personal Access Tokens)."
-            return true
-          end
-
-          secret = ENV["LOYVERSE_WEBHOOK_SECRET"]
-          if secret.blank?
-            Rails.logger.warn "LOYVERSE_WEBHOOK_SECRET is not set. Skipping signature verification."
-            return true
-          end
-
-          payload = request.raw_post
-          computed_signature = OpenSSL::HMAC.hexdigest("SHA1", secret, payload)
-
-          unless Rack::Utils.secure_compare(signature.to_s, computed_signature)
-            render_error(message: "Invalid signature", status: :unauthorized)
-          end
         end
       end
     end

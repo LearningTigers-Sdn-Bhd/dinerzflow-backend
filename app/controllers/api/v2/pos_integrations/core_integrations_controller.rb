@@ -24,10 +24,10 @@ module Api
 
           if sync_type == "delete"
             authorize @restaurant, :unsync?, policy_class: ::Restaurants::PosIntegrationPolicy
-            
+
             # When unsyncing all, we also want to stop real-time synchronization
             begin
-              ::PosIntegrations::MainService.new(@pos_feature).unsubscribe_customers_created
+              ::PosIntegrations::MainService.new(@pos_feature).unsubscribe_webhook("customer_sync")
             rescue StandardError => e
               Rails.logger.warn "Failed to unsubscribe real-time during bulk unsync: #{e.message}"
             end
@@ -53,11 +53,24 @@ module Api
           render_success(data: { message: "Customer synchronization (#{sync_type}) triggered successfully." })
         end
 
+        def toggle_webhooks
+          authorize @restaurant, :sync?, policy_class: ::Restaurants::PosIntegrationPolicy
+          enabled = params[:enabled]
+
+          Rails.logger.info "Toggling webhooks for restaurant #{@restaurant.id}: #{enabled}"
+
+          ::PosIntegrations::MainService.new(@pos_feature).update_webhooks_enabled(enabled)
+          render_success(data: { message: "Webhooks #{enabled ? 'enabled' : 'disabled'} successfully." })
+        end
+
         def subscribe_realtime
           authorize @restaurant, :sync?, policy_class: ::Restaurants::PosIntegrationPolicy
+          feature = params[:feature] || "customer_sync"
 
-          ::PosIntegrations::MainService.new(@pos_feature).subscribe_customers_created
-          render_success(data: { message: "Real-time synchronization enabled successfully." })
+          Rails.logger.info "Subscribing realtime for restaurant #{@restaurant.id}, feature: #{feature}"
+
+          ::PosIntegrations::MainService.new(@pos_feature).subscribe_webhook(feature)
+          render_success(data: { message: "Real-time synchronization for #{feature} enabled successfully." })
         rescue StandardError => e
           Rails.logger.error "Real-time sync subscription failed: #{e.message}\n#{e.backtrace.join("\n")}"
           render_error(message: "Failed to enable real-time sync: #{e.message}", status: :unprocessable_content)
@@ -65,9 +78,12 @@ module Api
 
         def unsubscribe_realtime
           authorize @restaurant, :sync?, policy_class: ::Restaurants::PosIntegrationPolicy
+          feature = params[:feature] || "customer_sync"
 
-          ::PosIntegrations::MainService.new(@pos_feature).unsubscribe_customers_created
-          render_success(data: { message: "Real-time synchronization disabled successfully." })
+          Rails.logger.info "Unsubscribing realtime for restaurant #{@restaurant.id}, feature: #{feature}"
+
+          ::PosIntegrations::MainService.new(@pos_feature).unsubscribe_webhook(feature)
+          render_success(data: { message: "Real-time synchronization for #{feature} disabled successfully." })
         rescue StandardError => e
           Rails.logger.error "Real-time sync unsubscription failed: #{e.message}\n#{e.backtrace.join("\n")}"
           render_error(message: "Failed to disable real-time sync: #{e.message}", status: :unprocessable_content)
