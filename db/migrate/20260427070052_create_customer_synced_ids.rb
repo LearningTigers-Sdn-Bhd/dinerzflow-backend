@@ -9,7 +9,7 @@ class CreateCustomerSyncedIds < ActiveRecord::Migration[8.1]
       t.timestamps
     end
 
-    add_index :customer_synced_ids, [:customer_id, :brand_name], unique: true
-    add_index :customer_synced_ids, [:brand_name, :external_id], unique: true
+    add_index :customer_synced_ids, [ :customer_id, :brand_name ], unique: true
+    add_index :customer_synced_ids, [ :brand_name, :external_id ], unique: true
   end
 end
