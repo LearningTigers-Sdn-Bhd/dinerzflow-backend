@@ -12,12 +12,12 @@ module PosIntegrations
 
       service = PosIntegrations::MainService.new(feature)
       brand = feature.config["brand_name"]
-      
+
       response = service.pull_customers(cursor: cursor)
       customers = response["customers"] || []
-      
+
       sync_service = PosIntegrations::CustomerSyncService.new(restaurant, brand)
-      
+
       customers.each do |ext_customer|
         sync_service.sync(ext_customer)
       end

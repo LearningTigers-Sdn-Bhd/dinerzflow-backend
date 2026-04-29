@@ -17,6 +17,12 @@ module PosIntegrations
       false
     end
 
+    def list_stores
+      response = connection.get("stores")
+      body = handle_response(response)
+      body["stores"] || []
+    end
+
     def list_customers(cursor: nil, limit: 50)
       params = { limit: limit }
       params[:cursor] = cursor if cursor.present?
@@ -42,6 +48,16 @@ module PosIntegrations
 
     def unsubscribe_webhook(webhook_id)
       response = connection.delete("webhooks/#{webhook_id}")
+      handle_response(response)
+    end
+
+    def create_discount(payload)
+      response = connection.post("discounts", payload)
+      handle_response(response)
+    end
+
+    def delete_discount(discount_id)
+      response = connection.delete("discounts/#{discount_id}")
       handle_response(response)
     end
 

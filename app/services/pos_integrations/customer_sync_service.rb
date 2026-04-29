@@ -46,7 +46,7 @@ module PosIntegrations
       return customer if customer
 
       if phone.present?
-        # Normalize phone: strip everything except digits and take the last 9-10 digits 
+        # Normalize phone: strip everything except digits and take the last 9-10 digits
         # to match regardless of country code or leading zeros.
         normalized_phone = phone.gsub(/\D/, "").last(10)
         @restaurant.customers.where("phone LIKE ?", "%#{normalized_phone}").first

@@ -16,7 +16,7 @@ module PosIntegrations
       return if CustomerSyncedId.exists?(customer: customer, brand_name: brand)
 
       service = PosIntegrations::MainService.new(feature)
-      
+
       begin
         response = service.push_customer(customer)
         external_id = response["id"]

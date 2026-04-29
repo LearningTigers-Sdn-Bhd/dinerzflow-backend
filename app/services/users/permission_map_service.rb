@@ -138,6 +138,11 @@ module Users
         permissions << "pos_integration:update" if allowed?(::Restaurants::PosIntegrationPolicy, restaurant, :update?)
         permissions << "pos_integration:sync" if allowed?(::Restaurants::PosIntegrationPolicy, restaurant, :sync?)
         permissions << "pos_integration:unsync" if allowed?(::Restaurants::PosIntegrationPolicy, restaurant, :unsync?)
+
+        # Derived from feature config for webhooks
+        if ::PosIntegrations::FeatureGate.voucher_webhook_redemption_enabled?(restaurant)
+          permissions << "pos_integration:webhook_redeem_vouchers"
+        end
       end
 
       permissions << "webhook_integrations:view" if allowed?(::Restaurants::WebhookIntegrationPolicy, restaurant, :index?)
