@@ -36,4 +36,51 @@ RSpec.describe PosIntegrations::MainService do
       end
     end
   end
+
+  describe "#subscribe_webhook" do
+    let(:config) { { "brand_name" => "loyverse", "access_token" => "valid_token" } }
+
+    it "subscribes via client and updates nested config" do
+      client_instance = instance_double(PosIntegrations::LoyverseClientService)
+      allow(PosIntegrations::LoyverseClientService).to receive(:new).and_return(client_instance)
+      expect(client_instance).to receive(:subscribe_webhook).with(anything, "customers.update").and_return({ "id" => "webhook_123" })
+
+      service.subscribe_webhook("customer_sync")
+
+      updated_config = restaurant_feature.reload.config
+      expect(updated_config["webhooks"]["features"]["customer_sync"]).to include(
+        "enabled" => true,
+        "webhook_id" => "webhook_123",
+        "event_type" => "customers.update"
+      )
+    end
+  end
+
+  describe "#unsubscribe_webhook" do
+    let(:config) do
+      {
+        "brand_name" => "loyverse",
+        "access_token" => "valid_token",
+        "webhooks" => {
+          "features" => {
+            "customer_sync" => { "webhook_id" => "webhook_123" }
+          }
+        }
+      }
+    end
+
+    it "unsubscribes via client and explicitly disables in config" do
+      client_instance = instance_double(PosIntegrations::LoyverseClientService)
+      allow(PosIntegrations::LoyverseClientService).to receive(:new).and_return(client_instance)
+      expect(client_instance).to receive(:unsubscribe_webhook).with("webhook_123")
+
+      service.unsubscribe_webhook("customer_sync")
+
+      updated_config = restaurant_feature.reload.config
+      expect(updated_config["webhooks"]["features"]["customer_sync"]).to include(
+        "enabled" => false,
+        "webhook_id" => nil
+      )
+    end
+  end
 end

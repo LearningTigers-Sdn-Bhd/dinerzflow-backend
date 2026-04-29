@@ -12,7 +12,7 @@ RSpec.describe "Api::V2::PosIntegrations::CoreIntegrations", type: :request do
   describe "POST /api/v2/restaurants/:restaurant_id/pos-integrations/health-check" do
     it "returns success when connection is healthy" do
       expect_any_instance_of(PosIntegrations::MainService).to receive(:ping).and_return(true)
-      
+
       post "/api/v2/restaurants/#{restaurant.public_id}/pos-integrations/health-check", headers: auth_headers
 
       expect(response).to have_http_status(:ok)
@@ -21,7 +21,7 @@ RSpec.describe "Api::V2::PosIntegrations::CoreIntegrations", type: :request do
 
     it "returns error when connection fails" do
       expect_any_instance_of(PosIntegrations::MainService).to receive(:ping).and_return(false)
-      
+
       post "/api/v2/restaurants/#{restaurant.public_id}/pos-integrations/health-check", headers: auth_headers
 
       expect(response).to have_http_status(:service_unavailable)

@@ -1,6 +1,19 @@
 # frozen_string_literal: true
 
 class CustomerVoucher < ApplicationRecord
+  # Lifecycle States
+  ACTIVE_STATE = "active"
+  ARCHIVED_STATE = "archived"
+  PENDING_POS_STATE = "pending_pos"
+  REDEEMED_STATE = "redeemed"
+
+  enum :lifecycle_state, {
+    active: ACTIVE_STATE,
+    archived: ARCHIVED_STATE,
+    pending_pos: PENDING_POS_STATE,
+    redeemed: REDEEMED_STATE
+  }, default: ACTIVE_STATE
+
   belongs_to :customer
   belongs_to :voucher
   has_many :redemptions, class_name: "CustomerVoucherRedemption", dependent: :destroy

@@ -197,7 +197,7 @@ module Api
 
         def reload_customers(customers)
           return [] if customers.empty?
-          
+
           scope = Customer.where(id: customers.map(&:id)).includes(:customer_loyalty_point, :customer_review, customer_labels: :custom_label)
           scope = scope.includes(:customer_synced_ids) if customers.first.restaurant.restaurant_features.enabled.exists?(feature: :pos_system_integration)
           scope

@@ -42,7 +42,7 @@ RSpec.describe PosIntegrations::CustomerSyncService do
         expect {
           service.sync(ext_customer)
         }.to_not change(Customer, :count)
-        
+
         expect(CustomerSyncedId.count).to eq(1)
 
         existing_customer.reload
@@ -58,7 +58,7 @@ RSpec.describe PosIntegrations::CustomerSyncService do
         expect {
           service.sync(ext_customer)
         }.to change(CustomerSyncedId, :count).by(1)
-        
+
         expect(Customer.count).to eq(1)
 
         expect(CustomerSyncedId.last.customer).to eq(existing_customer)
@@ -74,7 +74,7 @@ RSpec.describe PosIntegrations::CustomerSyncService do
         expect {
           service.sync(ext_customer)
         }.to_not change(Customer, :count)
-        
+
         expect(CustomerSyncedId.count).to eq(1)
 
         expect(existing_customer.reload.name).to eq("External User")
