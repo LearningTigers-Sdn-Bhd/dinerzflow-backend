@@ -63,6 +63,7 @@ module Users
       # Check if features are enabled
       is_table_reservation_enabled = restaurant.restaurant_features.enabled.exists?(feature: :table_reservation)
       is_pos_enabled = restaurant.restaurant_features.enabled.exists?(feature: :pos_system_integration)
+      is_native_pos_enabled = restaurant.restaurant_features.enabled.exists?(feature: :native_pos)
       is_surprise_mechanics_enabled = restaurant.restaurant_features.enabled.exists?(feature: :surprise_mechanics)
 
       feature_record = restaurant.restaurant_features.find_by(feature: :table_reservation) ||
@@ -74,6 +75,7 @@ module Users
       # Feature Access Permissions
       permissions << "feature:table_reservation" if is_table_reservation_enabled
       permissions << "feature:pos_system_integration" if is_pos_enabled
+      permissions << "feature:native_pos" if is_native_pos_enabled
       permissions << "feature:surprise_mechanics" if is_surprise_mechanics_enabled
 
       permissions << "restaurant:view" if allowed?(::Restaurants::RestaurantPolicy, restaurant, :show?)
@@ -119,6 +121,12 @@ module Users
         permissions << "reservations:create" if allowed?(::Restaurants::ReservationPolicy, restaurant, :create?)
         permissions << "reservations:update" if allowed?(::Restaurants::ReservationPolicy, restaurant, :update?)
         permissions << "reservations:cancel" if allowed?(::Restaurants::ReservationPolicy, restaurant, :destroy?)
+      end
+
+      # Native POS Feature Gating
+      if is_native_pos_enabled
+        permissions << "pos:operate" if allowed?(::Restaurants::PosPolicy, restaurant, :operate?)
+        permissions << "pos:manage" if allowed?(::Restaurants::PosPolicy, restaurant, :manage?)
       end
 
       permissions << "reservations:configure" if allowed?(::Restaurants::RestaurantFeaturePolicy, feature_record, :update?)

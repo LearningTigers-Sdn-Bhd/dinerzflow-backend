@@ -6,6 +6,15 @@ class Restaurant < ApplicationRecord
   include V2::LifecycleManagement
   include V2::PublicIdGenerator
 
+  # Destroy order matters: payments hold the shift, and items hold the category.
+  has_many :pos_orders, dependent: :destroy
+  has_many :pos_shifts, dependent: :destroy
+  has_many :pos_registers, dependent: :destroy
+  has_many :pos_items, dependent: :destroy
+  has_many :pos_ingredients, dependent: :destroy
+  has_many :pos_einvoices, dependent: :destroy
+  has_one :pos_einvoice_profile, dependent: :destroy
+  has_many :pos_categories, dependent: :destroy
   has_many :restaurant_users, dependent: :destroy
   has_many :users, through: :restaurant_users
   has_many :restaurant_recommendations, dependent: :destroy

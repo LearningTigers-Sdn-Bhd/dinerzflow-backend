@@ -1,0 +1,9 @@
+# Loaded by sidekiq-cron when the Sidekiq server starts.
+pos_sync_einvoices:
+  cron: "*/5 * * * *"
+  class: "Pos::SyncEinvoicesJob"
+
+# LHDN allows 7 days after the month ends. The later runs pick up what the first could not send.
+pos_consolidate_einvoices:
+  cron: "0 3 2-5 * * Asia/Kuala_Lumpur"
+  class: "Pos::ConsolidateEinvoicesJob"

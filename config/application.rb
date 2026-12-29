@@ -46,6 +46,9 @@ module DinerzflowBackend
 
     config.active_job.queue_adapter = :sidekiq
 
+    # Cable connections carry a signed ticket and no cookies, so another site has nothing to abuse.
+    config.action_cable.disable_request_forgery_protection = true
+
     # This also configures session_options for use below
     config.session_store :cookie_store, key: "_interslice_session"
 
