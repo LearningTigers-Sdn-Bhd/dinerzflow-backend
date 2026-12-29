@@ -47,6 +47,9 @@ module Api
             receipt = Api::V2::Pos::OrderSerializer.new(@order).serializable_hash.with_indifferent_access
               .except(:customer, :voucher_code, :discount_reason, :note, :void_reason)
             receipt[:payments].each { |payment| payment.except!(:reference, :reason) }
+            # Voided dishes, their reasons and kitchen notes are for staff only.
+            receipt[:lines] = receipt[:lines].reject { |line| line[:status] == "voided" }
+              .map { |line| line.slice(:id, :name, :unit_price, :quantity, :modifiers, :total) }
             receipt[:einvoice]&.except!(:error)
             # The last try, if LHDN rejected it.
             rejected = @restaurant.pos_einvoices.individual.where(pos_order: @order).order(:id).last

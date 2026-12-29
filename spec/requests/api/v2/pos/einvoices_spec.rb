@@ -148,8 +148,14 @@ RSpec.describe "Api::V2::Pos::Einvoices", type: :request do
   end
 
   it "lets a diner read the receipt and claim the e-invoice, without staff or customer details" do
-    order = paid_order
+    order = order_with(quantity: 2)
+    data(:post, "orders/#{order["id"]}/fire")
+    extra = data(:post, "orders/#{order["id"]}/lines", { item_id: item.id, note: "Staff meal" })
+    data(:post, "orders/#{order["id"]}/fire")
+    call(:delete, "orders/#{order["id"]}/lines/#{extra["lines"].last["id"]}", { reason: "Rude guest" })
+    order = pay(order["id"], order["total"])["data"]
     get "/api/v2/public/pos/receipts/#{order["id"]}"
+    expect(response.body).not_to include("Rude guest", "Staff meal", "voided\"")
     body = JSON.parse(response.body)["data"]
     expect(body).to include("can_claim_einvoice" => true, "restaurant_name" => restaurant.name)
     expect(body["order"]).not_to include("customer", "note")
@@ -161,6 +167,12 @@ RSpec.describe "Api::V2::Pos::Einvoices", type: :request do
 
     get "/api/v2/public/pos/receipts/#{order_with["id"]}"
     expect(response).to have_http_status(:not_found)
+  end
+
+  it "keeps buyer identities out of the logs" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    expect(filter.filter("buyer" => { "name" => "Aminah" }, "tin" => "C1", "rating" => 5))
+      .to eq("buyer" => "[FILTERED]", "tin" => "[FILTERED]", "rating" => 5)
   end
 
   it "never shows the secret, keeps it when left empty, and is for managers", openapi: { summary: "Update POS E-Invoice Profile" } do

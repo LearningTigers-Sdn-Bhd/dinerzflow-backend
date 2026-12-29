@@ -53,6 +53,18 @@ RSpec.describe "Api::V2::Public::Pos::Tables", type: :request do
     expect(PosOrder.sole.pos_order_lines.map { |line| [ line.from_guest, line.status ] }).to contain_exactly([ false, "draft" ], [ true, "sent" ])
   end
 
+  it "caps portions per dish and per bill, also when orders go straight to the kitchen" do
+    feature.update!(config: config.merge(qr_auto_accept: true))
+    open_shift
+    split = [ "a", "b" ].map { |note| { item_id: item.id, quantity: 15, note: note } }
+    expect(guest(:post, "/orders", { batch: "s", lines: split }).dig("errors", 0, "message")).to include("between 1 and 20")
+
+    5.times { |n| send_order(batch: "full#{n}", quantity: 20) }
+    expect(response).to have_http_status(:created)
+    expect(send_order(batch: "over").dig("errors", 0, "message")).to include("ask our staff")
+    expect(PosOrderLine.sum(:quantity)).to eq(100)
+  end
+
   it "refuses when closed, switched off, replaced, or asked for silly amounts" do
     expect(send_order.dig("errors", 0, "message")).to include("not taking orders")
     open_shift

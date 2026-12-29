@@ -5,8 +5,8 @@ module Pos
   class GuestOrderService
     MAX_LINES = 30
     MAX_QUANTITY = 20
-    # Keeps a prankster from flooding a bill before staff notice.
-    MAX_WAITING_LINES = 60
+    # Keeps a prankster from flooding a bill, also when orders go straight to the kitchen. Staff can still add more.
+    MAX_PORTIONS_PER_BILL = 100
 
     def self.enabled?(table)
       restaurant = table.section.restaurant
@@ -32,6 +32,12 @@ module Pos
       raise Error, "Choose at least one dish." if lines.empty?
       raise Error, "Send at most #{MAX_LINES} dishes at a time." if lines.size > MAX_LINES
 
+      # The same dish may be on several lines, with other options or notes.
+      portions = lines.group_by { |line| line["item_id"].to_s }.transform_values { |same| same.sum { |line| line["quantity"].to_i } }
+      if lines.any? { |line| line["quantity"].to_i < 1 } || portions.values.max > MAX_QUANTITY
+        raise Error, "Choose between 1 and #{MAX_QUANTITY} of each dish."
+      end
+
       # The lock stops two phones at one table from opening two bills.
       @table.with_lock do
         next if PosOrderLine.joins(:pos_order).exists?(guest_batch: batch, pos_orders: { restaurant_id: @restaurant.id })
@@ -39,8 +45,9 @@ module Pos
 
         order = open_orders.last ||
           OrderService.create(restaurant: @restaurant, user: nil, order_type: "dine_in", table: @table)
-        if order.pos_order_lines.count { |line| line.draft? && line.from_guest } + lines.size > MAX_WAITING_LINES
-          raise Error, "Please wait until our staff confirm your earlier order."
+        ordered = order.pos_order_lines.select { |line| line.from_guest && !line.voided? }.sum(&:quantity)
+        if ordered + portions.values.sum > MAX_PORTIONS_PER_BILL
+          raise Error, "This is a big order. Please ask our staff to add the rest."
         end
 
         add(order, lines, batch)
@@ -52,11 +59,8 @@ module Pos
     def add(order, lines, batch)
       service = OrderService.new(order, user: nil)
       lines.each do |line|
-        quantity = line["quantity"].to_i
-        raise Error, "Choose between 1 and #{MAX_QUANTITY} of each dish." unless quantity.between?(1, MAX_QUANTITY)
-
         service.add_line(
-          item: @restaurant.pos_items.find(line["item_id"]), quantity: quantity, modifiers: line["modifiers"] || [],
+          item: @restaurant.pos_items.find(line["item_id"]), quantity: line["quantity"].to_i, modifiers: line["modifiers"] || [],
           note: line["note"].to_s.first(200), guest_batch: batch
         )
       end
