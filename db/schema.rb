@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_24_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_020000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -183,6 +183,245 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_24_000000) do
     t.index ["restaurant_id"], name: "index_customers_on_restaurant_id"
   end
 
+  create_table "pos_cash_movements", force: :cascade do |t|
+    t.decimal "amount", precision: 10, scale: 2, null: false
+    t.datetime "created_at", null: false
+    t.integer "kind", null: false
+    t.bigint "pos_shift_id", null: false
+    t.string "reason", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["pos_shift_id"], name: "index_pos_cash_movements_on_pos_shift_id"
+    t.index ["user_id"], name: "index_pos_cash_movements_on_user_id"
+  end
+
+  create_table "pos_categories", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "name", null: false
+    t.integer "position", default: 0, null: false
+    t.bigint "restaurant_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["restaurant_id"], name: "index_pos_categories_on_restaurant_id"
+  end
+
+  create_table "pos_einvoice_profiles", force: :cascade do |t|
+    t.string "address"
+    t.string "business_activity"
+    t.string "city"
+    t.string "client_id"
+    t.text "client_secret"
+    t.datetime "created_at", null: false
+    t.string "email"
+    t.boolean "enabled", default: false, null: false
+    t.integer "environment", default: 0, null: false
+    t.string "legal_name"
+    t.string "msic_code"
+    t.string "phone"
+    t.string "postcode"
+    t.string "registration_number"
+    t.bigint "restaurant_id", null: false
+    t.string "sst_number"
+    t.string "state_code"
+    t.string "tin"
+    t.datetime "updated_at", null: false
+    t.index ["restaurant_id"], name: "index_pos_einvoice_profiles_on_restaurant_id", unique: true
+  end
+
+  create_table "pos_einvoices", force: :cascade do |t|
+    t.decimal "amount", precision: 14, scale: 2, null: false
+    t.text "buyer"
+    t.string "cancel_reason"
+    t.datetime "created_at", null: false
+    t.string "error"
+    t.string "internal_id", null: false
+    t.integer "kind", null: false
+    t.jsonb "lines", default: [], null: false
+    t.string "long_id"
+    t.bigint "original_id"
+    t.date "period"
+    t.bigint "pos_order_id"
+    t.bigint "restaurant_id", null: false
+    t.integer "status", default: 0, null: false
+    t.string "submission_uid"
+    t.datetime "submitted_at"
+    t.datetime "updated_at", null: false
+    t.string "uuid"
+    t.datetime "validated_at"
+    t.index ["internal_id"], name: "index_pos_einvoices_on_internal_id", unique: true
+    t.index ["original_id"], name: "index_pos_einvoices_on_original_id"
+    t.index ["pos_order_id"], name: "index_pos_einvoices_on_pos_order_id"
+    t.index ["restaurant_id", "created_at"], name: "index_pos_einvoices_on_restaurant_id_and_created_at"
+    t.index ["status"], name: "index_pos_einvoices_unfinished", where: "(status = ANY (ARRAY[0, 1]))"
+  end
+
+  create_table "pos_ingredients", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.decimal "low_stock_threshold", precision: 14, scale: 3
+    t.string "name", null: false
+    t.bigint "restaurant_id", null: false
+    t.decimal "stock", precision: 14, scale: 3, default: "0.0", null: false
+    t.string "unit", null: false
+    t.decimal "unit_cost", precision: 12, scale: 4, default: "0.0", null: false
+    t.datetime "updated_at", null: false
+    t.index ["restaurant_id", "name"], name: "index_pos_ingredients_on_restaurant_id_and_name", unique: true
+  end
+
+  create_table "pos_items", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.boolean "is_available", default: true, null: false
+    t.jsonb "modifier_groups", default: [], null: false
+    t.string "name", null: false
+    t.bigint "pos_category_id", null: false
+    t.decimal "price", precision: 10, scale: 2, null: false
+    t.bigint "restaurant_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["pos_category_id"], name: "index_pos_items_on_pos_category_id"
+    t.index ["restaurant_id"], name: "index_pos_items_on_restaurant_id"
+  end
+
+  create_table "pos_order_lines", force: :cascade do |t|
+    t.jsonb "consumption", default: [], null: false
+    t.datetime "created_at", null: false
+    t.string "guest_batch"
+    t.jsonb "modifiers", default: [], null: false
+    t.string "name", null: false
+    t.string "note"
+    t.bigint "pos_item_id"
+    t.bigint "pos_order_id", null: false
+    t.integer "quantity", default: 1, null: false
+    t.datetime "sent_at"
+    t.integer "status", default: 0, null: false
+    t.decimal "unit_cost", precision: 12, scale: 4, default: "0.0", null: false
+    t.decimal "unit_price", precision: 10, scale: 2, null: false
+    t.datetime "updated_at", null: false
+    t.string "void_reason"
+    t.index ["guest_batch"], name: "index_pos_order_lines_on_guest_batch", where: "(guest_batch IS NOT NULL)"
+    t.index ["pos_item_id"], name: "index_pos_order_lines_on_pos_item_id"
+    t.index ["pos_order_id"], name: "index_pos_order_lines_on_pos_order_id"
+    t.check_constraint "quantity > 0", name: "pos_order_lines_quantity_positive"
+  end
+
+  create_table "pos_orders", force: :cascade do |t|
+    t.datetime "closed_at"
+    t.datetime "created_at", null: false
+    t.bigint "customer_id"
+    t.bigint "customer_voucher_id"
+    t.decimal "discount_amount", precision: 10, scale: 2, default: "0.0", null: false
+    t.bigint "discount_line_id"
+    t.string "discount_reason"
+    t.integer "discount_type"
+    t.decimal "discount_value", precision: 10, scale: 2
+    t.integer "guests", default: 1, null: false
+    t.string "note"
+    t.integer "number", null: false
+    t.bigint "opened_by_id"
+    t.integer "order_type", default: 0, null: false
+    t.integer "points_returned", default: 0, null: false
+    t.bigint "pos_einvoice_id"
+    t.uuid "public_id", default: -> { "gen_random_uuid()" }, null: false
+    t.bigint "restaurant_id", null: false
+    t.decimal "service_charge_amount", precision: 10, scale: 2, default: "0.0", null: false
+    t.decimal "service_charge_rate", precision: 5, scale: 2, default: "0.0", null: false
+    t.integer "status", default: 0, null: false
+    t.decimal "subtotal", precision: 10, scale: 2, default: "0.0", null: false
+    t.bigint "table_id"
+    t.decimal "tax_amount", precision: 10, scale: 2, default: "0.0", null: false
+    t.decimal "tax_rate", precision: 5, scale: 2, default: "0.0", null: false
+    t.decimal "total", precision: 10, scale: 2, default: "0.0", null: false
+    t.datetime "updated_at", null: false
+    t.string "void_reason"
+    t.bigint "voucher_redemption_id"
+    t.index ["customer_id"], name: "index_pos_orders_on_customer_id"
+    t.index ["customer_voucher_id"], name: "index_pos_orders_on_customer_voucher_id"
+    t.index ["discount_line_id"], name: "index_pos_orders_on_discount_line_id"
+    t.index ["opened_by_id"], name: "index_pos_orders_on_opened_by_id"
+    t.index ["pos_einvoice_id"], name: "index_pos_orders_on_pos_einvoice_id"
+    t.index ["public_id"], name: "index_pos_orders_on_public_id", unique: true
+    t.index ["restaurant_id", "number"], name: "index_pos_orders_on_restaurant_id_and_number", unique: true
+    t.index ["restaurant_id", "status", "closed_at"], name: "index_pos_orders_on_restaurant_id_and_status_and_closed_at"
+    t.index ["table_id"], name: "index_pos_orders_on_table_id"
+    t.index ["voucher_redemption_id"], name: "index_pos_orders_on_voucher_redemption_id"
+  end
+
+  create_table "pos_payments", force: :cascade do |t|
+    t.decimal "amount", precision: 10, scale: 2, null: false
+    t.datetime "created_at", null: false
+    t.string "idempotency_key", null: false
+    t.integer "payment_method", null: false
+    t.bigint "pos_einvoice_id"
+    t.bigint "pos_order_id", null: false
+    t.bigint "pos_shift_id", null: false
+    t.string "reason"
+    t.string "reference"
+    t.bigint "refund_of_id"
+    t.decimal "rounding", precision: 4, scale: 2, default: "0.0", null: false
+    t.decimal "tendered", precision: 10, scale: 2
+    t.decimal "tip", precision: 10, scale: 2, default: "0.0", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["pos_einvoice_id"], name: "index_pos_payments_on_pos_einvoice_id"
+    t.index ["pos_order_id", "idempotency_key"], name: "index_pos_payments_on_pos_order_id_and_idempotency_key", unique: true
+    t.index ["pos_shift_id"], name: "index_pos_payments_on_pos_shift_id"
+    t.index ["refund_of_id"], name: "index_pos_payments_on_refund_of_id"
+    t.index ["user_id"], name: "index_pos_payments_on_user_id"
+    t.check_constraint "amount > 0::numeric", name: "pos_payments_amount_positive"
+  end
+
+  create_table "pos_recipe_lines", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "modifier_group"
+    t.string "modifier_option"
+    t.bigint "pos_ingredient_id", null: false
+    t.bigint "pos_item_id", null: false
+    t.decimal "quantity", precision: 14, scale: 3, null: false
+    t.datetime "updated_at", null: false
+    t.index ["pos_ingredient_id"], name: "index_pos_recipe_lines_on_pos_ingredient_id"
+    t.index ["pos_item_id"], name: "index_pos_recipe_lines_on_pos_item_id"
+    t.check_constraint "quantity > 0::numeric", name: "pos_recipe_lines_quantity_positive"
+  end
+
+  create_table "pos_registers", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "name", null: false
+    t.bigint "restaurant_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["restaurant_id", "name"], name: "index_pos_registers_on_restaurant_id_and_name", unique: true
+  end
+
+  create_table "pos_shifts", force: :cascade do |t|
+    t.datetime "closed_at"
+    t.bigint "closed_by_id"
+    t.string "closing_note"
+    t.decimal "counted_cash", precision: 10, scale: 2
+    t.datetime "created_at", null: false
+    t.decimal "expected_cash", precision: 10, scale: 2
+    t.bigint "opened_by_id", null: false
+    t.decimal "opening_cash", precision: 10, scale: 2, default: "0.0", null: false
+    t.bigint "pos_register_id", null: false
+    t.bigint "restaurant_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["closed_by_id"], name: "index_pos_shifts_on_closed_by_id"
+    t.index ["opened_by_id"], name: "index_pos_shifts_on_opened_by_id"
+    t.index ["pos_register_id"], name: "index_pos_shifts_on_pos_register_id"
+    t.index ["pos_register_id"], name: "index_pos_shifts_one_open_per_register", unique: true, where: "(closed_at IS NULL)"
+    t.index ["restaurant_id", "created_at"], name: "index_pos_shifts_on_restaurant_id_and_created_at"
+  end
+
+  create_table "pos_stock_movements", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "kind", null: false
+    t.bigint "pos_ingredient_id", null: false
+    t.bigint "pos_order_line_id"
+    t.decimal "quantity", precision: 14, scale: 3, null: false
+    t.string "reason"
+    t.decimal "unit_cost", precision: 12, scale: 4, null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id"
+    t.index ["pos_ingredient_id", "created_at"], name: "index_pos_stock_movements_on_pos_ingredient_id_and_created_at"
+    t.index ["pos_order_line_id"], name: "index_pos_stock_movements_on_pos_order_line_id"
+    t.index ["user_id"], name: "index_pos_stock_movements_on_user_id"
+  end
+
   create_table "reservation_tables", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "reservation_id", null: false
@@ -279,10 +518,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_24_000000) do
     t.boolean "maintenance_status", default: false, null: false
     t.float "pos_x", default: 0.0
     t.float "pos_y", default: 0.0
+    t.uuid "qr_token", default: -> { "gen_random_uuid()" }, null: false
     t.bigint "section_id", null: false
     t.integer "shape", default: 0, null: false
     t.string "table_number", null: false
     t.datetime "updated_at", null: false
+    t.index ["qr_token"], name: "index_tables_on_qr_token", unique: true
     t.index ["section_id"], name: "index_tables_on_section_id"
   end
 
@@ -394,6 +635,41 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_24_000000) do
   add_foreign_key "customer_vouchers", "customers"
   add_foreign_key "customer_vouchers", "vouchers"
   add_foreign_key "customers", "restaurants"
+  add_foreign_key "pos_cash_movements", "pos_shifts"
+  add_foreign_key "pos_cash_movements", "users"
+  add_foreign_key "pos_categories", "restaurants"
+  add_foreign_key "pos_einvoice_profiles", "restaurants"
+  add_foreign_key "pos_einvoices", "pos_einvoices", column: "original_id", on_delete: :nullify
+  add_foreign_key "pos_einvoices", "pos_orders", on_delete: :nullify
+  add_foreign_key "pos_einvoices", "restaurants"
+  add_foreign_key "pos_ingredients", "restaurants"
+  add_foreign_key "pos_items", "pos_categories"
+  add_foreign_key "pos_items", "restaurants"
+  add_foreign_key "pos_order_lines", "pos_items", on_delete: :nullify
+  add_foreign_key "pos_order_lines", "pos_orders"
+  add_foreign_key "pos_orders", "customer_voucher_redemptions", column: "voucher_redemption_id", on_delete: :nullify
+  add_foreign_key "pos_orders", "customer_vouchers", on_delete: :nullify
+  add_foreign_key "pos_orders", "customers", on_delete: :nullify
+  add_foreign_key "pos_orders", "pos_einvoices", on_delete: :nullify
+  add_foreign_key "pos_orders", "pos_order_lines", column: "discount_line_id", on_delete: :nullify
+  add_foreign_key "pos_orders", "restaurants"
+  add_foreign_key "pos_orders", "tables", on_delete: :nullify
+  add_foreign_key "pos_orders", "users", column: "opened_by_id"
+  add_foreign_key "pos_payments", "pos_einvoices", on_delete: :nullify
+  add_foreign_key "pos_payments", "pos_orders"
+  add_foreign_key "pos_payments", "pos_payments", column: "refund_of_id", on_delete: :cascade
+  add_foreign_key "pos_payments", "pos_shifts"
+  add_foreign_key "pos_payments", "users"
+  add_foreign_key "pos_recipe_lines", "pos_ingredients"
+  add_foreign_key "pos_recipe_lines", "pos_items"
+  add_foreign_key "pos_registers", "restaurants"
+  add_foreign_key "pos_shifts", "pos_registers"
+  add_foreign_key "pos_shifts", "restaurants"
+  add_foreign_key "pos_shifts", "users", column: "closed_by_id"
+  add_foreign_key "pos_shifts", "users", column: "opened_by_id"
+  add_foreign_key "pos_stock_movements", "pos_ingredients"
+  add_foreign_key "pos_stock_movements", "pos_order_lines", on_delete: :nullify
+  add_foreign_key "pos_stock_movements", "users"
   add_foreign_key "reservation_tables", "reservations"
   add_foreign_key "reservation_tables", "tables"
   add_foreign_key "reservations", "customers"
