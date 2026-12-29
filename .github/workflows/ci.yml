@@ -78,6 +78,9 @@ jobs:
         with:
           bundler-cache: true
 
+      - name: Install libvips, which Active Storage needs to boot
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips42
+
       - name: Prepare test database
         run: bin/rails db:prepare
 

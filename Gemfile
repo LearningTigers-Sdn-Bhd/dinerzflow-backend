@@ -27,7 +27,7 @@ gem "thruster", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
 gem "image_processing", "~> 2.0"
-gem "ruby-vips", "~> 2.2"
+gem "ruby-vips", "~> 2.2", require: false # Active Storage loads it
 
 # Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin Ajax possible
 gem "rack-cors"
@@ -85,3 +85,6 @@ gem "csv", "~> 3.3"
 
 gem "matrix", "~> 0.4.3"
 gem "alba"
+
+# Ruby 4.0.2 bundles a version with known vulnerabilities
+gem "psych", ">= 5.5.4"
