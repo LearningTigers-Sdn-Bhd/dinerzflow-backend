@@ -35,6 +35,11 @@ class PosOrder < ApplicationRecord
   validates :discount_value, numericality: { greater_than: 0, less_than: 1_000_000 }, if: -> { discount_percentage? || discount_fixed? }
   validates :discount_value, numericality: { less_than_or_equal_to: 100 }, if: :discount_percentage?
 
+  validates :service_charge_rate, :tax_rate, numericality: { in: 0..100 }
+
+  # However the bill closed: paid, voided, merged, or a dish taken off.
+  after_update_commit :stop_payment_links, unless: :open?
+
   # Orders that the previous release wrote during an upgrade have no number of the day.
   def daily_number
     super || number
@@ -77,6 +82,10 @@ class PosOrder < ApplicationRecord
   end
 
   private
+
+  def stop_payment_links
+    Pos::CancelOnlinePaymentsJob.perform_later(self) if PosOnlinePayment.pending.exists?(pos_order_id: id)
+  end
 
   def raw_discount
     return BigDecimal("0") if discount_type.nil?

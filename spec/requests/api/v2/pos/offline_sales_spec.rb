@@ -79,6 +79,14 @@ RSpec.describe "Api::V2::Pos offline sales", type: :request do
     expect(error(:post, "offline-sales", { **sale, id: SecureRandom.uuid, rounding: "5" })).to include("rounding")
   end
 
+  it "refuses a tax or service charge that cannot exist" do
+    open_shift
+    [ { tax_rate: "-100" }, { service_charge_rate: "101" }, { tax_rate: nil } ].each do |rate|
+      expect(error(:post, "offline-sales", { **sale, **rate })).to be_present
+    end
+    expect(PosOrder.count).to eq(0)
+  end
+
   it "flags a sale without the option that the dish needs, and one under another name" do
     shift_since(3.hours.ago)
     item.update!(modifier_groups: [ { name: "Size", min: 1, max: 1, options: [ { name: "Large", price: 5 } ] } ])

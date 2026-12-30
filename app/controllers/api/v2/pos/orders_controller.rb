@@ -117,14 +117,7 @@ module Api
         end
 
         def render_order
-          cancel_online_payments unless @order.open?
           render_success(data: OrderSerializer.new(@order).serializable_hash)
-        end
-
-        def cancel_online_payments
-          return unless @restaurant.pos_online_payments.pending.exists?(pos_order: @order)
-
-          ::Pos::CancelOnlinePaymentsJob.perform_later(@order)
         end
 
         def table_from_param

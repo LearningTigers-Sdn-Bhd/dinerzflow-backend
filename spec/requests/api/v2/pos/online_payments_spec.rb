@@ -117,6 +117,28 @@ RSpec.describe "Api::V2::Pos online payments", type: :request do
     expect(data(:delete, "online-payments/#{online["id"]}")).to include("status" => "paid")
   end
 
+  it "stops the link of a bill that was merged into another, or paid off by taking a dish away" do
+    open_shift
+    merged = order_with
+    stub_link
+    start(merged)
+    cancel = stub_request(:post, "#{api}/payment_links/plink_1/cancel").to_return(json({ status: "cancelled" }))
+    target = order_with
+    perform_enqueued_jobs { data(:post, "orders/#{target["id"]}/merge", { order_id: merged["id"] }) }
+    expect(cancel).to have_been_requested
+    expect(PosOnlinePayment.sole).to be_cancelled
+
+    order = order_with(quantity: 2)
+    pay(order["id"], "10", method: "cash")
+    stub_link(id: "plink_2")
+    start(order)
+    cancel = stub_request(:post, "#{api}/payment_links/plink_2/cancel").to_return(json({ status: "cancelled" }))
+    line = data(:get, "orders/#{order["id"]}")["lines"][0]
+    perform_enqueued_jobs { data(:patch, "orders/#{order["id"]}/lines/#{line["id"]}", { quantity: 1 }) }
+    expect(PosOrder.find_by(public_id: order["id"])).to be_paid
+    expect(cancel).to have_been_requested
+  end
+
   it "refuses the number of the online method, which Rails would take for its name" do
     open_shift
     order = order_with

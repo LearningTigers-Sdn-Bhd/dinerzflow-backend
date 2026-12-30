@@ -47,6 +47,7 @@ module Pos
         menu = order.dup
         config = OrderService.config_for(@restaurant)
         order.assign_attributes(service_charge_rate: sale["service_charge_rate"], tax_rate: sale["tax_rate"])
+        order.validate!
         changed = lines.filter_map do |line|
           sold = add_line(order, line)
           price = menu_price(sold, pricing)
