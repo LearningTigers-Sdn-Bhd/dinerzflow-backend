@@ -36,7 +36,7 @@ module Api
       end
 
       def render_paginated(collection, meta: {}, status: :ok, each_serializer: nil, **pagy_options)
-        pagy, records = pagy(collection, pagy_options)
+        pagy, records = pagy(collection, **pagy_options)
         data = if each_serializer
           each_serializer.new(records).serializable_hash
         else

@@ -9,7 +9,8 @@ class RestaurantFeature < ApplicationRecord
   enum :feature, {
     table_reservation: 0,
     surprise_mechanics: 1,
-    pos_system_integration: 3
+    pos_system_integration: 3,
+    native_pos: 4
   }
 
   validates :feature, presence: true, uniqueness: { scope: :restaurant_id }
@@ -21,6 +22,8 @@ class RestaurantFeature < ApplicationRecord
     @feature_config ||= case feature.to_sym
     when :table_reservation
                           Features::TableReservationConfig.new(config)
+    when :native_pos
+                          Features::NativePosConfig.new(config)
     else
                           # Fallback for features without a specialized class
                           # We can return a simple OpenStruct or the raw config

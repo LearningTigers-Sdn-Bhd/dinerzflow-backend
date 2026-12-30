@@ -126,14 +126,92 @@ namespace :v2 do
     end
   end
 
-  # 9. Recommendations
+  # 9. Point of Sale
+  namespace :pos do
+    resources :categories, only: [ :index, :create, :update, :destroy ]
+    resources :items, only: [ :create, :update, :destroy ] do
+      member do
+        patch :availability
+        put :image
+        delete :image, action: :remove_image
+      end
+    end
+    resources :orders, only: [ :index, :show, :create, :update ] do
+      member do
+        post :fire
+        post :split
+        post :merge
+        put :member
+        post :void
+        put :discount
+        delete :discount, action: :remove_discount
+        post :payments, action: :pay
+        post :refunds, action: :refund
+      end
+      resources :lines, only: [ :create, :update, :destroy ], controller: :order_lines
+    end
+    resource :offline_sales, only: :create, path: "offline-sales"
+    resources :promotions, only: [ :index, :create, :update, :destroy ]
+    resource :menu_import, only: :create, path: "menu-import"
+    resource :members, only: [ :show, :create ]
+    resources :kitchen_lines, only: [ :index, :update ], path: "kitchen-lines" do
+      get :served, on: :collection
+      post :dismiss, on: :member
+    end
+    resources :reservations, only: :index
+    resources :shifts, only: [ :index, :create ] do
+      get :current, on: :collection
+      member do
+        post :close
+        post :movements
+      end
+    end
+    get "reports/sales", to: "reports#sales"
+    resources :registers, only: [ :index, :create, :update, :destroy ]
+    resources :ingredients, only: [ :index, :create, :update, :destroy ] do
+      member do
+        get :movements
+        post :movements, action: :adjust
+      end
+    end
+    resources :suppliers, only: [ :index, :create, :update, :destroy ]
+    resources :purchase_orders, only: [ :index, :create ], path: "purchase-orders" do
+      member do
+        post :receive
+        post :cancel
+      end
+    end
+    resource :payment_profile, only: [ :show, :update ], path: "payment-profile"
+    resources :online_payments, only: [ :index, :create, :show, :destroy ], path: "online-payments" do
+      member do
+        post :retry
+        post :handled
+      end
+    end
+    resources :online_refunds, only: :index, path: "online-refunds" do
+      post :handled, on: :member
+    end
+    resources :table_qr_codes, only: [ :index, :update ], path: "table-qr-codes"
+    resource :live_ticket, only: :create, path: "live-ticket"
+    resource :einvoice_profile, only: [ :show, :update ], path: "einvoice-profile"
+    resources :einvoices, only: [ :index, :create ] do
+      post :consolidate, on: :collection
+      member do
+        post :refresh
+        post :cancel
+        post :resend
+      end
+    end
+  end
+
+  # 10. Recommendations
   resources :recommendations, only: [ :index, :show, :create, :update, :destroy ], controller: "restaurants/recommendations" do
     collection do
       patch :order, to: "restaurants/recommendations#update_order"
     end
   end
 
-  # 10. Webhooks and Automation Endpoints
+  # 11. Webhooks and Automation Endpoints
   namespace :webhooks do
     scope :onboarding, controller: :onboarding do
       post "validate-customer", action: :validate_customer
@@ -156,8 +234,17 @@ namespace :v2 do
     get :recommendations, to: "recommendations#index"
   end
 
-  # 11. Public Endpoints
+  # 12. Public Endpoints
   namespace :public do
+    namespace :pos do
+      get "tables/:token", to: "tables#show"
+      post "tables/:token/orders", to: "tables#order"
+      post "tables/:token/payments", to: "tables#pay"
+      get "tables/:token/payments/:id", to: "tables#payment"
+      post "payment-webhooks/:token", to: "payment_webhooks#create", as: :payment_webhook
+      get "receipts/:id", to: "receipts#show"
+      post "receipts/:id/einvoice", to: "receipts#einvoice"
+    end
     namespace :images do
       get "generate-image/:id", to: "voucher_images#show"
       get "generate-preview/:id", to: "voucher_images#preview"

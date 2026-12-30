@@ -78,6 +78,10 @@ module Api
               return render_error(message: "Cannot delete table with active reservations")
             end
 
+            if PosOrder.open.where(table: @table).exists?
+              return render_error(message: "Cannot delete table with an open POS order")
+            end
+
             @table.destroy!
             render_success(data: { id: @table.id, deleted: true })
           end
