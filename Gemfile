@@ -81,7 +81,7 @@ gem "caxlsx", "~> 4.4"
 
 gem "roo", "~> 3.0"
 
-gem "csv", "~> 3.3"
+gem "csv", "~> 3.4"
 
 gem "matrix", "~> 0.4.3"
 gem "alba"
