@@ -13,6 +13,8 @@ module Api
           # The floor needs every open order. History is paginated.
           return render_success(data: OrderSerializer.new(orders.order(:id)).serializable_hash) if status == "open"
 
+          orders = orders.in_shift(@restaurant.pos_shifts.find(params[:shift_id])) if params[:shift_id].present?
+          orders = orders.where(number: params[:number]) if params[:number].present?
           render_paginated(orders.order(closed_at: :desc), each_serializer: OrderSerializer, limit: 20)
         end
 
@@ -20,10 +22,16 @@ module Api
           render_order
         end
 
+        # With reservation_id the party of that booking is seated.
         def create
+          if params[:reservation_id].present?
+            order = ::Pos::ReservationService.new(@restaurant, user: current_user).seat(params[:reservation_id], table: table_from_param)
+            return render_success(data: OrderSerializer.new(order).serializable_hash, status: :created)
+          end
+
           order = ::Pos::OrderService.create(
             restaurant: @restaurant, user: current_user, order_type: params[:order_type].presence || "dine_in",
-            table: table_from_param, guests: params[:guests], note: params[:note]
+            table: table_from_param, guests: params[:guests], note: params[:note], reuse_empty: true
           )
           render_success(data: OrderSerializer.new(order).serializable_hash, status: :created)
         end
@@ -35,8 +43,9 @@ module Api
           render_order
         end
 
+        # line_ids sends one course. The rest stays on the bill until it is sent or paid.
         def fire
-          service.fire
+          service.fire(line_ids: params[:line_ids].presence)
           render_order
         end
 
@@ -45,6 +54,18 @@ module Api
           selections = params.permit(lines: [ :id, :quantity ]).fetch(:lines, []).map(&:to_h)
           target = service.split(selections)
           render_success(data: OrderSerializer.new(target).serializable_hash, status: :created)
+        end
+
+        def merge
+          service.merge(@restaurant.pos_orders.find_by!(public_id: params[:order_id]))
+          render_order
+        end
+
+        # A blank member_id takes the member off the bill.
+        def member
+          member = params[:member_id].presence && @restaurant.customers.kept.find_by!(public_id: params[:member_id])
+          service.set_customer(member)
+          render_order
         end
 
         def discount
@@ -67,6 +88,8 @@ module Api
         end
 
         def pay
+          raise ::Pos::Error, "Only the gateway can record an online payment." if params[:payment_method].to_s == "online"
+
           service.pay(
             payment_method: params[:payment_method], amount: params[:amount], tendered: params[:tendered],
             reference: params[:reference], tip: params[:tip], register_id: params[:register_id],
@@ -94,7 +117,14 @@ module Api
         end
 
         def render_order
+          cancel_online_payments unless @order.open?
           render_success(data: OrderSerializer.new(@order).serializable_hash)
+        end
+
+        def cancel_online_payments
+          return unless @restaurant.pos_online_payments.pending.exists?(pos_order: @order)
+
+          ::Pos::CancelOnlinePaymentsJob.perform_later(@order)
         end
 
         def table_from_param

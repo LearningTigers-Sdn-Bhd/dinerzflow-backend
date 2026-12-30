@@ -178,7 +178,8 @@ RSpec.describe "Api::V2::Pos::Orders", type: :request do
     expect(response).to have_http_status(:forbidden)
     expect(data(:put, path, discount, as_user: manager)).to include("discount_amount" => "12.9", "total" => "14.96")
     expect(call(:put, path, discount.merge(discount_value: 150), as_user: manager)["errors"]).to be_present
-    expect(data(:delete, path)).to include("discount_amount" => "0.0")
+    expect(error(:delete, path)).to include("Ask a manager")
+    expect(data(:delete, path, as_user: manager)).to include("discount_amount" => "0.0")
   end
 
   describe "customer voucher" do

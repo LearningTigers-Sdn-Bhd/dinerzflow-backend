@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 class Api::V2::Pos::OrderSerializer < Api::V2::BaseSerializer
-  attributes :number, :order_type, :status, :guests, :note, :discount_type, :discount_value, :discount_reason,
+  attributes :number, :daily_number, :points_earned, :order_type, :status, :guests, :note, :discount_type, :discount_value, :discount_reason,
     :service_charge_rate, :tax_rate, :subtotal, :discount_amount, :service_charge_amount, :tax_amount, :total,
-    :tip_amount, :paid_amount, :refunded_amount, :balance, :void_reason
+    :tip_amount, :paid_amount, :refunded_amount, :balance, :void_reason, :applied_keys
 
   attribute :id do |order|
     order.public_id

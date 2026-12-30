@@ -9,7 +9,8 @@ class PosPayment < ApplicationRecord
   # The LHDN document that already accounts for this refund.
   belongs_to :pos_einvoice, optional: true
 
-  enum :payment_method, { cash: 0, card: 1, ewallet: 2, duitnow_qr: 3 }, validate: true
+  # online is money through the gateway. Only Pos::OnlinePaymentService records it. The others are the word of the staff.
+  enum :payment_method, { cash: 0, card: 1, ewallet: 2, duitnow_qr: 3, online: 4 }, validate: true
 
   scope :payments, -> { where(refund_of_id: nil) }
   scope :refunds, -> { where.not(refund_of_id: nil) }

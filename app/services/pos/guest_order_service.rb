@@ -18,6 +18,10 @@ module Pos
       @restaurant = table.section.restaurant
     end
 
+    def pay_first?
+      OrderService.config_for(@restaurant).qr_pay_first
+    end
+
     def accepting?
       !@table.maintenance_status && @restaurant.pos_shifts.open.exists?
     end
@@ -38,13 +42,15 @@ module Pos
         raise Error, "Choose between 1 and #{MAX_QUANTITY} of each dish."
       end
 
-      # The lock stops two phones at one table from opening two bills.
+      # The lock stops a phone that sends twice from ordering twice.
       @table.with_lock do
         next if PosOrderLine.joins(:pos_order).exists?(guest_batch: batch, pos_orders: { restaurant_id: @restaurant.id })
         raise Error, "The kitchen is not taking orders right now. Please ask our staff." unless accepting?
 
-        order = open_orders.last ||
-          OrderService.create(restaurant: @restaurant, user: nil, order_type: "dine_in", table: @table)
+        # The code never changes, so a photo of it works anywhere. Staff open the bill when they see the guests.
+        order = open_orders.last
+        raise Error, "Please ask our staff to open your table first." unless order
+
         ordered = order.pos_order_lines.select { |line| line.from_guest && !line.voided? }.sum(&:quantity)
         if ordered + portions.values.sum > MAX_PORTIONS_PER_BILL
           raise Error, "This is a big order. Please ask our staff to add the rest."
@@ -59,12 +65,15 @@ module Pos
     def add(order, lines, batch)
       service = OrderService.new(order, user: nil)
       lines.each do |line|
+        item = @restaurant.pos_items.find(line["item_id"])
+        raise Error, "#{item.name} is not served at this time." unless item.pos_category.on_now?
+
         service.add_line(
-          item: @restaurant.pos_items.find(line["item_id"]), quantity: line["quantity"].to_i, modifiers: line["modifiers"] || [],
+          item: item, quantity: line["quantity"].to_i, modifiers: line["modifiers"] || [],
           note: line["note"].to_s.first(200), guest_batch: batch
         )
       end
-      service.fire(guest_batch: batch) if OrderService.config_for(@restaurant).qr_auto_accept
+      service.fire(guest_batch: batch) if !pay_first? && OrderService.config_for(@restaurant).qr_auto_accept
     end
   end
 end

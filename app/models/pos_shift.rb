@@ -26,6 +26,17 @@ class PosShift < ApplicationRecord
       pos_cash_movements.paid_in.sum(:amount) - pos_cash_movements.paid_out.sum(:amount)
   end
 
+  # What each way of paying brought in, tips and rounding included.
+  def payment_totals
+    received = pos_payments.payments.group(:payment_method).sum("amount + rounding + tip")
+    refunded = pos_payments.refunds.group(:payment_method).sum("amount + rounding")
+    PosPayment.payment_methods.keys.filter_map do |method|
+      next unless received[method] || refunded[method]
+
+      { payment_method: method, received: received.fetch(method, 0), refunded: refunded.fetch(method, 0) }
+    end
+  end
+
   def variance
     counted_cash - expected_cash if counted_cash && expected_cash
   end

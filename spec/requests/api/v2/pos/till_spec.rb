@@ -99,4 +99,28 @@ RSpec.describe "Api::V2::Pos::Tills", type: :request do
       expect(order_with["total"]).to eq("11.6")
     end
   end
+
+  it "lists the paid orders of one shift, with its refunds and free orders, or finds one by number" do
+    numbers = ->(**filter) { data(:get, "orders", { status: "paid", **filter }).map { |order| order["number"] } }
+
+    first = open_shift
+    old = paid_order
+    kept = paid_order
+    data(:post, "shifts/#{first["id"]}/close", { counted_cash: 100 })
+
+    travel_to 1.hour.from_now do
+      second = open_shift
+      free = order_with
+      data(:put, "orders/#{free["id"]}/discount", { discount_type: "percentage", discount_value: 100, reason: "Birthday" })
+      expect(pay(free["id"], 0)["data"]).to include("status" => "paid", "payments" => [])
+      refund(old, 1)
+
+      expect(numbers.(shift_id: first["id"])).to contain_exactly(old["number"], kept["number"])
+      expect(numbers.(shift_id: second["id"])).to contain_exactly(old["number"], free["number"])
+    end
+
+    expect(numbers.(number: kept["number"])).to eq([ kept["number"] ])
+    call(:get, "orders", { status: "paid", shift_id: create(:restaurant).id })
+    expect(response).to have_http_status(:not_found)
+  end
 end

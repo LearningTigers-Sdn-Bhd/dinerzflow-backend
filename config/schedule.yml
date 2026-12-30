@@ -3,6 +3,14 @@ pos_sync_einvoices:
   cron: "*/5 * * * *"
   class: "Pos::SyncEinvoicesJob"
 
+pos_sync_online_payments:
+  cron: "*/2 * * * *"
+  class: "Pos::SyncOnlinePaymentsJob"
+
+pos_sync_online_refunds:
+  cron: "*/2 * * * *"
+  class: "Pos::SyncOnlineRefundsJob"
+
 # LHDN allows 7 days after the month ends. The later runs pick up what the first could not send.
 pos_consolidate_einvoices:
   cron: "0 3 2-5 * * Asia/Kuala_Lumpur"

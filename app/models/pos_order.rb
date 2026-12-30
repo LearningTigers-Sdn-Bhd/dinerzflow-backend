@@ -22,10 +22,23 @@ class PosOrder < ApplicationRecord
   enum :status, { open: 0, paid: 1, voided: 2 }
   enum :discount_type, { percentage: 0, fixed: 1, free_item: 2 }, prefix: :discount, validate: { allow_nil: true }
 
+  # Orders that moved money in the shift, refunds included, and free orders that closed during it.
+  scope :in_shift, ->(shift) do
+    where(id: PosPayment.where(pos_shift: shift).select(:pos_order_id)).or(
+      where(closed_at: shift.created_at..shift.closed_at)
+        .where("NOT EXISTS (SELECT 1 FROM pos_payments WHERE pos_payments.pos_order_id = pos_orders.id)")
+    )
+  end
+
   validates :guests, numericality: { only_integer: true, in: 1..999 }
   validates :subtotal, :total, numericality: { less_than: 100_000_000 }
   validates :discount_value, numericality: { greater_than: 0, less_than: 1_000_000 }, if: -> { discount_percentage? || discount_fixed? }
   validates :discount_value, numericality: { less_than_or_equal_to: 100 }, if: :discount_percentage?
+
+  # Orders that the previous release wrote during an upgrade have no number of the day.
+  def daily_number
+    super || number
+  end
 
   # Service charge is left out of the taxable base (RMCD Service Tax Policy 3/2024, Amendment 1).
   def recalculate

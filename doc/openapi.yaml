@@ -3870,6 +3870,10 @@ paths:
                         type: string
                       is_available:
                         type: boolean
+                      current_price:
+                        type: string
+                      translations:
+                        type: object
                       pos_category_id:
                         type: integer
                       modifier_groups:
@@ -3966,6 +3970,650 @@ paths:
                     option: Egg
                 meta: {}
                 errors:
+  "/api/v2/pos/kitchen-lines/served":
+    get:
+      summary: List Lines Just Served
+      tags:
+      - Pos
+      parameters:
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "the last 20 lines served in 30 minutes, so a wrong tap can be undone"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        name:
+                          type: string
+                        quantity:
+                          type: integer
+                        status:
+                          type: string
+                        station:
+                          type: string
+                        order:
+                          type: object
+  "/api/v2/pos/kitchen-lines/{id}/dismiss":
+    post:
+      summary: Confirm Voided Line
+      tags:
+      - Pos
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "the kitchen has seen that the dish is voided. It leaves the list"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      name:
+                        type: string
+                      quantity:
+                        type: integer
+                      status:
+                        type: string
+                      station:
+                        type: string
+                      order:
+                        type: object
+  "/api/v2/pos/members":
+    get:
+      summary: Find Member By Phone
+      tags:
+      - Pos
+      parameters:
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: phone
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "the member, or null when nobody has this phone"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      points:
+                        type: integer
+    post:
+      summary: Register Member
+      tags:
+      - Pos
+      parameters:
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phone:
+                  type: string
+                name:
+                  type: string
+              required:
+              - phone
+              - name
+      responses:
+        '201':
+          description: "signs up a member"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      points:
+                        type: integer
+  "/api/v2/pos/menu-import":
+    post:
+      summary: Import Menu
+      tags:
+      - Pos
+      parameters:
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                csv:
+                  type: string
+              required:
+              - csv
+      responses:
+        '201':
+          description: "adds and updates dishes from CSV text, all or nothing (managers)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+  "/api/v2/pos/offline-sales":
+    post:
+      summary: Record Offline Sale
+      tags:
+      - Pos
+      parameters:
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                shift_id:
+                  type: integer
+                rounding:
+                  type: string
+                sold_by:
+                  type: string
+                id:
+                  type: string
+                receipt:
+                  type: string
+                sold_at:
+                  type: string
+                order_type:
+                  type: string
+                note:
+                  type: string
+                register_id:
+                  type: integer
+                service_charge_rate:
+                  type: string
+                tax_rate:
+                  type: string
+                total:
+                  type: string
+                payment_method:
+                  type: string
+                tendered:
+                  type: string
+                lines:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      item_id:
+                        type: integer
+                      name:
+                        type: string
+                      quantity:
+                        type: integer
+                      unit_price:
+                        type: string
+                      note:
+                        type: string
+                      modifiers:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            group:
+                              type: string
+                            option:
+                              type: string
+                            price:
+                              type: string
+              required:
+              - id
+              - sold_at
+              - total
+              - payment_method
+              - lines
+      responses:
+        '201':
+          description: "the order. The same id again returns the same order"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+  "/api/v2/pos/online-payments":
+    get:
+      summary: List Money On No Bill
+      tags:
+      - Pos
+      parameters:
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "gateway payments that no bill could take (managers)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        status:
+                          type: string
+                        amount:
+                          type: string
+                        url:
+                          type: string
+                        error:
+                          type: string
+                        gateway_payment_id:
+                          type: string
+                        order_number:
+                          type: integer
+                        created_at:
+                          type: string
+                        order:
+                          type: object
+    post:
+      summary: Start Online Payment
+      tags:
+      - Pos
+      parameters:
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                order_id:
+                  type: string
+                amount:
+                  type: string
+                register_id:
+                  type: integer
+              required:
+              - order_id
+      responses:
+        '201':
+          description: "a payment page for the balance or a part of it"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      status:
+                        type: string
+                      amount:
+                        type: string
+                      url:
+                        type: string
+                      error:
+                        type: string
+                      gateway_payment_id:
+                        type: string
+                      order_number:
+                        type: integer
+                      created_at:
+                        type: string
+                      order:
+                        type: object
+  "/api/v2/pos/online-payments/{id}":
+    get:
+      summary: Check Online Payment
+      tags:
+      - Pos
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "asks the gateway. order is filled once it is paid"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      status:
+                        type: string
+                      amount:
+                        type: string
+                      url:
+                        type: string
+                      error:
+                        type: string
+                      gateway_payment_id:
+                        type: string
+                      order_number:
+                        type: integer
+                      created_at:
+                        type: string
+                      order:
+                        type: object
+    delete:
+      summary: Cancel Online Payment
+      tags:
+      - Pos
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "stops the page. Status is paid when the money arrived first"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      status:
+                        type: string
+                      amount:
+                        type: string
+                      url:
+                        type: string
+                      error:
+                        type: string
+                      gateway_payment_id:
+                        type: string
+                      order_number:
+                        type: integer
+                      created_at:
+                        type: string
+                      order:
+                        type: object
+  "/api/v2/pos/online-payments/{id}/handled":
+    post:
+      summary: Mark Online Payment Handled
+      tags:
+      - Pos
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+              required:
+              - reason
+      responses:
+        '200':
+          description: "staff refunded it in the gateway dashboard (managers)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      status:
+                        type: string
+                      amount:
+                        type: string
+                      url:
+                        type: string
+                      error:
+                        type: string
+                      gateway_payment_id:
+                        type: string
+                      order_number:
+                        type: integer
+                      created_at:
+                        type: string
+                      order:
+                        type: object
+  "/api/v2/pos/online-payments/{id}/retry":
+    post:
+      summary: Retry Online Payment
+      tags:
+      - Pos
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "puts the money on its bill again (managers)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      status:
+                        type: string
+                      amount:
+                        type: string
+                      url:
+                        type: string
+                      error:
+                        type: string
+                      gateway_payment_id:
+                        type: string
+                      order_number:
+                        type: integer
+                      created_at:
+                        type: string
+                      order:
+                        type: object
+  "/api/v2/pos/online-refunds":
+    get:
+      summary: List Failed Online Refunds
+      tags:
+      - Pos
+      parameters:
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "refunds that failed, or that Curlec does not confirm within an hour (managers)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        status:
+                          type: string
+                        amount:
+                          type: string
+                        error:
+                          type: string
+                        gateway_refund_id:
+                          type: string
+                        order_number:
+                          type: integer
+                        created_at:
+                          type: string
+  "/api/v2/pos/online-refunds/{id}/handled":
+    post:
+      summary: Mark Failed Refund Handled
+      tags:
+      - Pos
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payment_method:
+                  type: string
+                register_id:
+                  type: integer
+                reason:
+                  type: string
+              required:
+              - reason
+              - payment_method
+      responses:
+        '200':
+          description: "staff say how the customer got the money. The refund on the bill then has that payment method (managers)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      status:
+                        type: string
+                      amount:
+                        type: string
+                      error:
+                        type: string
+                      gateway_refund_id:
+                        type: string
+                      order_number:
+                        type: integer
+                      created_at:
+                        type: string
   "/api/v2/pos/orders":
     get:
       summary: List POS Orders
@@ -3990,6 +4638,18 @@ paths:
         schema:
           type: string
         example: paid
+      - name: shift_id
+        in: query
+        required: false
+        schema:
+          type: integer
+        example: 1
+      - name: number
+        in: query
+        required: false
+        schema:
+          type: integer
+        example: 118
       responses:
         '200':
           description: lists open orders for the floor and paginates paid ones
@@ -4004,6 +4664,10 @@ paths:
                       type: object
                       properties:
                         number:
+                          type: integer
+                        daily_number:
+                          type: integer
+                        points_earned:
                           type: integer
                         order_type:
                           type: string
@@ -4083,6 +4747,8 @@ paths:
                                 type: string
                               from_guest:
                                 type: boolean
+                              promotion:
+                                type: string
                             required:
                             - id
                             - name
@@ -4283,6 +4949,8 @@ paths:
             schema:
               type: object
               properties:
+                reservation_id:
+                  type: string
                 restaurant_id:
                   type: string
               required:
@@ -4301,6 +4969,10 @@ paths:
                     type: object
                     properties:
                       number:
+                        type: integer
+                      daily_number:
+                        type: integer
+                      points_earned:
                         type: integer
                       order_type:
                         type: string
@@ -4489,6 +5161,10 @@ paths:
                     properties:
                       number:
                         type: integer
+                      daily_number:
+                        type: integer
+                      points_earned:
+                        type: integer
                       order_type:
                         type: string
                       status:
@@ -4567,6 +5243,8 @@ paths:
                               type: string
                             from_guest:
                               type: boolean
+                            promotion:
+                              type: string
                           required:
                           - id
                           - name
@@ -4755,6 +5433,10 @@ paths:
                     properties:
                       number:
                         type: integer
+                      daily_number:
+                        type: integer
+                      points_earned:
+                        type: integer
                       order_type:
                         type: string
                       status:
@@ -4793,6 +5475,10 @@ paths:
                         type: string
                       void_reason:
                         nullable: true
+                      applied_keys:
+                        type: array
+                        items:
+                          type: string
                       id:
                         type: string
                       table:
@@ -4849,6 +5535,8 @@ paths:
                               type: string
                             from_guest:
                               type: boolean
+                            promotion:
+                              type: string
                           required:
                           - id
                           - name
@@ -4954,6 +5642,76 @@ paths:
                   created_at: '2026-12-29T10:29:12+08:00'
                 meta: {}
                 errors:
+  "/api/v2/pos/orders/{id}/member":
+    put:
+      summary: Set Order Member
+      tags:
+      - Pos
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                member_id:
+                  type: string
+      responses:
+        '200':
+          description: "the order. A blank member_id takes the member off"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+  "/api/v2/pos/orders/{id}/merge":
+    post:
+      summary: Merge Orders
+      tags:
+      - Pos
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                order_id:
+                  type: string
+              required:
+              - order_id
+      responses:
+        '200':
+          description: "the order, with everything from order_id on it"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
   "/api/v2/pos/orders/{id}/payments":
     post:
       summary: pay
@@ -4978,6 +5736,10 @@ paths:
                     type: object
                     properties:
                       number:
+                        type: integer
+                      daily_number:
+                        type: integer
+                      points_earned:
                         type: integer
                       order_type:
                         type: string
@@ -5070,6 +5832,8 @@ paths:
                               type: string
                             from_guest:
                               type: boolean
+                            promotion:
+                              type: string
                           required:
                           - id
                           - name
@@ -5341,6 +6105,10 @@ paths:
                     properties:
                       number:
                         type: integer
+                      daily_number:
+                        type: integer
+                      points_earned:
+                        type: integer
                       order_type:
                         type: string
                       status:
@@ -5432,6 +6200,8 @@ paths:
                               type: string
                             from_guest:
                               type: boolean
+                            promotion:
+                              type: string
                           required:
                           - id
                           - name
@@ -5744,6 +6514,10 @@ paths:
                     properties:
                       number:
                         type: integer
+                      daily_number:
+                        type: integer
+                      points_earned:
+                        type: integer
                       order_type:
                         type: string
                       status:
@@ -5782,6 +6556,10 @@ paths:
                         type: string
                       void_reason:
                         type: string
+                      applied_keys:
+                        type: array
+                        items:
+                          type: string
                       id:
                         type: string
                       table:
@@ -5838,6 +6616,8 @@ paths:
                               type: string
                             from_guest:
                               type: boolean
+                            promotion:
+                              type: string
                           required:
                           - id
                           - name
@@ -5961,6 +6741,12 @@ paths:
             schema:
               type: object
               properties:
+                idempotency_key:
+                  type: string
+                name:
+                  type: string
+                price:
+                  type: string
                 restaurant_id:
                   type: string
                 item_id:
@@ -5969,8 +6755,6 @@ paths:
                   type: integer
               required:
               - restaurant_id
-              - item_id
-              - quantity
             example:
               restaurant_id: dbdf5cd8-e24a-4450-b25b-039a491b6996
               item_id: 251
@@ -5987,6 +6771,10 @@ paths:
                     type: object
                     properties:
                       number:
+                        type: integer
+                      daily_number:
+                        type: integer
+                      points_earned:
                         type: integer
                       order_type:
                         type: string
@@ -6067,6 +6855,8 @@ paths:
                               type: string
                             from_guest:
                               type: boolean
+                            promotion:
+                              type: string
                           required:
                           - id
                           - name
@@ -6233,6 +7023,10 @@ paths:
                     properties:
                       number:
                         type: integer
+                      daily_number:
+                        type: integer
+                      points_earned:
+                        type: integer
                       order_type:
                         type: string
                       status:
@@ -6311,6 +7105,8 @@ paths:
                               type: string
                             from_guest:
                               type: boolean
+                            promotion:
+                              type: string
                           required:
                           - id
                           - name
@@ -6502,6 +7298,622 @@ paths:
                 errors:
                 - code: error
                   message: This item is already in the kitchen. Void it instead.
+  "/api/v2/pos/payment-profile":
+    get:
+      summary: Show Payment Profile
+      tags:
+      - Pos
+      parameters:
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "cashiers only get enabled and test_mode"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      enabled:
+                        type: boolean
+                      test_mode:
+                        type: boolean
+                      key_id:
+                        type: string
+                      has_key_secret:
+                        type: boolean
+                      has_webhook_secret:
+                        type: boolean
+                      webhook_url:
+                        type: string
+    patch:
+      summary: Update Payment Profile
+      tags:
+      - Pos
+      parameters:
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled:
+                  type: boolean
+                key_id:
+                  type: string
+                key_secret:
+                  type: string
+                webhook_secret:
+                  type: string
+      responses:
+        '200':
+          description: "saves the gateway keys. A blank secret keeps the old one (managers)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      enabled:
+                        type: boolean
+                      test_mode:
+                        type: boolean
+                      key_id:
+                        type: string
+                      has_key_secret:
+                        type: boolean
+                      has_webhook_secret:
+                        type: boolean
+                      webhook_url:
+                        type: string
+  "/api/v2/pos/promotions":
+    get:
+      summary: List Promotions
+      tags:
+      - Pos
+      parameters:
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "all promotions (managers)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        name:
+                          type: string
+                        percent_off:
+                          type: number
+                        enabled:
+                          type: boolean
+                        pos_category_id:
+                          type: integer
+                        days:
+                          type: array
+                          items:
+                            type: integer
+                        starts_at:
+                          type: string
+                        ends_at:
+                          type: string
+                        valid_from:
+                          type: string
+                        valid_until:
+                          type: string
+                        is_on_now:
+                          type: boolean
+    post:
+      summary: Create Promotion
+      tags:
+      - Pos
+      parameters:
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                percent_off:
+                  type: number
+                enabled:
+                  type: boolean
+                pos_category_id:
+                  type: integer
+                days:
+                  type: array
+                  items:
+                    type: integer
+                starts_at:
+                  type: string
+                ends_at:
+                  type: string
+                valid_from:
+                  type: string
+                valid_until:
+                  type: string
+              required:
+              - name
+              - percent_off
+      responses:
+        '201':
+          description: "the promotion (managers)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      name:
+                        type: string
+                      percent_off:
+                        type: number
+                      enabled:
+                        type: boolean
+                      pos_category_id:
+                        type: integer
+                      days:
+                        type: array
+                        items:
+                          type: integer
+                      starts_at:
+                        type: string
+                      ends_at:
+                        type: string
+                      valid_from:
+                        type: string
+                      valid_until:
+                        type: string
+                      is_on_now:
+                        type: boolean
+  "/api/v2/pos/promotions/{id}":
+    patch:
+      summary: Update Promotion
+      tags:
+      - Pos
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                percent_off:
+                  type: number
+                enabled:
+                  type: boolean
+                pos_category_id:
+                  type: integer
+                days:
+                  type: array
+                  items:
+                    type: integer
+                starts_at:
+                  type: string
+                ends_at:
+                  type: string
+                valid_from:
+                  type: string
+                valid_until:
+                  type: string
+      responses:
+        '200':
+          description: "the promotion (managers)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      name:
+                        type: string
+                      percent_off:
+                        type: number
+                      enabled:
+                        type: boolean
+                      pos_category_id:
+                        type: integer
+                      days:
+                        type: array
+                        items:
+                          type: integer
+                      starts_at:
+                        type: string
+                      ends_at:
+                        type: string
+                      valid_from:
+                        type: string
+                      valid_until:
+                        type: string
+                      is_on_now:
+                        type: boolean
+    delete:
+      summary: Delete Promotion
+      tags:
+      - Pos
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "deleted (managers)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      deleted:
+                        type: boolean
+  "/api/v2/pos/purchase-orders":
+    get:
+      summary: List Purchase Orders
+      tags:
+      - Pos
+      parameters:
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "the last 100 (managers)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        status:
+                          type: string
+                        note:
+                          type: string
+                        supplier:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            name:
+                              type: string
+                            phone:
+                              type: string
+                            email:
+                              type: string
+                        user:
+                          type: string
+                        total:
+                          type: string
+                        created_at:
+                          type: string
+                        received_at:
+                          type: string
+                        lines:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              id:
+                                type: integer
+                              name:
+                                type: string
+                              unit:
+                                type: string
+                              quantity:
+                                type: string
+                              received_quantity:
+                                type: string
+                              total_cost:
+                                type: string
+    post:
+      summary: Create Purchase Order
+      tags:
+      - Pos
+      parameters:
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                supplier_id:
+                  type: integer
+                note:
+                  type: string
+                lines:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      ingredient_id:
+                        type: integer
+                      quantity:
+                        type: string
+                      total_cost:
+                        type: string
+              required:
+              - supplier_id
+              - lines
+      responses:
+        '201':
+          description: "the purchase order (managers)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      status:
+                        type: string
+                      note:
+                        type: string
+                      supplier:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          name:
+                            type: string
+                          phone:
+                            type: string
+                          email:
+                            type: string
+                      user:
+                        type: string
+                      total:
+                        type: string
+                      created_at:
+                        type: string
+                      received_at:
+                        type: string
+                      lines:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            name:
+                              type: string
+                            unit:
+                              type: string
+                            quantity:
+                              type: string
+                            received_quantity:
+                              type: string
+                            total_cost:
+                              type: string
+  "/api/v2/pos/purchase-orders/{id}/cancel":
+    post:
+      summary: Cancel Purchase Order
+      tags:
+      - Pos
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "cancelled (managers)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      status:
+                        type: string
+                      note:
+                        type: string
+                      supplier:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          name:
+                            type: string
+                          phone:
+                            type: string
+                          email:
+                            type: string
+                      user:
+                        type: string
+                      total:
+                        type: string
+                      created_at:
+                        type: string
+                      received_at:
+                        type: string
+                      lines:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            name:
+                              type: string
+                            unit:
+                              type: string
+                            quantity:
+                              type: string
+                            received_quantity:
+                              type: string
+                            total_cost:
+                              type: string
+  "/api/v2/pos/purchase-orders/{id}/receive":
+    post:
+      summary: Receive Purchase Order
+      tags:
+      - Pos
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lines:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      quantity:
+                        type: string
+      responses:
+        '200':
+          description: "adds what arrived to the stock (managers)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      status:
+                        type: string
+                      note:
+                        type: string
+                      supplier:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          name:
+                            type: string
+                          phone:
+                            type: string
+                          email:
+                            type: string
+                      user:
+                        type: string
+                      total:
+                        type: string
+                      created_at:
+                        type: string
+                      received_at:
+                        type: string
+                      lines:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            name:
+                              type: string
+                            unit:
+                              type: string
+                            quantity:
+                              type: string
+                            received_quantity:
+                              type: string
+                            total_cost:
+                              type: string
   "/api/v2/pos/registers/{id}":
     delete:
       summary: List POS Tills
@@ -6596,6 +8008,44 @@ paths:
                 errors:
                 - code: error
                   message: You are not authorized to perform this action.
+  "/api/v2/pos/reservations":
+    get:
+      summary: List Bookings For The Till
+      tags:
+      - Pos
+      parameters:
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "bookings not seated yet, until the end of the business day"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        party_size:
+                          type: integer
+                        notes:
+                          type: string
+                        start_time:
+                          type: string
+                        table_ids:
+                          type: array
+                          items:
+                            type: integer
   "/api/v2/pos/shifts/current":
     get:
       summary: current
@@ -6628,6 +8078,17 @@ paths:
                         nullable: true
                       closing_note:
                         nullable: true
+                      payments:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            payment_method:
+                              type: string
+                            received:
+                              type: string
+                            refunded:
+                              type: string
                       register:
                         type: object
                         properties:
@@ -6740,6 +8201,158 @@ paths:
                 errors:
                 - code: error
                   message: This shift is already closed.
+  "/api/v2/pos/suppliers":
+    get:
+      summary: List Suppliers
+      tags:
+      - Pos
+      parameters:
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "all suppliers (managers)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        name:
+                          type: string
+                        phone:
+                          type: string
+                        email:
+                          type: string
+    post:
+      summary: Create Supplier
+      tags:
+      - Pos
+      parameters:
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                phone:
+                  type: string
+                email:
+                  type: string
+              required:
+              - name
+      responses:
+        '201':
+          description: "the supplier (managers)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      name:
+                        type: string
+                      phone:
+                        type: string
+                      email:
+                        type: string
+  "/api/v2/pos/suppliers/{id}":
+    patch:
+      summary: Update Supplier
+      tags:
+      - Pos
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                phone:
+                  type: string
+                email:
+                  type: string
+      responses:
+        '200':
+          description: "the supplier (managers)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      name:
+                        type: string
+                      phone:
+                        type: string
+                      email:
+                        type: string
+    delete:
+      summary: Delete Supplier
+      tags:
+      - Pos
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: restaurant_id
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "deleted, or 422 when it has purchase orders (managers)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      deleted:
+                        type: boolean
   "/api/v2/public/images/generate-image/{id}":
     get:
       summary: show
@@ -6961,6 +8574,26 @@ paths:
                 meta: {}
                 errors:
       x-access-level: public
+  "/api/v2/public/pos/payment-webhooks/{token}":
+    post:
+      summary: Receive Payment Webhook
+      tags:
+      - Pos
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: "empty. 400 when X-Razorpay-Signature does not match"
+      x-access-level: public
   "/api/v2/public/pos/receipts/{id}":
     get:
       summary: show
@@ -7039,6 +8672,12 @@ paths:
                         type: string
                       accepting:
                         type: boolean
+                      opened:
+                        type: boolean
+                      pay_first:
+                        type: boolean
+                      online_payment:
+                        type: boolean
                       categories:
                         type: array
                         items:
@@ -7061,6 +8700,10 @@ paths:
                                     type: string
                                   is_available:
                                     type: boolean
+                                  current_price:
+                                    type: string
+                                  translations:
+                                    type: object
                                   pos_category_id:
                                     type: integer
                                   modifier_groups:
@@ -7125,6 +8768,8 @@ paths:
                     - restaurant_name
                     - table_number
                     - accepting
+                    - opened
+                    - pay_first
                     - categories
                     - orders
                   meta:
@@ -7141,6 +8786,7 @@ paths:
                   restaurant_name: Fadel-Hickle
                   table_number: T38
                   accepting: true
+                  pay_first: false
                   categories:
                   - id: 293
                     name: Category 47
@@ -7268,6 +8914,12 @@ paths:
                         type: string
                       accepting:
                         type: boolean
+                      opened:
+                        type: boolean
+                      pay_first:
+                        type: boolean
+                      online_payment:
+                        type: boolean
                       categories:
                         type: array
                         items:
@@ -7290,6 +8942,10 @@ paths:
                                     type: string
                                   is_available:
                                     type: boolean
+                                  current_price:
+                                    type: string
+                                  translations:
+                                    type: object
                                   pos_category_id:
                                     type: integer
                                   modifier_groups:
@@ -7354,6 +9010,8 @@ paths:
                     - restaurant_name
                     - table_number
                     - accepting
+                    - opened
+                    - pay_first
                     - categories
                     - orders
                   meta:
@@ -7370,6 +9028,7 @@ paths:
                   restaurant_name: Metz, Hane and Strosin
                   table_number: T39
                   accepting: true
+                  pay_first: false
                   categories:
                   - id: 294
                     name: Category 48
@@ -7400,6 +9059,87 @@ paths:
                       modifiers: []
                 meta: {}
                 errors:
+  "/api/v2/public/pos/tables/{token}/payments":
+    post:
+      summary: Pay Table Bill
+      tags:
+      - Pos
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                order_number:
+                  type: integer
+              required:
+              - order_number
+      responses:
+        '201':
+          description: "a payment page for the whole bill"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      status:
+                        type: string
+                      amount:
+                        type: string
+                      url:
+                        type: string
+                      receipt_id:
+                        type: string
+      x-access-level: public
+  "/api/v2/public/pos/tables/{token}/payments/{id}":
+    get:
+      summary: Check Table Payment
+      tags:
+      - Pos
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "receipt_id is filled once the bill is paid"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      status:
+                        type: string
+                      amount:
+                        type: string
+                      url:
+                        type: string
+                      receipt_id:
+                        type: string
+      x-access-level: public
   "/api/v2/recommendations":
     get:
       summary: List Recommendations

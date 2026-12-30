@@ -125,6 +125,9 @@ RSpec.describe "Api::V2::Pos::Einvoices", type: :request do
 
     # Only money returned after the summary needs a note.
     sync
+    # The summary also lists the sales of others, so a diner does not get its address.
+    get "/api/v2/public/pos/receipts/#{plain["id"]}"
+    expect(response.parsed_body.dig("data", "order", "einvoice")).to be_nil
     refund(plain, "1.00")
     sync
     note = sent.last

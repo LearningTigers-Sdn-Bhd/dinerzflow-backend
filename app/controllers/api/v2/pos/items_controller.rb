@@ -66,7 +66,7 @@ module Api
 
         def item_params
           params.permit(
-            :name, :price, :is_available, :pos_category_id,
+            :name, :price, :is_available, :pos_category_id, translations: PosItem::LANGUAGES,
             modifier_groups: [ :name, :min, :max, { options: [ :name, :price ] } ]
           )
         end

@@ -23,6 +23,11 @@ class Api::V2::Pos::ShiftSerializer < Api::V2::BaseSerializer
     shift.variance
   end
 
+  # Cashiers do not get the cash total, because it gives away what the drawer should hold.
+  attribute :payments do |shift|
+    shift.payment_totals.reject { |row| row[:payment_method] == "cash" && !params[:show_expected] }
+  end
+
   attribute :movements do |shift|
     shift.pos_cash_movements.sort_by(&:id).map do |movement|
       { id: movement.id, kind: movement.kind, amount: movement.amount, reason: movement.reason }

@@ -8,6 +8,8 @@ class PosItem < ApplicationRecord
 
   include PosLive
 
+  # Languages of the QR menu besides the name itself: Malay and Chinese.
+  LANGUAGES = %w[ms zh].freeze
   IMAGE_TYPES = %w[image/jpeg image/png image/webp].freeze
   IMAGE_LIMIT = 5.megabytes
 

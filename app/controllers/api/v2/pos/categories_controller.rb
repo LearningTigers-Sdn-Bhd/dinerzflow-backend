@@ -8,7 +8,7 @@ module Api
 
         def index
           categories = @restaurant.pos_categories.includes(pos_items: [ :pos_recipe_lines, { image_attachment: :blob } ]).order(:position, :id)
-          render_success(data: CategorySerializer.new(categories, params: { base_url: request.base_url }).serializable_hash)
+          render_success(data: CategorySerializer.new(categories, params: { base_url: request.base_url, pricing: ::Pos::Pricing.new(@restaurant) }).serializable_hash)
         end
 
         def create
@@ -32,7 +32,7 @@ module Api
         private
 
         def category_params
-          params.permit(:name, :position)
+          params.permit(:name, :position, :station, :starts_at, :ends_at, translations: PosItem::LANGUAGES)
         end
       end
     end

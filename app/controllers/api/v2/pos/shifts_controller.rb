@@ -43,8 +43,12 @@ module Api
         def movements
           amount = ::Pos::Money.parse(params[:amount], "Amount")
           shift = with_open_shift do |open_shift|
+            key = params[:idempotency_key].presence
+            # A retry after a lost answer must not move the cash twice.
+            next if key && open_shift.pos_cash_movements.exists?(idempotency_key: key)
+
             open_shift.pos_cash_movements.create!(
-              user: current_user, kind: params[:kind], amount: amount, reason: params[:reason]
+              user: current_user, kind: params[:kind], amount: amount, reason: params[:reason], idempotency_key: key
             )
           end
           render_success(data: serialize(shift), status: :created)

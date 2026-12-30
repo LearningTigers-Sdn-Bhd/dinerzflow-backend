@@ -1,7 +1,12 @@
 # frozen_string_literal: true
 
 class Api::V2::Pos::ItemSerializer < Api::V2::BaseSerializer
-  attributes :id, :name, :price, :is_available, :pos_category_id, :modifier_groups
+  attributes :id, :name, :price, :is_available, :pos_category_id, :modifier_groups, :translations
+
+  # What it costs right now. price is the normal price.
+  attribute :current_price do |item|
+    (params[:pricing] || Pos::Pricing.new(item.restaurant)).price_of(item)
+  end
 
   attribute :image_url do |item|
     next nil unless item.image.attached? && params[:base_url]

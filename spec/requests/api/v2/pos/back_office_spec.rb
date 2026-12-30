@@ -63,7 +63,7 @@ RSpec.describe "Api::V2::Pos::BackOffice", type: :request do
     report = call(:get, "reports/sales")["data"]
     expect(report).to include("orders_count" => 1, "total" => "40.0", "refunds" => "5.0")
     expect(report["payment_methods"]).to include(include("payment_method" => "card", "net" => "35.0"))
-    expect(report["top_items"]).to eq([ { "name" => "Satay", "quantity" => 2, "sales" => "40.0" } ])
+    expect(report["items"]).to match([ include("name" => "Satay", "quantity" => 2, "sales" => "40.0") ])
     expect(call(:get, "reports/sales", { from: "2020-01-01" })["data"]).to include("orders_count" => 0)
     expect(shift).to be_open
 
