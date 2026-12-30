@@ -48,6 +48,19 @@ RSpec.describe "Api::V2::Restaurants::Restaurants", type: :request do
       json = JSON.parse(response.body)
       expect(json["data"]).to include("id" => restaurant.public_id, "name" => restaurant.name)
     end
+
+    it "leaves out a feature that the app no longer has" do
+      create(:restaurant_feature, restaurant: restaurant, feature: :surprise_mechanics).then do |old|
+        # 2 was expose_api_docs, and production still has rows of it.
+        RestaurantFeature.where(id: old.id).update_all("feature = 2")
+      end
+
+      [ "/api/v2/restaurants/#{restaurant.public_id}", "/api/v2/restaurants" ].each do |path|
+        get path, headers: auth_headers
+        record = [ JSON.parse(response.body)["data"] ].flatten.first
+        expect(record["features"].map { |feature| feature["feature"] }).to eq([ "table_reservation" ])
+      end
+    end
   end
 
   describe "POST /api/v2/restaurants" do
