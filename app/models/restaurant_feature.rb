@@ -3,7 +3,8 @@
 class RestaurantFeature < ApplicationRecord
   belongs_to :restaurant
 
-  scope :enabled, -> { where(is_enabled: true) }
+  # Rows of a feature that was removed from the list below have no name, and the website cannot read those.
+  scope :enabled, -> { where(is_enabled: true, feature: features.values) }
   scope :disabled, -> { where(is_enabled: false) }
 
   enum :feature, {
