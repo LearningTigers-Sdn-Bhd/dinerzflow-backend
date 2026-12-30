@@ -79,7 +79,7 @@ gem "prawn", "~> 2.4"
 
 gem "caxlsx", "~> 4.4"
 
-gem "roo", "~> 3.0"
+gem "roo", "~> 4.0"
 
 gem "csv", "~> 3.3"
 
